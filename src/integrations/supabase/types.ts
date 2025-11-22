@@ -14,13 +14,120 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      banks: {
+        Row: {
+          color: string | null
+          created_at: string
+          icon: string | null
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_limits: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          limit_amount: number
+          total_spent: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          limit_amount?: number
+          total_spent?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          limit_amount?: number
+          total_spent?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          account_number: string | null
+          agency: string | null
+          bank_account_id: string | null
+          categoria: string
+          created_at: string
+          data_vencimento: string
+          descricao: string
+          id: string
+          method: string | null
+          payment_date: string | null
+          status: string
+          tipo: string
+          updated_at: string
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          account_number?: string | null
+          agency?: string | null
+          bank_account_id?: string | null
+          categoria: string
+          created_at?: string
+          data_vencimento: string
+          descricao: string
+          id?: string
+          method?: string | null
+          payment_date?: string | null
+          status?: string
+          tipo: string
+          updated_at?: string
+          user_id: string
+          valor: number
+        }
+        Update: {
+          account_number?: string | null
+          agency?: string | null
+          bank_account_id?: string | null
+          categoria?: string
+          created_at?: string
+          data_vencimento?: string
+          descricao?: string
+          id?: string
+          method?: string | null
+          payment_date?: string | null
+          status?: string
+          tipo?: string
+          updated_at?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      update_overdue_transactions: { Args: never; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
