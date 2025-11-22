@@ -2,27 +2,28 @@ export class AudioRecorder {
   private mediaRecorder: MediaRecorder | null = null;
   private audioChunks: Blob[] = [];
   private stream: MediaStream | null = null;
+  private startTime: number = 0;
 
   async startRecording(): Promise<void> {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           channelCount: 1,
-          sampleRate: 24000,
+          sampleRate: 48000, // Maior qualidade
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
         } 
       });
       
-      // Usar o formato mais compatível
-      const options = { mimeType: 'audio/webm;codecs=opus' };
+      // Usar formato WAV se disponível, senão WebM
+      const mimeType = MediaRecorder.isTypeSupported('audio/wav') 
+        ? 'audio/wav' 
+        : 'audio/webm;codecs=opus';
       
-      try {
-        this.mediaRecorder = new MediaRecorder(this.stream, options);
-      } catch (e) {
-        // Fallback se webm não for suportado
-        this.mediaRecorder = new MediaRecorder(this.stream);
-      }
-
+      this.mediaRecorder = new MediaRecorder(this.stream, { mimeType });
       this.audioChunks = [];
+      this.startTime = Date.now();
 
       this.mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -37,7 +38,7 @@ export class AudioRecorder {
     }
   }
 
-  async stopRecording(): Promise<string> {
+  async stopRecording(): Promise<{ audio: string; duration: number; valid: boolean; error?: string }> {
     return new Promise((resolve, reject) => {
       if (!this.mediaRecorder) {
         reject(new Error('Gravação não iniciada'));
@@ -46,21 +47,82 @@ export class AudioRecorder {
 
       this.mediaRecorder.onstop = async () => {
         try {
-          const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+          const duration = (Date.now() - this.startTime) / 1000; // em segundos
           
-          // Converter para base64
+          // Validação 1: Duração mínima
+          if (duration < 1) {
+            resolve({
+              audio: '',
+              duration,
+              valid: false,
+              error: 'Áudio muito curto (mínimo 1 segundo)'
+            });
+            this.cleanup();
+            return;
+          }
+
+          const audioBlob = new Blob(this.audioChunks, { type: 'audio/wav' });
+          
+          // Validação 2: Tamanho mínimo do arquivo
+          if (audioBlob.size < 5000) { // menos de 5KB
+            resolve({
+              audio: '',
+              duration,
+              valid: false,
+              error: 'Arquivo de áudio muito pequeno'
+            });
+            this.cleanup();
+            return;
+          }
+
+          // Validação 3: Verificar se há silêncio (áudio vazio)
+          try {
+            const arrayBuffer = await audioBlob.arrayBuffer();
+            const audioContext = new AudioContext();
+            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            const channelData = audioBuffer.getChannelData(0);
+            
+            // Calcular volume máximo
+            let maxVolume = 0;
+            for (let i = 0; i < channelData.length; i++) {
+              maxVolume = Math.max(maxVolume, Math.abs(channelData[i]));
+            }
+            
+            await audioContext.close();
+
+            if (maxVolume < 0.01) {
+              resolve({
+                audio: '',
+                duration,
+                valid: false,
+                error: 'Nenhum som detectado, verifique o microfone'
+              });
+              this.cleanup();
+              return;
+            }
+          } catch (validationError) {
+            console.warn('Aviso: não foi possível validar volume do áudio:', validationError);
+            // Continuar mesmo se a validação falhar
+          }
+
+          // Converter para base64 usando WAV PCM 16-bit
+          const wavBlob = await this.convertToWav(audioBlob);
           const reader = new FileReader();
-          reader.readAsDataURL(audioBlob);
+          
+          reader.readAsDataURL(wavBlob);
           reader.onloadend = () => {
             const base64Audio = reader.result as string;
-            // Remover o prefixo "data:audio/webm;base64,"
             const base64Data = base64Audio.split(',')[1];
             
-            // Limpar recursos
             this.cleanup();
             
-            resolve(base64Data);
+            resolve({
+              audio: base64Data,
+              duration,
+              valid: true
+            });
           };
+          
           reader.onerror = () => {
             reject(new Error('Erro ao converter áudio'));
           };
@@ -73,8 +135,70 @@ export class AudioRecorder {
     });
   }
 
+  private async convertToWav(blob: Blob): Promise<Blob> {
+    try {
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioContext = new AudioContext({ sampleRate: 48000 });
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+      
+      // Converter para PCM 16-bit WAV
+      const numberOfChannels = 1;
+      const sampleRate = 48000;
+      const format = 1; // PCM
+      const bitDepth = 16;
+      
+      const length = audioBuffer.length * numberOfChannels * 2;
+      const buffer = new ArrayBuffer(44 + length);
+      const view = new DataView(buffer);
+      
+      // WAV header
+      const writeString = (offset: number, string: string) => {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      };
+      
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + length, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true); // fmt chunk size
+      view.setUint16(20, format, true);
+      view.setUint16(22, numberOfChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numberOfChannels * bitDepth / 8, true);
+      view.setUint16(32, numberOfChannels * bitDepth / 8, true);
+      view.setUint16(34, bitDepth, true);
+      writeString(36, 'data');
+      view.setUint32(40, length, true);
+      
+      // Escrever dados PCM
+      const channelData = audioBuffer.getChannelData(0);
+      let offset = 44;
+      for (let i = 0; i < channelData.length; i++) {
+        const sample = Math.max(-1, Math.min(1, channelData[i]));
+        const int16 = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        view.setInt16(offset, int16, true);
+        offset += 2;
+      }
+      
+      await audioContext.close();
+      
+      return new Blob([buffer], { type: 'audio/wav' });
+    } catch (error) {
+      console.error('Erro ao converter para WAV:', error);
+      // Se falhar, retornar blob original
+      return blob;
+    }
+  }
+
   isRecording(): boolean {
     return this.mediaRecorder?.state === 'recording';
+  }
+
+  getRecordingDuration(): number {
+    if (!this.startTime) return 0;
+    return (Date.now() - this.startTime) / 1000;
   }
 
   private cleanup() {
@@ -84,5 +208,6 @@ export class AudioRecorder {
     }
     this.mediaRecorder = null;
     this.audioChunks = [];
+    this.startTime = 0;
   }
 }
