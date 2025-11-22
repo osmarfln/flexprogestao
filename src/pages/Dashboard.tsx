@@ -8,6 +8,7 @@ import { FinancialSummary } from "@/components/dashboard/FinancialSummary";
 import { TransactionsList } from "@/components/dashboard/TransactionsList";
 import { Charts } from "@/components/dashboard/Charts";
 import { Reports } from "@/components/dashboard/Reports";
+import { SaldoEvolutionChart } from "@/components/dashboard/SaldoEvolutionChart";
 import { PoupaFlexModal } from "@/components/dashboard/PoupaFlexModal";
 import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
@@ -163,6 +164,9 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         <FinancialSummary transactions={transactions} />
+        
+        {/* Evolução do Saldo com Tendência e Previsão */}
+        <SaldoEvolutionChart transactions={transactions} />
         
         {/* Gráficos */}
         <Charts transactions={transactions} />
