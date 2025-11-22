@@ -230,8 +230,32 @@ const Dashboard = () => {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    navigate("/auth");
+    try {
+      console.log("🚪 Iniciando logout...");
+      
+      // Limpar estados locais
+      setSession(null);
+      setTransactions([]);
+      setBanks([]);
+      
+      // Fazer signOut
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        console.error("❌ Erro ao fazer logout:", error);
+        toast.error("Erro ao sair: " + error.message);
+        return;
+      }
+      
+      console.log("✅ Logout realizado com sucesso");
+      toast.success("Até logo!");
+      
+      // Redirecionar para a página de autenticação
+      navigate("/auth", { replace: true });
+    } catch (error) {
+      console.error("💥 Erro inesperado no logout:", error);
+      toast.error("Erro ao sair");
+    }
   };
 
   const handlePayTransaction = (transaction: Transaction) => {
