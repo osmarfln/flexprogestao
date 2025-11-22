@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.voice-transaction]
 verify_jwt = true
+
+[functions.voice-transaction-process]
+verify_jwt = true

@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { Mic, MicOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { AudioRecorder } from "@/utils/audioRecorder";
 import { supabase } from "@/integrations/supabase/client";
 import { TransactionPreviewDialog } from "./TransactionPreviewDialog";
+import { SpeechRecognizer } from "@/utils/speechRecognition";
 
 interface VoiceTransactionButtonProps {
   onTransactionCreated: () => void;
@@ -21,7 +21,7 @@ interface TransactionData {
 
 export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactionButtonProps) => {
   const [state, setState] = useState<RecordingState>('idle');
-  const [recorder] = useState(() => new AudioRecorder());
+  const [recognizer] = useState(() => new SpeechRecognizer());
   const [recordingTime, setRecordingTime] = useState(0);
   const [transcription, setTranscription] = useState("");
   const [transactionData, setTransactionData] = useState<TransactionData | null>(null);
@@ -30,58 +30,55 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (state === 'recording') {
+      const startTime = Date.now();
       interval = setInterval(() => {
-        setRecordingTime(recorder.getRecordingDuration());
+        setRecordingTime((Date.now() - startTime) / 1000);
       }, 100);
     } else {
       setRecordingTime(0);
     }
     return () => clearInterval(interval);
-  }, [state, recorder]);
+  }, [state]);
 
   const handleVoiceCommand = async () => {
     if (state === 'recording') {
       // Parar gravação e processar
       try {
-        setState('processing');
-        toast.info('Processando áudio...', { duration: 2000 });
-
-        const result = await recorder.stopRecording();
-        
-        console.log("🎤 Gravação concluída, duração:", result.duration, "s");
-        
-        // Validar qualidade do áudio
-        if (!result.valid) {
-          console.error("❌ Áudio inválido:", result.error);
-          toast.error('Áudio inválido', {
-            description: result.error || 'Tente novamente com um áudio mais claro',
-          });
-          setState('idle');
-          return;
-        }
-
-        console.log("📤 Enviando áudio para processamento...");
-
-        // Enviar para edge function
-        const { data, error } = await supabase.functions.invoke('voice-transaction', {
-          body: { audio: result.audio }
+        recognizer.stop();
+      } catch (error: any) {
+        console.error('❌ Erro ao parar gravação:', error);
+        toast.error('Erro ao parar gravação');
+        setState('idle');
+      }
+    } else if (state === 'idle') {
+      // Iniciar gravação
+      try {
+        setState('recording');
+        toast.info('🎤 Fale agora!', {
+          description: 'Diga o valor e descrição da transação',
+          duration: 3000,
         });
 
-        if (error) {
-          console.error("❌ Erro do edge function:", error);
-          throw error;
-        }
+        const transcript = await recognizer.start();
+        
+        console.log('✅ Transcrição obtida:', transcript);
+        setState('processing');
+        
+        // Processar a transcrição com IA
+        const { data, error } = await supabase.functions.invoke('voice-transaction-process', {
+          body: { transcription: transcript }
+        });
+
+        if (error) throw error;
 
         if (!data || !data.success) {
-          console.error("❌ Resposta inválida:", data);
-          throw new Error(data?.error || 'Erro ao processar áudio');
+          throw new Error(data?.error || 'Erro ao processar transcrição');
         }
 
-        console.log('✅ Transcrição:', data.transcription);
         console.log('✅ Dados extraídos:', data.data);
 
         // Mostrar preview para confirmação
-        setTranscription(data.transcription);
+        setTranscription(transcript);
         setTransactionData(data.data);
         setState('preview');
 
@@ -91,29 +88,6 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
           description: error.message || 'Tente novamente',
         });
         setState('idle');
-      }
-    } else if (state === 'idle') {
-      // Iniciar gravação
-      try {
-        await recorder.startRecording();
-        setState('recording');
-        toast.info('🎤 Gravando... Fale seu comando!', {
-          description: 'Toque novamente para parar',
-          duration: 3000,
-        });
-
-        // Auto-stop após 10 segundos
-        setTimeout(() => {
-          if (recorder.isRecording()) {
-            handleVoiceCommand();
-          }
-        }, 10000);
-
-      } catch (error: any) {
-        console.error('❌ Erro ao iniciar gravação:', error);
-        toast.error('Erro ao acessar microfone', {
-          description: error.message,
-        });
       }
     }
   };
