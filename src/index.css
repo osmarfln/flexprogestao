@@ -56,15 +56,15 @@ All colors MUST be HSL.
 
     --sidebar-ring: 216 19% 26%;
 
-    --chart-1: 217 10% 64%;
+    --chart-1: 0 84% 60%;
 
-    --chart-2: 215 20% 65%;
+    --chart-2: 217 91% 60%;
 
-    --chart-3: 215 16% 46%;
+    --chart-3: 48 96% 53%;
 
-    --chart-4: 219 8% 46%;
+    --chart-4: 0 0% 20%;
 
-    --chart-5: 215 19% 34%;
+    --chart-5: 25 95% 53%;
 
     --sidebar: 210 40% 98%;
 
@@ -131,11 +131,11 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 228 84% 4%;
     --sidebar-border: 215 19% 34%;
     --sidebar-ring: 212 26% 83%;
-    --chart-1: 215 12% 83%;
-    --chart-2: 212 26% 83%;
-    --chart-3: 215 20% 65%;
-    --chart-4: 217 10% 64%;
-    --chart-5: 215 16% 46%;
+    --chart-1: 0 84% 60%;
+    --chart-2: 217 91% 60%;
+    --chart-3: 48 96% 53%;
+    --chart-4: 0 0% 30%;
+    --chart-5: 25 95% 53%;
     --sidebar: 217 32% 17%;
     --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
     --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
