@@ -26,6 +26,28 @@ interface MonthData {
 }
 
 export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) => {
+  // Verificar se há dados suficientes para análise
+  if (transactions.length < 2) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5" />
+            Evolução do Saldo e Previsão
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[400px] flex items-center justify-center text-muted-foreground">
+            <div className="text-center">
+              <p className="mb-2">📊 Dados insuficientes para análise de tendência</p>
+              <p className="text-sm">Adicione pelo menos 2 transações em meses diferentes</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   // Agrupar transações por mês e calcular saldo acumulado
   const monthlyData = transactions.reduce((acc, transaction) => {
     const date = new Date(transaction.data_vencimento);

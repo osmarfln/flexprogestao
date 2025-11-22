@@ -80,11 +80,18 @@ const Dashboard = () => {
       }
 
       // Check if user is authorized
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("authorized")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("Error fetching profile:", profileError);
+        toast.error("Erro ao verificar autorização");
+        navigate("/auth");
+        return;
+      }
 
       if (!profile?.authorized) {
         navigate("/access-denied");
@@ -98,15 +105,12 @@ const Dashboard = () => {
     }
   };
 
-  useEffect(() => {
-    if (session) {
-      loadData();
-    }
-  }, [session]);
 
   const loadData = async () => {
+    console.log("🔄 Iniciando loadData...");
     setIsLoading(true);
     try {
+      console.log("📊 Buscando transações e bancos...");
       const [transactionsData, banksData] = await Promise.all([
         supabase
           .from("transactions")
@@ -115,14 +119,22 @@ const Dashboard = () => {
         supabase.from("banks").select("*").order("name"),
       ]);
 
+      console.log("✅ Dados recebidos:", {
+        transactions: transactionsData.data?.length,
+        banks: banksData.data?.length
+      });
+
       if (transactionsData.error) throw transactionsData.error;
       if (banksData.error) throw banksData.error;
 
       setTransactions(transactionsData.data || []);
       setBanks(banksData.data || []);
+      console.log("✅ Estado atualizado com sucesso");
     } catch (error: any) {
+      console.error("❌ Erro em loadData:", error);
       toast.error("Erro ao carregar dados: " + error.message);
     } finally {
+      console.log("✅ loadData finalizado, setIsLoading(false)");
       setIsLoading(false);
     }
   };
