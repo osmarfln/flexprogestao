@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw } from "lucide-react";
+import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import flexProLogo from "@/assets/flexpro-logo.png";
@@ -127,6 +127,10 @@ export const DashboardHeader = ({
           </div>
 
           <div className="flex items-center gap-1 md:gap-2">
+            <Button onClick={() => navigate("/")} variant="ghost" size="sm" className="gap-2 h-9 md:h-10">
+              <Home className="h-4 w-4" />
+              <span className="hidden lg:inline">Início</span>
+            </Button>
             {!isCheckingAdmin && isAdmin && (
               <Button onClick={() => navigate("/admin")} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
                 <Shield className="h-4 w-4" />
