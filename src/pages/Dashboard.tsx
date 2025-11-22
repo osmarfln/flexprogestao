@@ -42,24 +42,58 @@ const Dashboard = () => {
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
-      if (!session) {
+      if (session) {
+        await checkAuthorizationAndLoadData();
+      } else {
         navigate("/auth");
       }
-    });
+    };
+
+    checkAuth();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setSession(session);
-      if (!session) {
+      if (session) {
+        await checkAuthorizationAndLoadData();
+      } else {
         navigate("/auth");
       }
     });
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const checkAuthorizationAndLoadData = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        navigate("/auth");
+        return;
+      }
+
+      // Check if user is authorized
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("authorized")
+        .eq("user_id", user.id)
+        .single();
+
+      if (!profile?.authorized) {
+        navigate("/access-denied");
+        return;
+      }
+
+      await loadData();
+    } catch (error) {
+      console.error("Error checking authorization:", error);
+      navigate("/auth");
+    }
+  };
 
   useEffect(() => {
     if (session) {
