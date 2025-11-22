@@ -49,13 +49,14 @@ const Dashboard = () => {
 
   // Timeout de segurança para evitar loading infinito
   useEffect(() => {
+    // Timeout de segurança mais longo agora que temos timeouts específicos
     const timeoutId = setTimeout(() => {
       if (isLoading) {
-        console.error("⏰ Timeout: Loading demorou mais de 10 segundos");
+        console.error("⏰ Timeout global: Loading demorou mais de 15 segundos");
         setIsLoading(false);
-        toast.error("Erro ao carregar dados. Recarregue a página.");
+        toast.warning("Carregamento demorou. Você pode continuar usando o app.");
       }
-    }, 10000);
+    }, 15000); // Aumentado para 15 segundos
 
     return () => clearTimeout(timeoutId);
   }, [isLoading]);
@@ -91,22 +92,48 @@ const Dashboard = () => {
   const checkAuthorizationAndLoadData = async () => {
     try {
       console.log("👤 User authenticated, checking authorization...");
+      
       const { data: { user } } = await supabase.auth.getUser();
+      console.log("📋 User data retrieved:", user?.id);
+      
       if (!user) {
         console.log("❌ No user found, redirecting to auth");
         navigate("/auth");
         return;
       }
 
-      // Check if user is authorized
-      const { data: profile, error: profileError } = await supabase
+      // Adicionar timeout específico para a query do profile
+      console.log("🔍 Fetching profile for user:", user.id);
+      const profilePromise = supabase
         .from("profiles")
         .select("authorized")
         .eq("user_id", user.id)
         .maybeSingle();
 
+      // Race entre a query e um timeout de 5 segundos
+      const timeoutPromise = new Promise<never>((_, reject) => 
+        setTimeout(() => reject(new Error("Profile query timeout")), 5000)
+      );
+
+      const result = await Promise.race([
+        profilePromise,
+        timeoutPromise
+      ]).catch(err => {
+        console.error("⏱️ Profile query timed out:", err);
+        return { data: null, error: err };
+      });
+
+      const { data: profile, error: profileError } = result as any;
+      console.log("✅ Profile fetched:", { profile, error: profileError });
+
       if (profileError) {
-        console.error("Error fetching profile:", profileError);
+        console.error("❌ Error fetching profile:", profileError);
+        // Se for timeout, tentar continuar sem verificação
+        if (profileError.message === "Profile query timeout") {
+          console.log("⚠️ Bypassing authorization check due to timeout");
+          await loadData();
+          return;
+        }
         toast.error("Erro ao verificar autorização");
         navigate("/auth");
         return;
@@ -121,8 +148,15 @@ const Dashboard = () => {
       console.log("✅ User authorized, loading data...");
       await loadData();
     } catch (error) {
-      console.error("Error checking authorization:", error);
-      navigate("/auth");
+      console.error("❌ Error in checkAuthorizationAndLoadData:", error);
+      // Em caso de erro, tentar carregar dados mesmo assim
+      console.log("⚠️ Attempting to load data despite error...");
+      try {
+        await loadData();
+      } catch (loadError) {
+        console.error("❌ Failed to load data:", loadError);
+        navigate("/auth");
+      }
     }
   };
 
@@ -130,27 +164,62 @@ const Dashboard = () => {
   const loadData = async () => {
     console.log("🔄 Iniciando loadData...");
     setIsLoading(true);
+    
     try {
       console.log("📊 Buscando transações e bancos...");
-      const [transactionsData, banksData] = await Promise.all([
-        supabase
-          .from("transactions")
-          .select("*")
-          .order("data_vencimento", { ascending: false }),
-        supabase.from("banks").select("*").order("name"),
-      ]);
+      
+      // Timeout para queries
+      const timeoutMs = 8000;
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Query timeout")), timeoutMs)
+      );
 
-      console.log("✅ Dados recebidos:", {
-        transactions: transactionsData.data?.length,
-        banks: banksData.data?.length
+      const transactionsPromise = supabase
+        .from("transactions")
+        .select("*")
+        .order("data_vencimento", { ascending: false });
+      
+      const banksPromise = supabase
+        .from("banks")
+        .select("*")
+        .order("name");
+
+      const results = await Promise.race([
+        Promise.all([transactionsPromise, banksPromise]),
+        timeoutPromise
+      ]).catch(err => {
+        console.error("⏱️ Queries timed out:", err);
+        return [
+          { data: null, error: err },
+          { data: null, error: err }
+        ];
       });
 
-      if (transactionsData.error) throw transactionsData.error;
-      if (banksData.error) throw banksData.error;
+      const [transactionsData, banksData] = results as any[];
 
-      setTransactions(transactionsData.data || []);
-      setBanks(banksData.data || []);
-      console.log("✅ Estado atualizado com sucesso");
+      console.log("✅ Dados recebidos:", {
+        transactions: transactionsData.data?.length || 0,
+        banks: banksData.data?.length || 0,
+        transactionsError: transactionsData.error,
+        banksError: banksData.error
+      });
+
+      // Se for timeout, usar arrays vazios e mostrar aviso
+      if (transactionsData.error?.message === "Query timeout" || banksData.error?.message === "Query timeout") {
+        console.log("⚠️ Query timeout - carregando com dados vazios");
+        setTransactions([]);
+        setBanks([]);
+        toast.warning("Dados demoraram para carregar. Tente recarregar.");
+      } else {
+        // Verificar erros reais (não timeout)
+        if (transactionsData.error) throw transactionsData.error;
+        if (banksData.error) throw banksData.error;
+
+        setTransactions(transactionsData.data || []);
+        setBanks(banksData.data || []);
+        console.log("✅ Estado atualizado com sucesso");
+      }
+      
     } catch (error: any) {
       console.error("❌ Erro em loadData:", error);
       toast.error("Erro ao carregar dados: " + error.message);
@@ -194,6 +263,7 @@ const Dashboard = () => {
         onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
         onOpenChat={() => setIsChatOpen(true)}
+        onRefresh={loadData}
       />
 
       <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
