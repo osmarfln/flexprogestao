@@ -32,6 +32,7 @@ const categorias = [
   "Colégio",
   "Jantar",
   "Estética e Beleza",
+  "Streaming TV",
   "Outros",
 ];
 
