@@ -13,6 +13,7 @@ import { PoupaFlexModal } from "@/components/dashboard/PoupaFlexModal";
 import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
 import { ChatAssistant } from "@/components/ChatAssistant";
+import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
 
 export interface Transaction {
   id: string;
@@ -431,6 +432,7 @@ const Dashboard = () => {
       )}
 
       {isChatOpen && <ChatAssistant onClose={() => setIsChatOpen(false)} />}
+      <VoiceTransactionButton onTransactionCreated={loadData} />
     </div>
   );
 };
