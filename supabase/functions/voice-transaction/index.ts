@@ -72,7 +72,7 @@ Analise o texto e extraia:
 - valor (número): valor monetário mencionado
 - descricao (string): descrição curta da transação
 - tipo (string): "receita" ou "despesa"
-- categoria (string): uma das categorias: "Alimentação", "Transporte", "Saúde", "Lazer", "Educação", "Moradia", "Outros", "Salário", "Freelance", "Investimento"
+- categoria (string): uma das categorias: "Alimentação", "Transporte", "Saúde", "Lazer", "Educação", "Moradia", "Streaming TV", "Outros", "Salário", "Freelance", "Investimento"
 
 Regras importantes:
 1. Se o texto mencionar "gastei", "paguei", "comprei" = DESPESA
@@ -80,11 +80,13 @@ Regras importantes:
 3. Extraia o valor numérico (ex: "100 reais" → 100)
 4. Use a descrição mais relevante do que foi dito
 5. Categorize de forma inteligente baseado no contexto
+6. Para streaming, Netflix, Prime Video, Disney+, HBO Max, etc → use "Streaming TV"
 
 Exemplos:
 - "gastei 100 reais no restaurante" → despesa, alimentação, R$100
 - "recebi 500 de freelance" → receita, freelance, R$500
-- "paguei 50 de uber" → despesa, transporte, R$50`;
+- "paguei 50 de uber" → despesa, transporte, R$50
+- "paguei netflix 30 reais" → despesa, streaming TV, R$30`;
 
     const extractionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -122,7 +124,7 @@ Exemplos:
                   },
                   categoria: {
                     type: 'string',
-                    enum: ['Alimentação', 'Transporte', 'Saúde', 'Lazer', 'Educação', 'Moradia', 'Outros', 'Salário', 'Freelance', 'Investimento'],
+                    enum: ['Alimentação', 'Transporte', 'Saúde', 'Lazer', 'Educação', 'Moradia', 'Streaming TV', 'Outros', 'Salário', 'Freelance', 'Investimento'],
                     description: 'Categoria da transação'
                   }
                 },
