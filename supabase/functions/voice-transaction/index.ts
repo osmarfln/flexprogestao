@@ -24,18 +24,12 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY não configurada');
     }
 
-    // Decodificar áudio base64
-    const binaryString = atob(audio);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
+    console.log('🎤 Preparando áudio para transcrição...');
 
-    console.log('🎤 Transcrevendo áudio com Google Gemini...');
+    // O áudio já vem em base64, apenas criar data URL
+    const audioDataUrl = `data:audio/wav;base64,${audio}`;
 
-    // Converter bytes para base64 data URL
-    const base64Audio = btoa(String.fromCharCode(...bytes));
-    const audioDataUrl = `data:audio/wav;base64,${base64Audio}`;
+    console.log('🤖 Transcrevendo com Google Gemini...');
 
     // Transcrever usando Lovable AI (Google Gemini com suporte a áudio)
     const transcriptionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
