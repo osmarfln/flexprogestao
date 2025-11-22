@@ -23,7 +23,7 @@ const categorias = [
   "Salário",
   "Freelance",
   "Investimentos",
-  "Luz",
+  "Energia",
   "Água",
   "Internet",
   "Telefone",
