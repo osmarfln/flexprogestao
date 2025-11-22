@@ -154,6 +154,35 @@ All colors MUST be HSL.
   }
 
   body {
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: contain;
   }
+}
+
+/* Mobile-first utilities */
+@layer utilities {
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+  
+  .tap-highlight-transparent {
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Botões touch-friendly */
+button {
+  @apply touch-manipulation tap-highlight-transparent;
+  min-height: 44px;
 }

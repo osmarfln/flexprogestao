@@ -122,12 +122,12 @@ export const PaymentModal = ({
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] w-[95vw] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Registrar Pagamento</DialogTitle>
+          <DialogTitle className="text-base md:text-lg">Registrar Pagamento</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 mb-4">
+        <div className="space-y-3 md:space-y-4 mb-4">
           <div>
             <p className="text-sm text-muted-foreground mb-2">
               Transação: <span className="font-semibold text-foreground">{transaction.descricao}</span>
@@ -160,7 +160,7 @@ export const PaymentModal = ({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
           <div className="space-y-2">
             <Label>Banco</Label>
             <Select value={bankId} onValueChange={setBankId} required>

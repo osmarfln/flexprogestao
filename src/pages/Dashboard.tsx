@@ -167,14 +167,14 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-8">
       <DashboardHeader
         onSignOut={handleSignOut}
         onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
       />
 
-      <main className="container mx-auto px-4 py-8 space-y-8">
+      <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
         <FinancialSummary transactions={transactions} />
         
         {/* Evolução do Saldo com Tendência e Previsão */}

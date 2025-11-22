@@ -78,14 +78,14 @@ export const TransactionsList = ({
     return filteredTransactions.map((transaction) => (
               <div
                 key={transaction.id}
-                className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors"
+                className="flex flex-col md:flex-row md:items-center md:justify-between p-3 md:p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors gap-3"
               >
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold text-foreground">{transaction.descricao}</h3>
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <h3 className="font-semibold text-foreground text-sm md:text-base">{transaction.descricao}</h3>
                     {getStatusBadge(transaction.status)}
                   </div>
-                  <div className="text-sm text-muted-foreground space-y-1">
+                  <div className="text-xs md:text-sm text-muted-foreground space-y-0.5">
                     <p>Categoria: {transaction.categoria}</p>
                     <p>
                       Vencimento:{" "}
@@ -99,9 +99,9 @@ export const TransactionsList = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between md:justify-end gap-3 md:gap-4">
                   <div
-                    className={`text-lg font-bold ${
+                    className={`text-base md:text-lg font-bold ${
                       transaction.tipo === "receita" ? "text-green-600" : "text-red-600"
                     }`}
                   >
@@ -114,16 +114,17 @@ export const TransactionsList = ({
                       <Button
                         size="sm"
                         onClick={() => onPayTransaction(transaction)}
-                        className="gap-2"
+                        className="gap-2 h-9"
                       >
                         <CreditCard className="h-4 w-4" />
-                        Pagar
+                        <span className="hidden sm:inline">Pagar</span>
                       </Button>
                     )}
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => handleDelete(transaction.id)}
+                      className="h-9 w-9 p-0"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -136,15 +137,15 @@ export const TransactionsList = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Lançamentos</CardTitle>
+        <CardTitle className="text-base md:text-lg">Lançamentos</CardTitle>
       </CardHeader>
       <CardContent>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="todos">Todos</TabsTrigger>
-            <TabsTrigger value="pendente">Pendentes</TabsTrigger>
-            <TabsTrigger value="pago">Pagas</TabsTrigger>
-            <TabsTrigger value="atrasado">Atrasadas</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 h-auto">
+            <TabsTrigger value="todos" className="text-xs md:text-sm">Todos</TabsTrigger>
+            <TabsTrigger value="pendente" className="text-xs md:text-sm">Pendentes</TabsTrigger>
+            <TabsTrigger value="pago" className="text-xs md:text-sm">Pagas</TabsTrigger>
+            <TabsTrigger value="atrasado" className="text-xs md:text-sm">Atrasadas</TabsTrigger>
           </TabsList>
           <TabsContent value="todos" className="space-y-4 mt-4">
             {renderTransactions(filterTransactions("todos"))}
