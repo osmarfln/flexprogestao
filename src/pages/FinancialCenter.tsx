@@ -47,15 +47,39 @@ const FinancialCenter = () => {
   const loadCurrencyRates = async () => {
     setIsLoadingRates(true);
     try {
+      console.log("📞 Chamando currency-rates edge function...");
+      
       const { data, error } = await supabase.functions.invoke("currency-rates");
       
-      if (error) throw error;
+      console.log("📥 Resposta recebida:", { data, error });
       
+      if (error) {
+        console.error("❌ Erro da edge function:", error);
+        
+        // Treat specific errors
+        if (error.message?.includes("429")) {
+          toast.error("Limite de requisições excedido. Tente novamente mais tarde.");
+        } else if (error.message?.includes("402")) {
+          toast.error("Créditos insuficientes para buscar cotações.");
+        } else {
+          toast.error(`Erro ao carregar cotações: ${error.message}`);
+        }
+        return;
+      }
+      
+      if (!data?.rates) {
+        console.error("❌ Resposta sem dados de cotação:", data);
+        toast.error("Resposta inválida do servidor");
+        return;
+      }
+      
+      console.log("✅ Cotações carregadas:", data.rates);
       setRates(data.rates);
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       toast.success("Cotações atualizadas com sucesso!");
+      
     } catch (error: any) {
-      console.error("Error loading rates:", error);
+      console.error("💥 Erro inesperado:", error);
       toast.error("Erro ao carregar cotações");
     } finally {
       setIsLoadingRates(false);

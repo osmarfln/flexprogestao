@@ -11,13 +11,17 @@ serve(async (req) => {
   }
 
   try {
+    console.log("🚀 Currency rates function called");
+    
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY not configured");
     }
 
     const currentDate = new Date().toLocaleDateString('pt-BR');
+    console.log("📅 Current date:", currentDate);
 
+    console.log("🔑 Calling Lovable AI Gateway...");
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -72,17 +76,35 @@ IMPORTANTE:
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content;
 
+    console.log("✅ AI response received:", {
+      hasContent: !!content,
+      contentLength: content?.length
+    });
+
     if (!content) {
       throw new Error("No content in response");
     }
 
-    // Extract JSON from response (in case there's extra text)
-    const jsonMatch = content.match(/\{[^}]+\}/);
-    if (!jsonMatch) {
-      throw new Error("No JSON found in response");
+    console.log("📥 Raw AI response:", content);
+
+    // Extract JSON more robustly
+    let rates;
+    try {
+      // First, try to parse directly (if AI returns pure JSON)
+      rates = JSON.parse(content);
+      console.log("✅ JSON parsed directly");
+    } catch {
+      // If that fails, try extracting with improved regex
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        console.error("❌ No JSON found in response");
+        throw new Error("No JSON found in response");
+      }
+      console.log("📋 JSON extracted with regex:", jsonMatch[0]);
+      rates = JSON.parse(jsonMatch[0]);
     }
 
-    const rates = JSON.parse(jsonMatch[0]);
+    console.log("💱 Processed rates:", rates);
 
     return new Response(
       JSON.stringify({ rates, timestamp: new Date().toISOString() }),
