@@ -2,10 +2,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Transaction, Bank } from "@/pages/Dashboard";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CreditCard, Trash2 } from "lucide-react";
+import { CreditCard, Trash2, Eye } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -24,6 +25,7 @@ export const TransactionsList = ({
   onRefresh,
 }: TransactionsListProps) => {
   const [activeTab, setActiveTab] = useState("todos");
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
 
   const filterTransactions = (status: string) => {
     if (status === "todos") return transactions;
@@ -53,6 +55,17 @@ export const TransactionsList = ({
     if (!bankId) return null;
     const bank = banks.find((b) => b.id === bankId);
     return bank ? `${bank.icon} ${bank.name}` : null;
+  };
+
+  const getPaymentMethodLabel = (method?: string | null) => {
+    const methods: Record<string, string> = {
+      "Pix": "PIX",
+      "Débito": "Débito",
+      "Crédito": "Crédito",
+      "Dinheiro": "Dinheiro",
+      "Transferência": "Transferência",
+    };
+    return method ? methods[method] || method : "Não informado";
   };
 
   const handleDelete = async (id: string) => {
@@ -110,6 +123,111 @@ export const TransactionsList = ({
                   </div>
 
                   <div className="flex gap-2">
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedTransaction(transaction)}
+                          className="gap-2 h-9"
+                        >
+                          <Eye className="h-4 w-4" />
+                          <span className="hidden sm:inline">Detalhes</span>
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Detalhes da Transação</DialogTitle>
+                          <DialogDescription>
+                            Informações completas sobre esta {transaction.tipo}
+                          </DialogDescription>
+                        </DialogHeader>
+                        {selectedTransaction && (
+                          <div className="space-y-4">
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Descrição</label>
+                              <p className="text-base font-semibold">{selectedTransaction.descricao}</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="text-sm font-medium text-muted-foreground">Valor</label>
+                                <p className={`text-lg font-bold ${
+                                  selectedTransaction.tipo === "receita" ? "text-green-600" : "text-red-600"
+                                }`}>
+                                  {selectedTransaction.tipo === "receita" ? "+" : "-"}
+                                  {formatCurrency(Number(selectedTransaction.valor))}
+                                </p>
+                              </div>
+                              <div>
+                                <label className="text-sm font-medium text-muted-foreground">Status</label>
+                                <div className="mt-1">
+                                  {getStatusBadge(selectedTransaction.status)}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="text-sm font-medium text-muted-foreground">Tipo</label>
+                                <p className="text-base capitalize">{selectedTransaction.tipo}</p>
+                              </div>
+                              <div>
+                                <label className="text-sm font-medium text-muted-foreground">Categoria</label>
+                                <p className="text-base">{selectedTransaction.categoria}</p>
+                              </div>
+                            </div>
+                            <div className="border-t pt-4">
+                              <h4 className="font-semibold mb-3">Informações de Pagamento</h4>
+                              <div className="space-y-3">
+                                <div>
+                                  <label className="text-sm font-medium text-muted-foreground">Data de Vencimento</label>
+                                  <p className="text-base">
+                                    {format(new Date(selectedTransaction.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
+                                  </p>
+                                </div>
+                                {selectedTransaction.payment_date && (
+                                  <div>
+                                    <label className="text-sm font-medium text-muted-foreground">Data de Pagamento</label>
+                                    <p className="text-base text-green-600 font-medium">
+                                      {format(new Date(selectedTransaction.payment_date), "dd/MM/yyyy", { locale: ptBR })}
+                                    </p>
+                                  </div>
+                                )}
+                                <div>
+                                  <label className="text-sm font-medium text-muted-foreground">Forma de Pagamento</label>
+                                  <p className="text-base">{getPaymentMethodLabel(selectedTransaction.method)}</p>
+                                </div>
+                                {selectedTransaction.bank_account_id && (
+                                  <div>
+                                    <label className="text-sm font-medium text-muted-foreground">Banco</label>
+                                    <p className="text-base">{getBankInfo(selectedTransaction.bank_account_id)}</p>
+                                  </div>
+                                )}
+                                {selectedTransaction.agency && (
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <label className="text-sm font-medium text-muted-foreground">Agência</label>
+                                      <p className="text-base">{selectedTransaction.agency}</p>
+                                    </div>
+                                    {selectedTransaction.account_number && (
+                                      <div>
+                                        <label className="text-sm font-medium text-muted-foreground">Conta</label>
+                                        <p className="text-base">{selectedTransaction.account_number}</p>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="border-t pt-4">
+                              <label className="text-sm font-medium text-muted-foreground">Criado em</label>
+                              <p className="text-sm">
+                                {format(new Date(selectedTransaction.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </DialogContent>
+                    </Dialog>
                     {transaction.status === "pendente" && transaction.tipo === "despesa" && (
                       <Button
                         size="sm"
