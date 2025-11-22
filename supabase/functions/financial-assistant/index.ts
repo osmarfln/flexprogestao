@@ -25,32 +25,33 @@ serve(async (req) => {
       );
     }
 
+    // IMPORTANTE: Usar ANON_KEY (não SERVICE_ROLE_KEY) para validar JWT do usuário
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    // Get user's transactions
+    // Validar o JWT e obter o usuário
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
     
     if (userError) {
-      console.error("❌ Erro ao buscar usuário:", userError.message);
+      console.error("❌ Erro ao validar token:", userError.message);
       return new Response(
-        JSON.stringify({ error: "Sessão inválida. Faça login novamente." }),
+        JSON.stringify({ error: "Token inválido ou expirado. Faça login novamente." }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
     
     if (!user) {
-      console.error("❌ Usuário não encontrado");
+      console.error("❌ Usuário não encontrado no token");
       return new Response(
         JSON.stringify({ error: "Usuário não autenticado. Faça login novamente." }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
     
-    console.log("👤 Usuário autenticado:", user.id);
+    console.log("✅ Usuário autenticado:", user.id, user.email);
 
     const { data: transactions } = await supabaseClient
       .from("transactions")
