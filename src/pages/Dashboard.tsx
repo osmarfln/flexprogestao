@@ -291,6 +291,13 @@ const Dashboard = () => {
     }
   };
 
+  // Função para forçar refresh dos dados (usada após ações do usuário)
+  const refreshData = async () => {
+    console.log("🔄 Forçando refresh dos dados...");
+    hasLoadedDataRef.current = false;
+    await loadData();
+  };
+
   const handleSignOut = async () => {
     // Prevenir múltiplos cliques
     if (isSigningOut) {
@@ -354,12 +361,12 @@ const Dashboard = () => {
 
   const handlePaymentComplete = () => {
     setSelectedTransaction(null);
-    loadData();
+    refreshData();
   };
 
   const handleTransactionSaved = () => {
     setIsNewTransactionOpen(false);
-    loadData();
+    refreshData();
   };
 
   if (isLoading) {
@@ -387,7 +394,7 @@ const Dashboard = () => {
         onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
         onOpenChat={() => setIsChatOpen(true)}
-        onRefresh={loadData}
+        onRefresh={refreshData}
       />
 
       <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
@@ -407,7 +414,7 @@ const Dashboard = () => {
           transactions={transactions}
           banks={banks}
           onPayTransaction={handlePayTransaction}
-          onRefresh={loadData}
+          onRefresh={refreshData}
         />
       </main>
 
@@ -433,7 +440,7 @@ const Dashboard = () => {
       )}
 
       {isChatOpen && <ChatAssistant onClose={() => setIsChatOpen(false)} />}
-      <VoiceTransactionButton onTransactionCreated={loadData} />
+      <VoiceTransactionButton onTransactionCreated={refreshData} />
       <Footer />
     </div>
   );
