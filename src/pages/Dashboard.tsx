@@ -230,20 +230,39 @@ const Dashboard = () => {
   };
 
   const handleSignOut = async () => {
+    // Prevenir múltiplos cliques
+    if (isLoading) {
+      console.log("⚠️ Logout já em progresso");
+      return;
+    }
+
     try {
       console.log("🚪 Iniciando logout...");
+      setIsLoading(true);
       
-      // Limpar estados locais
+      // Limpar estados locais primeiro
       setSession(null);
       setTransactions([]);
       setBanks([]);
       
-      // Fazer signOut
-      const { error } = await supabase.auth.signOut();
+      // Fazer signOut com timeout
+      const signOutPromise = supabase.auth.signOut();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Logout timeout")), 5000)
+      );
+
+      const result = await Promise.race([signOutPromise, timeoutPromise])
+        .catch(err => {
+          console.error("⏱️ Logout timeout:", err);
+          return { error: null }; // Considerar sucesso mesmo com timeout
+        });
+
+      const { error } = result as any;
       
       if (error) {
         console.error("❌ Erro ao fazer logout:", error);
         toast.error("Erro ao sair: " + error.message);
+        setIsLoading(false);
         return;
       }
       
@@ -255,6 +274,7 @@ const Dashboard = () => {
     } catch (error) {
       console.error("💥 Erro inesperado no logout:", error);
       toast.error("Erro ao sair");
+      setIsLoading(false);
     }
   };
 

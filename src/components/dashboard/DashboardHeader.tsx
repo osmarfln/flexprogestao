@@ -38,17 +38,31 @@ export const DashboardHeader = ({
 
       console.log("👤 User ID:", user.id);
 
-      const { data: roles, error } = await supabase
+      // Adicionar timeout de 3 segundos para a query
+      const queryPromise = supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", user.id)
         .eq("role", "admin")
         .maybeSingle();
 
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Admin check timeout")), 3000)
+      );
+
+      const result = await Promise.race([queryPromise, timeoutPromise])
+        .catch(err => {
+          console.error("⏱️ Admin query timed out:", err);
+          return { data: null, error: err };
+        });
+
+      const { data: roles, error } = result as any;
+      
       console.log("📋 Admin role check result:", { roles, error });
 
       if (error) {
         console.error("❌ Error checking admin role:", error);
+        // Em caso de timeout, assumir que não é admin para segurança
         setIsAdmin(false);
         return;
       }
