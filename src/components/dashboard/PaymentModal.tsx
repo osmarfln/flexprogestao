@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Transaction, Bank } from "@/pages/Dashboard";
 import { AlertCircle } from "lucide-react";
+import type { Tables } from "@/integrations/supabase/types";
 
 interface PaymentModalProps {
   transaction: Transaction;
@@ -32,9 +33,12 @@ export const PaymentModal = ({
   const [method, setMethod] = useState("Pix");
   const [isLoading, setIsLoading] = useState(false);
   const [dailySpent, setDailySpent] = useState(0);
+  const [bancos, setBancos] = useState<Tables<"brazilian_banks">[]>([]);
+  const [isLoadingBancos, setIsLoadingBancos] = useState(false);
 
   useEffect(() => {
     loadDailyLimit();
+    loadBancos();
   }, []);
 
   const loadDailyLimit = async () => {
@@ -54,6 +58,23 @@ export const PaymentModal = ({
       setDailySpent(data?.total_spent || 0);
     } catch (error: any) {
       console.error("Erro ao carregar limite diário:", error);
+    }
+  };
+
+  const loadBancos = async () => {
+    setIsLoadingBancos(true);
+    try {
+      const { data, error } = await supabase
+        .from("brazilian_banks")
+        .select("*")
+        .order("name");
+
+      if (error) throw error;
+      setBancos(data || []);
+    } catch (error: any) {
+      toast.error("Erro ao carregar bancos: " + error.message);
+    } finally {
+      setIsLoadingBancos(false);
     }
   };
 
@@ -162,15 +183,15 @@ export const PaymentModal = ({
 
         <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
           <div className="space-y-2">
-            <Label>Banco</Label>
+            <Label>Banco/Cooperativa</Label>
             <Select value={bankId} onValueChange={setBankId} required>
               <SelectTrigger>
-                <SelectValue placeholder="Selecione o banco" />
+                <SelectValue placeholder={isLoadingBancos ? "Carregando..." : "Selecione um banco"} />
               </SelectTrigger>
-              <SelectContent>
-                {banks.map((bank) => (
-                  <SelectItem key={bank.id} value={bank.id}>
-                    {bank.icon} {bank.name}
+              <SelectContent className="max-h-[300px]">
+                {bancos.map((banco) => (
+                  <SelectItem key={banco.id} value={banco.id}>
+                    {banco.code ? `${banco.code} - ` : ""}{banco.name}
                   </SelectItem>
                 ))}
               </SelectContent>
