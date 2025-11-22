@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { FinancialSummary } from "@/components/dashboard/FinancialSummary";
 import { TransactionsList } from "@/components/dashboard/TransactionsList";
+import { Charts } from "@/components/dashboard/Charts";
+import { Reports } from "@/components/dashboard/Reports";
 import { PoupaFlexModal } from "@/components/dashboard/PoupaFlexModal";
 import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
@@ -161,6 +163,14 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         <FinancialSummary transactions={transactions} />
+        
+        {/* Gráficos */}
+        <Charts transactions={transactions} />
+        
+        {/* Relatórios Mensal e Diário */}
+        <Reports transactions={transactions} />
+        
+        {/* Lista de Transações */}
         <TransactionsList
           transactions={transactions}
           banks={banks}
