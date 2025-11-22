@@ -17,7 +17,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <InstallPrompt />
+      {/* <InstallPrompt /> */}
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
