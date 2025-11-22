@@ -9,6 +9,7 @@ import Auth from "./pages/Auth";
 import AdminPanel from "./pages/AdminPanel";
 import AccessDenied from "./pages/AccessDenied";
 import NotFound from "./pages/NotFound";
+import FinancialCenter from "./pages/FinancialCenter";
 
 const queryClient = new QueryClient();
 
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<AdminPanel />} />
           <Route path="/access-denied" element={<AccessDenied />} />
+          <Route path="/financial-center" element={<FinancialCenter />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

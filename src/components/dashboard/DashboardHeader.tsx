@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { LogOut, Sparkles, Plus, Shield } from "lucide-react";
+import { LogOut, Sparkles, Plus, Shield, Calculator } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import flexProLogo from "@/assets/flexpro-logo.png";
@@ -9,12 +9,14 @@ interface DashboardHeaderProps {
   onSignOut: () => void;
   onOpenPoupaFlex: () => void;
   onOpenNewTransaction: () => void;
+  onOpenChat: () => void;
 }
 
 export const DashboardHeader = ({
   onSignOut,
   onOpenPoupaFlex,
   onOpenNewTransaction,
+  onOpenChat,
 }: DashboardHeaderProps) => {
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -66,6 +68,14 @@ export const DashboardHeader = ({
                 <span className="hidden md:inline">Admin</span>
               </Button>
             )}
+            <Button onClick={() => navigate("/financial-center")} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
+              <Calculator className="h-4 w-4" />
+              <span className="hidden lg:inline">Centro</span>
+            </Button>
+            <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden lg:inline">Assistente</span>
+            </Button>
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9 md:h-10">
               <Plus className="h-4 w-4" />
               <span className="hidden md:inline">Novo</span>
