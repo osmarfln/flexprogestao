@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Users, DollarSign, TrendingUp, Shield } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -16,6 +18,13 @@ interface Profile {
   full_name: string | null;
   authorized: boolean;
   created_at: string;
+}
+
+interface UserDetails extends Profile {
+  totalTransactions: number;
+  totalRevenue: number;
+  totalExpenses: number;
+  lastTransaction: string | null;
 }
 
 interface Stats {
@@ -32,6 +41,8 @@ const AdminPanel = () => {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [selectedUserDetails, setSelectedUserDetails] = useState<UserDetails | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [stats, setStats] = useState<Stats>({
     totalUsers: 0,
     authorizedUsers: 0,
@@ -134,6 +145,89 @@ const AdminPanel = () => {
     } catch (error) {
       console.error("Error toggling authorization:", error);
       toast.error("Erro ao atualizar autorização");
+    }
+  };
+
+  const loadUserDetails = async (userId: string) => {
+    setLoadingDetails(true);
+    try {
+      const profile = profiles.find(p => p.id === userId);
+      if (!profile) return;
+
+      const { data: transactionsData, error } = await supabase
+        .from("transactions")
+        .select("tipo, valor, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const revenue = transactionsData
+        ?.filter((t) => t.tipo === "receita")
+        .reduce((acc, t) => acc + Number(t.valor), 0) || 0;
+
+      const expenses = transactionsData
+        ?.filter((t) => t.tipo === "despesa")
+        .reduce((acc, t) => acc + Number(t.valor), 0) || 0;
+
+      const lastTransaction = transactionsData && transactionsData.length > 0 
+        ? transactionsData[0].created_at 
+        : null;
+
+      setSelectedUserDetails({
+        ...profile,
+        totalTransactions: transactionsData?.length || 0,
+        totalRevenue: revenue,
+        totalExpenses: expenses,
+        lastTransaction,
+      });
+    } catch (error) {
+      console.error("Error loading user details:", error);
+      toast.error("Erro ao carregar detalhes do usuário");
+    } finally {
+      setLoadingDetails(false);
+    }
+  };
+
+  const deleteUser = async (userId: string) => {
+    try {
+      // Delete user transactions first
+      const { error: transError } = await supabase
+        .from("transactions")
+        .delete()
+        .eq("user_id", userId);
+
+      if (transError) throw transError;
+
+      // Delete user banks
+      const { error: banksError } = await supabase
+        .from("banks")
+        .delete()
+        .eq("user_id", userId);
+
+      if (banksError) throw banksError;
+
+      // Delete user daily limits
+      const { error: limitsError } = await supabase
+        .from("daily_limits")
+        .delete()
+        .eq("user_id", userId);
+
+      if (limitsError) throw limitsError;
+
+      // Delete user profile (this will cascade to user_roles)
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("user_id", userId);
+
+      if (profileError) throw profileError;
+
+      toast.success("Usuário excluído com sucesso!");
+      await loadData();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      toast.error("Erro ao excluir usuário");
     }
   };
 
@@ -256,16 +350,125 @@ const AdminPanel = () => {
                       Cadastrado em {format(new Date(profile.created_at), "dd/MM/yyyy", { locale: ptBR })}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
-                      {profile.authorized ? "Acesso ativo" : "Acesso bloqueado"}
-                    </span>
-                    <Switch
-                      checked={profile.authorized}
-                      onCheckedChange={() =>
-                        toggleUserAuthorization(profile.id, profile.authorized)
-                      }
-                    />
+                  <div className="flex items-center gap-3">
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => loadUserDetails(profile.id)}
+                        >
+                          <Eye className="w-4 h-4 mr-2" />
+                          Ver Detalhes
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Detalhes do Usuário</DialogTitle>
+                          <DialogDescription>
+                            Informações completas sobre o usuário
+                          </DialogDescription>
+                        </DialogHeader>
+                        {loadingDetails ? (
+                          <div className="flex items-center justify-center py-8">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                          </div>
+                        ) : selectedUserDetails && (
+                          <div className="space-y-4">
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Nome</label>
+                              <p className="text-base font-semibold">{selectedUserDetails.full_name || "Sem nome"}</p>
+                            </div>
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Email</label>
+                              <p className="text-base">{selectedUserDetails.email}</p>
+                            </div>
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Status</label>
+                              <div className="mt-1">
+                                {selectedUserDetails.authorized ? (
+                                  <Badge variant="default">Autorizado</Badge>
+                                ) : (
+                                  <Badge variant="destructive">Pendente</Badge>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Data de Cadastro</label>
+                              <p className="text-base">
+                                {format(new Date(selectedUserDetails.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                              </p>
+                            </div>
+                            <div className="border-t pt-4">
+                              <h4 className="font-semibold mb-3">Estatísticas Financeiras</h4>
+                              <div className="space-y-2">
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">Total de Transações</span>
+                                  <span className="font-semibold">{selectedUserDetails.totalTransactions}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">Receitas</span>
+                                  <span className="font-semibold text-green-600">
+                                    {formatCurrency(selectedUserDetails.totalRevenue)}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">Despesas</span>
+                                  <span className="font-semibold text-red-600">
+                                    {formatCurrency(selectedUserDetails.totalExpenses)}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">Última Transação</span>
+                                  <span className="font-semibold">
+                                    {selectedUserDetails.lastTransaction
+                                      ? format(new Date(selectedUserDetails.lastTransaction), "dd/MM/yyyy", { locale: ptBR })
+                                      : "Nenhuma"}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </DialogContent>
+                    </Dialog>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">
+                        {profile.authorized ? "Acesso ativo" : "Acesso bloqueado"}
+                      </span>
+                      <Switch
+                        checked={profile.authorized}
+                        onCheckedChange={() =>
+                          toggleUserAuthorization(profile.id, profile.authorized)
+                        }
+                      />
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Esta ação não pode ser desfeita. Isso irá excluir permanentemente a conta de{" "}
+                            <span className="font-semibold">{profile.email}</span> e todos os dados associados 
+                            (transações, bancos, limites diários).
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => deleteUser(profile.id)}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Excluir Usuário
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </div>
               ))}
