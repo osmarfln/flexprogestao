@@ -8,16 +8,22 @@ export const InstallPrompt = () => {
   const [showPrompt, setShowPrompt] = useState(false);
 
   useEffect(() => {
-    // Detectar se já está instalado
+    // 1. Verificar se já está instalado
     const isInstalled = window.matchMedia('(display-mode: standalone)').matches;
-    
-    // Verificar se já foi fechado nesta sessão
-    const wasDismissed = sessionStorage.getItem('pwa-dismissed');
-    
-    if (isInstalled || wasDismissed) {
-      return;
+    if (isInstalled) return;
+
+    // 2. Verificar se usuário clicou em "Não mostrar novamente"
+    const neverShow = localStorage.getItem('pwa-never-show');
+    if (neverShow === 'true') return;
+
+    // 3. Verificar se usuário recusou recentemente (últimos 30 dias)
+    const lastDismissed = localStorage.getItem('pwa-last-dismissed');
+    if (lastDismissed) {
+      const daysSinceDismissed = (Date.now() - parseInt(lastDismissed)) / (1000 * 60 * 60 * 24);
+      if (daysSinceDismissed < 30) return;
     }
 
+    // 4. Escutar evento de instalação do PWA
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -37,6 +43,7 @@ export const InstallPrompt = () => {
     
     if (outcome === 'accepted') {
       setShowPrompt(false);
+      localStorage.setItem('pwa-installed', 'true');
     }
     
     setDeferredPrompt(null);
@@ -44,7 +51,12 @@ export const InstallPrompt = () => {
 
   const handleDismiss = () => {
     setShowPrompt(false);
-    sessionStorage.setItem('pwa-dismissed', 'true');
+    localStorage.setItem('pwa-last-dismissed', Date.now().toString());
+  };
+
+  const handleNeverShow = () => {
+    setShowPrompt(false);
+    localStorage.setItem('pwa-never-show', 'true');
   };
 
   if (!showPrompt) return null;
@@ -65,21 +77,32 @@ export const InstallPrompt = () => {
               Instale o app para acesso rápido e offline
             </p>
             
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2">
               <Button 
                 size="sm" 
                 onClick={handleInstall}
-                className="flex-1"
+                className="w-full"
               >
                 Instalar
               </Button>
-              <Button 
-                size="sm" 
-                variant="ghost" 
-                onClick={handleDismiss}
-              >
-                Agora não
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={handleDismiss}
+                  className="flex-1"
+                >
+                  Agora não
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  onClick={handleNeverShow}
+                  className="flex-1"
+                >
+                  Nunca
+                </Button>
+              </div>
             </div>
           </div>
           
