@@ -1,12 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Transaction, Bank } from "@/pages/Dashboard";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CreditCard, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useState } from "react";
 
 interface TransactionsListProps {
   transactions: Transaction[];
@@ -21,6 +23,13 @@ export const TransactionsList = ({
   onPayTransaction,
   onRefresh,
 }: TransactionsListProps) => {
+  const [activeTab, setActiveTab] = useState("todos");
+
+  const filterTransactions = (status: string) => {
+    if (status === "todos") return transactions;
+    return transactions.filter((t) => t.status === status);
+  };
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("pt-BR", {
       style: "currency",
@@ -57,19 +66,16 @@ export const TransactionsList = ({
     }
   };
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Lançamentos</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {transactions.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Nenhuma transação encontrada. Comece criando um novo lançamento!
-            </div>
-          ) : (
-            transactions.map((transaction) => (
+  const renderTransactions = (filteredTransactions: Transaction[]) => {
+    if (filteredTransactions.length === 0) {
+      return (
+        <div className="text-center py-8 text-muted-foreground">
+          Nenhuma transação encontrada nesta categoria.
+        </div>
+      );
+    }
+
+    return filteredTransactions.map((transaction) => (
               <div
                 key={transaction.id}
                 className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors"
@@ -124,9 +130,35 @@ export const TransactionsList = ({
                   </div>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Lançamentos</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="todos">Todos</TabsTrigger>
+            <TabsTrigger value="pendente">Pendentes</TabsTrigger>
+            <TabsTrigger value="pago">Pagas</TabsTrigger>
+            <TabsTrigger value="atrasado">Atrasadas</TabsTrigger>
+          </TabsList>
+          <TabsContent value="todos" className="space-y-4 mt-4">
+            {renderTransactions(filterTransactions("todos"))}
+          </TabsContent>
+          <TabsContent value="pendente" className="space-y-4 mt-4">
+            {renderTransactions(filterTransactions("pendente"))}
+          </TabsContent>
+          <TabsContent value="pago" className="space-y-4 mt-4">
+            {renderTransactions(filterTransactions("pago"))}
+          </TabsContent>
+          <TabsContent value="atrasado" className="space-y-4 mt-4">
+            {renderTransactions(filterTransactions("atrasado"))}
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );
