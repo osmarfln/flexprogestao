@@ -40,13 +40,15 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
         return;
       }
 
+      console.log("🚀 Chamando financial-assistant...");
+
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/financial-assistant`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
+            "Authorization": `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
             messages: [...messages, { role: "user", content: userMessage }],
@@ -55,9 +57,20 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
         }
       );
 
+      console.log("📡 Response status:", response.status);
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Erro na resposta");
+        let errorMessage = "Erro ao processar mensagem";
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+          console.error("❌ Erro do servidor:", errorData);
+        } catch (e) {
+          const errorText = await response.text();
+          console.error("❌ Erro (texto):", errorText);
+          errorMessage = errorText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       if (!response.body) {
@@ -113,11 +126,21 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
       }
     } catch (error: any) {
       if (error.name === 'AbortError') {
-        console.log("Request aborted");
+        console.log("⏹️ Request aborted");
         return;
       }
-      console.error("Stream error:", error);
-      toast.error(error.message || "Erro ao processar mensagem");
+      console.error("❌ Stream error:", error);
+      toast.error(error.message || "Erro ao processar mensagem", {
+        description: "Verifique sua conexão e tente novamente"
+      });
+      // Remover mensagem incompleta se houver erro
+      setMessages(prev => {
+        const lastMsg = prev[prev.length - 1];
+        if (lastMsg?.role === "assistant" && !lastMsg.content) {
+          return prev.slice(0, -1);
+        }
+        return prev;
+      });
     }
   };
 

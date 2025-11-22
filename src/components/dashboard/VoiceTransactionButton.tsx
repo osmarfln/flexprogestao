@@ -48,24 +48,33 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
 
         const result = await recorder.stopRecording();
         
+        console.log("🎤 Gravação concluída, duração:", result.duration, "s");
+        
         // Validar qualidade do áudio
         if (!result.valid) {
+          console.error("❌ Áudio inválido:", result.error);
           toast.error('Áudio inválido', {
-            description: result.error || 'Tente novamente',
+            description: result.error || 'Tente novamente com um áudio mais claro',
           });
           setState('idle');
           return;
         }
+
+        console.log("📤 Enviando áudio para processamento...");
 
         // Enviar para edge function
         const { data, error } = await supabase.functions.invoke('voice-transaction', {
           body: { audio: result.audio }
         });
 
-        if (error) throw error;
+        if (error) {
+          console.error("❌ Erro do edge function:", error);
+          throw error;
+        }
 
-        if (!data.success) {
-          throw new Error(data.error || 'Erro ao processar áudio');
+        if (!data || !data.success) {
+          console.error("❌ Resposta inválida:", data);
+          throw new Error(data?.error || 'Erro ao processar áudio');
         }
 
         console.log('✅ Transcrição:', data.transcription);
