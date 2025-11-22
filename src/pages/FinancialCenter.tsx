@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Calculator, TrendingUp, Loader2, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Footer } from "@/components/Footer";
 
 interface CurrencyRates {
   USD: number;
@@ -155,7 +156,7 @@ const FinancialCenter = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b border-border bg-card sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-4">
@@ -171,7 +172,7 @@ const FinancialCenter = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 space-y-8">
+      <main className="container mx-auto px-4 py-8 space-y-8 flex-1">
         {/* Currency Rates */}
         <Card>
           <CardHeader>
@@ -342,6 +343,7 @@ const FinancialCenter = () => {
           </Card>
         </div>
       </main>
+      <Footer />
     </div>
   );
 };

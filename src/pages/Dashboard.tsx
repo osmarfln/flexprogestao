@@ -14,6 +14,7 @@ import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal"
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
 import { ChatAssistant } from "@/components/ChatAssistant";
 import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
+import { Footer } from "@/components/Footer";
 
 export interface Transaction {
   id: string;
@@ -433,6 +434,7 @@ const Dashboard = () => {
 
       {isChatOpen && <ChatAssistant onClose={() => setIsChatOpen(false)} />}
       <VoiceTransactionButton onTransactionCreated={loadData} />
+      <Footer />
     </div>
   );
 };

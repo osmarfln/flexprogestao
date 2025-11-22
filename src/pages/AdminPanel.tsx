@@ -11,6 +11,7 @@ import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2 } from "l
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Footer } from "@/components/Footer";
 
 interface Profile {
   id: string;
@@ -254,8 +255,8 @@ const AdminPanel = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-background p-4 md:p-8 flex flex-col">
+      <div className="max-w-7xl mx-auto space-y-8 flex-1">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -476,6 +477,7 @@ const AdminPanel = () => {
           </CardContent>
         </Card>
       </div>
+      <Footer />
     </div>
   );
 };
