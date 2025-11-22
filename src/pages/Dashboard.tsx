@@ -25,6 +25,8 @@ export interface Transaction {
   bank_account_id?: string;
   payment_date?: string;
   method?: string;
+  agency?: string;
+  account_number?: string;
   created_at: string;
 }
 
