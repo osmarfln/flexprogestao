@@ -1,0 +1,162 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Session } from "@supabase/supabase-js";
+import { toast } from "sonner";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { FinancialSummary } from "@/components/dashboard/FinancialSummary";
+import { TransactionsList } from "@/components/dashboard/TransactionsList";
+import { PoupaFlexModal } from "@/components/dashboard/PoupaFlexModal";
+import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
+import { PaymentModal } from "@/components/dashboard/PaymentModal";
+
+export interface Transaction {
+  id: string;
+  descricao: string;
+  valor: number;
+  tipo: string;
+  categoria: string;
+  data_vencimento: string;
+  status: string;
+  bank_account_id?: string;
+  payment_date?: string;
+  method?: string;
+  created_at: string;
+}
+
+export interface Bank {
+  id: string;
+  name: string;
+  icon?: string;
+  color?: string;
+}
+
+const Dashboard = () => {
+  const navigate = useNavigate();
+  const [session, setSession] = useState<Session | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [banks, setBanks] = useState<Bank[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isPoupaFlexOpen, setIsPoupaFlexOpen] = useState(false);
+  const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (!session) {
+        navigate("/auth");
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (!session) {
+        navigate("/auth");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  useEffect(() => {
+    if (session) {
+      loadData();
+    }
+  }, [session]);
+
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [transactionsData, banksData] = await Promise.all([
+        supabase
+          .from("transactions")
+          .select("*")
+          .order("data_vencimento", { ascending: false }),
+        supabase.from("banks").select("*").order("name"),
+      ]);
+
+      if (transactionsData.error) throw transactionsData.error;
+      if (banksData.error) throw banksData.error;
+
+      setTransactions(transactionsData.data || []);
+      setBanks(banksData.data || []);
+    } catch (error: any) {
+      toast.error("Erro ao carregar dados: " + error.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate("/auth");
+  };
+
+  const handlePayTransaction = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+  };
+
+  const handlePaymentComplete = () => {
+    setSelectedTransaction(null);
+    loadData();
+  };
+
+  const handleTransactionSaved = () => {
+    setIsNewTransactionOpen(false);
+    loadData();
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-muted-foreground">Carregando...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <DashboardHeader
+        onSignOut={handleSignOut}
+        onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
+        onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
+      />
+
+      <main className="container mx-auto px-4 py-8 space-y-8">
+        <FinancialSummary transactions={transactions} />
+        <TransactionsList
+          transactions={transactions}
+          banks={banks}
+          onPayTransaction={handlePayTransaction}
+          onRefresh={loadData}
+        />
+      </main>
+
+      <PoupaFlexModal
+        isOpen={isPoupaFlexOpen}
+        onClose={() => setIsPoupaFlexOpen(false)}
+        transactions={transactions}
+      />
+
+      <NewTransactionModal
+        isOpen={isNewTransactionOpen}
+        onClose={() => setIsNewTransactionOpen(false)}
+        onTransactionSaved={handleTransactionSaved}
+      />
+
+      {selectedTransaction && (
+        <PaymentModal
+          transaction={selectedTransaction}
+          banks={banks}
+          onClose={() => setSelectedTransaction(null)}
+          onPaymentComplete={handlePaymentComplete}
+        />
+      )}
+    </div>
+  );
+};
+
+export default Dashboard;
