@@ -4,8 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Send, Sparkles, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Message {
   role: "user" | "assistant";
@@ -13,6 +13,8 @@ interface Message {
 }
 
 export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
+  const { session } = useAuth();
+
   // Gerar saudação baseada no horário
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -52,49 +54,17 @@ Como posso ajudar você hoje? 😊`
     abortControllerRef.current = new AbortController();
 
     try {
-      // Primeiro, tentar renovar a sessão se necessário
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
-      if (sessionError) {
-        console.error("❌ Erro ao obter sessão:", sessionError);
-        toast.error("Erro de autenticação", {
-          description: "Por favor, faça login novamente"
-        });
-        return;
-      }
-
+      // Usar sessão do contexto global
       if (!session) {
-        console.error("❌ Sessão não encontrada");
+        console.error("❌ Sessão não encontrada no contexto");
         toast.error("Você precisa estar autenticado", {
           description: "Por favor, faça login novamente"
         });
         return;
       }
 
-      // Tentar refresh se o token estiver perto de expirar (menos de 5 min)
-      const expiresAt = session.expires_at || 0;
-      const now = Math.floor(Date.now() / 1000);
-      const timeUntilExpiry = expiresAt - now;
-
-      if (timeUntilExpiry < 300) { // Menos de 5 minutos
-        console.log("🔄 Renovando token...");
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (refreshError) {
-          console.error("❌ Erro ao renovar sessão:", refreshError);
-          toast.error("Sessão expirada", {
-            description: "Por favor, faça login novamente"
-          });
-          return;
-        }
-        
-        if (refreshData.session) {
-          console.log("✅ Token renovado com sucesso");
-        }
-      }
-
       console.log("🚀 Chamando financial-assistant...");
-      console.log("🔑 Token válido até:", new Date(expiresAt * 1000).toLocaleString());
+      console.log("🔑 Sessão válida:", !!session.access_token);
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/financial-assistant`,
