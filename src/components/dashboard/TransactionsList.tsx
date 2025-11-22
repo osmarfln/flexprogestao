@@ -1,12 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Transaction, Bank } from "@/pages/Dashboard";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CreditCard, Trash2, Eye } from "lucide-react";
+import { CreditCard, Trash2, Eye, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -26,10 +27,30 @@ export const TransactionsList = ({
 }: TransactionsListProps) => {
   const [activeTab, setActiveTab] = useState("todos");
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const filterTransactions = (status: string) => {
-    if (status === "todos") return transactions;
-    return transactions.filter((t) => t.status === status);
+    let filtered = status === "todos" ? transactions : transactions.filter((t) => t.status === status);
+    
+    // Aplicar busca se houver termo de pesquisa
+    if (searchTerm.trim()) {
+      const search = searchTerm.toLowerCase().trim();
+      filtered = filtered.filter((t) => {
+        // Buscar em descrição
+        const matchDescription = t.descricao.toLowerCase().includes(search);
+        
+        // Buscar em categoria
+        const matchCategory = t.categoria.toLowerCase().includes(search);
+        
+        // Buscar em valor (permitir busca por números parciais)
+        const valorString = t.valor.toString();
+        const matchValue = valorString.includes(search.replace(/[^\d]/g, ''));
+        
+        return matchDescription || matchCategory || matchValue;
+      });
+    }
+    
+    return filtered;
   };
 
   const formatCurrency = (value: number) => {
@@ -257,7 +278,28 @@ export const TransactionsList = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base md:text-lg">Lançamentos</CardTitle>
+        <div className="flex items-center justify-between gap-4">
+          <CardTitle className="text-base md:text-lg">Lançamentos</CardTitle>
+          <div className="relative flex-1 max-w-xs">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por descrição, valor ou categoria..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 pr-9 h-9"
+            />
+            {searchTerm && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSearchTerm("")}
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            )}
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
