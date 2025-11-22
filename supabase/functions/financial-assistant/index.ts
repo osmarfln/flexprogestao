@@ -25,8 +25,8 @@ serve(async (req) => {
       );
     }
 
-    // IMPORTANTE: Usar ANON_KEY para validar JWT do usuário
-    // E desabilitar persistSession em edge functions
+    // Criar cliente Supabase com o JWT do usuário
+    // O JWT será validado automaticamente nas queries via RLS
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_ANON_KEY") ?? "",
@@ -35,42 +35,40 @@ serve(async (req) => {
           headers: { Authorization: authHeader },
         },
         auth: {
-          persistSession: false, // CRÍTICO para edge functions
+          persistSession: false,
         },
       }
     );
 
-    // Validar o JWT e obter o usuário
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-    
-    if (userError) {
-      console.error("❌ Erro ao validar token:", userError.message);
-      return new Response(
-        JSON.stringify({ error: "Token inválido ou expirado. Faça login novamente." }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    
-    if (!user) {
-      console.error("❌ Usuário não encontrado no token");
-      return new Response(
-        JSON.stringify({ error: "Usuário não autenticado. Faça login novamente." }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    
-    console.log("✅ Usuário autenticado:", user.id, user.email);
+    console.log("📊 Buscando transações do usuário...");
 
-    const { data: transactions } = await supabaseClient
+    // Buscar transações - se o JWT for inválido, dará erro aqui
+    const { data: transactions, error: transactionsError } = await supabaseClient
       .from("transactions")
       .select("*")
-      .eq("user_id", user.id)
       .order("data_vencimento", { ascending: false });
+
+    if (transactionsError) {
+      console.error("❌ Erro ao buscar transações:", transactionsError.message);
+      
+      // Se for erro de autenticação/permissão, retornar 403
+      if (transactionsError.code === "PGRST301" || transactionsError.message.includes("JWT")) {
+        return new Response(
+          JSON.stringify({ error: "Token inválido ou expirado. Faça login novamente." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      
+      throw transactionsError;
+    }
+
+    console.log("✅ Transações carregadas:", transactions?.length || 0);
 
     const { data: banks } = await supabaseClient
       .from("banks")
-      .select("*")
-      .eq("user_id", user.id);
+      .select("*");
+
+    console.log("✅ Bancos carregados:", banks?.length || 0);
 
     // Calculate financial summary
     const receitas = transactions?.filter(t => t.tipo === "receita") || [];
