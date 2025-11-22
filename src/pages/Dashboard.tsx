@@ -12,6 +12,7 @@ import { SaldoEvolutionChart } from "@/components/dashboard/SaldoEvolutionChart"
 import { PoupaFlexModal } from "@/components/dashboard/PoupaFlexModal";
 import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
+import { ChatAssistant } from "@/components/ChatAssistant";
 
 export interface Transaction {
   id: string;
@@ -44,6 +45,7 @@ const Dashboard = () => {
   const [isPoupaFlexOpen, setIsPoupaFlexOpen] = useState(false);
   const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   // Timeout de segurança para evitar loading infinito
   useEffect(() => {
@@ -191,6 +193,7 @@ const Dashboard = () => {
         onSignOut={handleSignOut}
         onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
+        onOpenChat={() => setIsChatOpen(true)}
       />
 
       <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
@@ -234,6 +237,8 @@ const Dashboard = () => {
           onPaymentComplete={handlePaymentComplete}
         />
       )}
+
+      {isChatOpen && <ChatAssistant onClose={() => setIsChatOpen(false)} />}
     </div>
   );
 };
