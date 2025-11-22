@@ -91,15 +91,15 @@ export const Charts = ({ transactions }: ChartsProps) => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
       {/* Gráfico de Pizza - Despesas por Categoria */}
       <Card>
         <CardHeader>
-          <CardTitle>Despesas por Categoria</CardTitle>
+          <CardTitle className="text-base md:text-lg">Despesas por Categoria</CardTitle>
         </CardHeader>
         <CardContent>
           {expensesByCategory.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={250} className="md:h-[300px]">
               <PieChart>
                 <Pie
                   data={expensesByCategory}
@@ -112,6 +112,7 @@ export const Charts = ({ transactions }: ChartsProps) => {
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
+                  className="text-xs md:text-sm"
                 >
                   {expensesByCategory.map((entry, index) => (
                     <Cell
@@ -125,7 +126,7 @@ export const Charts = ({ transactions }: ChartsProps) => {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+            <div className="h-[250px] md:h-[300px] flex items-center justify-center text-muted-foreground text-sm">
               Nenhuma despesa registrada
             </div>
           )}
@@ -135,11 +136,11 @@ export const Charts = ({ transactions }: ChartsProps) => {
       {/* Gráfico de Barras - Receitas vs Despesas */}
       <Card>
         <CardHeader>
-          <CardTitle>Receitas vs Despesas Mensais</CardTitle>
+          <CardTitle className="text-base md:text-lg">Receitas vs Despesas Mensais</CardTitle>
         </CardHeader>
         <CardContent>
           {monthlyData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={250} className="md:h-[300px]">
               <BarChart data={monthlyData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
@@ -170,7 +171,7 @@ export const Charts = ({ transactions }: ChartsProps) => {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+            <div className="h-[250px] md:h-[300px] flex items-center justify-center text-muted-foreground text-sm">
               Nenhuma transação registrada
             </div>
           )}

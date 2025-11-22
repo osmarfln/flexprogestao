@@ -96,27 +96,29 @@ Seja específico e liste apenas problemas reais encontrados. Se não encontrar p
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] w-[95vw] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
+          <DialogTitle className="flex items-center gap-2 text-base md:text-lg">
+            <Sparkles className="h-4 w-4 md:h-5 md:w-5 text-primary" />
             Poupa Flex - Inteligência Financeira
           </DialogTitle>
         </DialogHeader>
 
         <Tabs defaultValue="diagnostico" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="diagnostico" className="gap-2">
-              <TrendingUp className="h-4 w-4" />
-              Diagnóstico Estratégico
+          <TabsList className="grid w-full grid-cols-2 h-auto">
+            <TabsTrigger value="diagnostico" className="gap-2 text-xs md:text-sm py-2">
+              <TrendingUp className="h-3 w-3 md:h-4 md:w-4" />
+              <span className="hidden sm:inline">Diagnóstico Estratégico</span>
+              <span className="sm:hidden">Diagnóstico</span>
             </TabsTrigger>
-            <TabsTrigger value="auditoria" className="gap-2">
-              <AlertTriangle className="h-4 w-4" />
-              Auditoria Inteligente
+            <TabsTrigger value="auditoria" className="gap-2 text-xs md:text-sm py-2">
+              <AlertTriangle className="h-3 w-3 md:h-4 md:w-4" />
+              <span className="hidden sm:inline">Auditoria Inteligente</span>
+              <span className="sm:hidden">Auditoria</span>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="diagnostico" className="space-y-4">
+          <TabsContent value="diagnostico" className="space-y-3 md:space-y-4">
             <Card>
               <CardContent className="pt-6">
                 <p className="text-sm text-muted-foreground mb-4">
@@ -144,7 +146,7 @@ Seja específico e liste apenas problemas reais encontrados. Se não encontrar p
             )}
           </TabsContent>
 
-          <TabsContent value="auditoria" className="space-y-4">
+          <TabsContent value="auditoria" className="space-y-3 md:space-y-4">
             <Card>
               <CardContent className="pt-6">
                 <p className="text-sm text-muted-foreground mb-4">

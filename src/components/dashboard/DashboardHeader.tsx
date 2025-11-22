@@ -40,37 +40,37 @@ export const DashboardHeader = ({
     }
   };
   return (
-    <header className="border-b border-border bg-card">
-      <div className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary rounded-lg">
-              <Wallet className="h-6 w-6 text-primary-foreground" />
+    <header className="border-b border-border bg-card sticky top-0 z-40">
+      <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 md:gap-3">
+            <div className="p-1.5 md:p-2 bg-primary rounded-lg">
+              <Wallet className="h-5 w-5 md:h-6 md:w-6 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Flex Pro</h1>
-              <p className="text-sm text-muted-foreground">Gestão Financeira Inteligente</p>
+              <h1 className="text-lg md:text-2xl font-bold text-foreground">Flex Pro</h1>
+              <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">Gestão Financeira Inteligente</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 md:gap-2">
             {isAdmin && (
-              <Button onClick={() => navigate("/admin")} variant="outline" size="sm" className="gap-2">
+              <Button onClick={() => navigate("/admin")} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
                 <Shield className="h-4 w-4" />
-                <span className="hidden sm:inline">Admin</span>
+                <span className="hidden md:inline">Admin</span>
               </Button>
             )}
-            <Button onClick={onOpenNewTransaction} size="sm" className="gap-2">
+            <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9 md:h-10">
               <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Novo Lançamento</span>
+              <span className="hidden md:inline">Novo</span>
             </Button>
-            <Button onClick={onOpenPoupaFlex} variant="secondary" size="sm" className="gap-2">
+            <Button onClick={onOpenPoupaFlex} variant="secondary" size="sm" className="gap-2 h-9 md:h-10">
               <Sparkles className="h-4 w-4" />
-              <span className="hidden sm:inline">Poupa Flex</span>
+              <span className="hidden lg:inline">Poupa Flex</span>
             </Button>
-            <Button onClick={onSignOut} variant="ghost" size="sm" className="gap-2">
+            <Button onClick={onSignOut} variant="ghost" size="sm" className="gap-2 h-9 md:h-10">
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sair</span>
+              <span className="hidden lg:inline">Sair</span>
             </Button>
           </div>
         </div>
