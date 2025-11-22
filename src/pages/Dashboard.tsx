@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
@@ -42,34 +42,77 @@ const Dashboard = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [banks, setBanks] = useState<Bank[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState("Iniciando...");
   const [isPoupaFlexOpen, setIsPoupaFlexOpen] = useState(false);
   const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  
+  // Refs para prevenir múltiplas montagens
+  const isInitializingRef = useRef(false);
+  const hasLoadedDataRef = useRef(false);
+
+  // Helper para retry com backoff exponencial
+  const retryWithBackoff = async (fn: () => Promise<any>, maxRetries = 3, operation = "operação") => {
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await fn();
+      } catch (error) {
+        console.error(`❌ Tentativa ${i + 1}/${maxRetries} falhou para ${operation}:`, error);
+        if (i === maxRetries - 1) throw error;
+        const delay = Math.pow(2, i) * 1000;
+        console.log(`⏳ Aguardando ${delay}ms antes de tentar novamente...`);
+        await new Promise(r => setTimeout(r, delay));
+      }
+    }
+  };
 
   // Timeout de segurança para evitar loading infinito
   useEffect(() => {
-    // Timeout de segurança mais longo agora que temos timeouts específicos
     const timeoutId = setTimeout(() => {
       if (isLoading) {
-        console.error("⏰ Timeout global: Loading demorou mais de 15 segundos");
+        console.error("⏰ Timeout global: Loading demorou mais de 20 segundos");
         setIsLoading(false);
         toast.warning("Carregamento demorou. Você pode continuar usando o app.");
       }
-    }, 15000); // Aumentado para 15 segundos
+    }, 20000);
 
     return () => clearTimeout(timeoutId);
   }, [isLoading]);
 
   useEffect(() => {
+    let mounted = true;
+    
     const checkAuth = async () => {
-      console.log("🔐 Checking auth...");
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (session) {
-        await checkAuthorizationAndLoadData();
-      } else {
-        navigate("/auth");
+      // Prevenir múltiplas execuções
+      if (isInitializingRef.current) {
+        console.log("⚠️ Já está inicializando, ignorando montagem duplicada");
+        return;
+      }
+      
+      isInitializingRef.current = true;
+      
+      try {
+        console.log("🔐 Checking auth...");
+        setLoadingProgress("Verificando autenticação...");
+        
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (!mounted) return;
+        
+        setSession(session);
+        if (session) {
+          await checkAuthorizationAndLoadData();
+        } else {
+          navigate("/auth");
+        }
+      } catch (error) {
+        console.error("💥 Erro na verificação de auth:", error);
+        if (mounted) {
+          toast.error("Erro ao carregar dados");
+          navigate("/auth");
+        }
       }
     };
 
@@ -78,23 +121,29 @@ const Dashboard = () => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      setSession(session);
-      if (session) {
-        await checkAuthorizationAndLoadData();
-      } else {
-        navigate("/auth");
+      if (mounted) {
+        setSession(session);
+        if (session && !isInitializingRef.current) {
+          await checkAuthorizationAndLoadData();
+        } else if (!session) {
+          navigate("/auth");
+        }
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      isInitializingRef.current = false;
+      subscription.unsubscribe();
+    };
   }, [navigate]);
 
   const checkAuthorizationAndLoadData = async () => {
     try {
-      console.log("👤 User authenticated, checking authorization...");
+      console.log("🔍 Checking authorization...");
+      setLoadingProgress("Verificando permissões...");
       
       const { data: { user } } = await supabase.auth.getUser();
-      console.log("📋 User data retrieved:", user?.id);
       
       if (!user) {
         console.log("❌ No user found, redirecting to auth");
@@ -102,38 +151,31 @@ const Dashboard = () => {
         return;
       }
 
-      // Adicionar timeout específico para a query do profile
-      console.log("🔍 Fetching profile for user:", user.id);
-      const profilePromise = supabase
-        .from("profiles")
-        .select("authorized")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      console.log("📋 User data retrieved:", user.id);
 
-      // Race entre a query e um timeout de 5 segundos
-      const timeoutPromise = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error("Profile query timeout")), 5000)
-      );
+      // Query com timeout de 10s e retry
+      const checkProfile = async () => {
+        const profilePromise = supabase
+          .from("profiles")
+          .select("authorized")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error("Profile check timeout")), 10000)
+        );
 
-      const result = await Promise.race([
-        profilePromise,
-        timeoutPromise
-      ]).catch(err => {
-        console.error("⏱️ Profile query timed out:", err);
-        return { data: null, error: err };
-      });
+        return await Promise.race([profilePromise, timeoutPromise]);
+      };
 
-      const { data: profile, error: profileError } = result as any;
-      console.log("✅ Profile fetched:", { profile, error: profileError });
+      const { data: profile, error: profileError } = await retryWithBackoff(
+        checkProfile,
+        3,
+        "verificação de perfil"
+      ) as any;
 
       if (profileError) {
         console.error("❌ Error fetching profile:", profileError);
-        // Se for timeout, tentar continuar sem verificação
-        if (profileError.message === "Profile query timeout") {
-          console.log("⚠️ Bypassing authorization check due to timeout");
-          await loadData();
-          return;
-        }
         toast.error("Erro ao verificar autorização");
         navigate("/auth");
         return;
@@ -148,133 +190,157 @@ const Dashboard = () => {
       console.log("✅ User authorized, loading data...");
       await loadData();
     } catch (error) {
-      console.error("❌ Error in checkAuthorizationAndLoadData:", error);
-      // Em caso de erro, tentar carregar dados mesmo assim
-      console.log("⚠️ Attempting to load data despite error...");
-      try {
-        await loadData();
-      } catch (loadError) {
-        console.error("❌ Failed to load data:", loadError);
-        navigate("/auth");
-      }
+      console.error("💥 Error in authorization check:", error);
+      toast.error("Erro ao verificar autorização");
+      navigate("/auth");
     }
   };
 
 
   const loadData = async () => {
-    console.log("🔄 Iniciando loadData...");
-    setIsLoading(true);
-    
-    try {
-      console.log("📊 Buscando transações e bancos...");
-      
-      // Timeout para queries
-      const timeoutMs = 8000;
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("Query timeout")), timeoutMs)
-      );
-
-      const transactionsPromise = supabase
-        .from("transactions")
-        .select("*")
-        .order("data_vencimento", { ascending: false });
-      
-      const banksPromise = supabase
-        .from("banks")
-        .select("*")
-        .order("name");
-
-      const results = await Promise.race([
-        Promise.all([transactionsPromise, banksPromise]),
-        timeoutPromise
-      ]).catch(err => {
-        console.error("⏱️ Queries timed out:", err);
-        return [
-          { data: null, error: err },
-          { data: null, error: err }
-        ];
-      });
-
-      const [transactionsData, banksData] = results as any[];
-
-      console.log("✅ Dados recebidos:", {
-        transactions: transactionsData.data?.length || 0,
-        banks: banksData.data?.length || 0,
-        transactionsError: transactionsData.error,
-        banksError: banksData.error
-      });
-
-      // Se for timeout, usar arrays vazios e mostrar aviso
-      if (transactionsData.error?.message === "Query timeout" || banksData.error?.message === "Query timeout") {
-        console.log("⚠️ Query timeout - carregando com dados vazios");
-        setTransactions([]);
-        setBanks([]);
-        toast.warning("Dados demoraram para carregar. Tente recarregar.");
-      } else {
-        // Verificar erros reais (não timeout)
-        if (transactionsData.error) throw transactionsData.error;
-        if (banksData.error) throw banksData.error;
-
-        setTransactions(transactionsData.data || []);
-        setBanks(banksData.data || []);
-        console.log("✅ Estado atualizado com sucesso");
-      }
-      
-    } catch (error: any) {
-      console.error("❌ Erro em loadData:", error);
-      toast.error("Erro ao carregar dados: " + error.message);
-    } finally {
-      console.log("✅ loadData finalizado, setIsLoading(false)");
+    // Prevenir carregamento duplicado
+    if (hasLoadedDataRef.current) {
+      console.log("⚠️ Dados já carregados, ignorando chamada duplicada");
       setIsLoading(false);
+      return;
+    }
+
+    try {
+      console.log("📊 Loading transactions and banks...");
+      setLoadingProgress("Carregando transações...");
+
+      // Query de transações com timeout de 10s e retry
+      const loadTransactions = async () => {
+        const transactionsPromise = supabase
+          .from("transactions")
+          .select("*")
+          .order("data_vencimento", { ascending: false });
+
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Transactions timeout")), 10000)
+        );
+
+        return await Promise.race([transactionsPromise, timeoutPromise]);
+      };
+
+      const transactionsResult = await retryWithBackoff(
+        loadTransactions,
+        3,
+        "carregamento de transações"
+      ).catch(err => {
+        console.error("⏱️ Transactions query failed:", err);
+        return { data: [], error: err };
+      }) as any;
+
+      setLoadingProgress("Carregando contas bancárias...");
+
+      // Query de bancos com timeout de 10s e retry
+      const loadBanks = async () => {
+        const banksPromise = supabase
+          .from("banks")
+          .select("*")
+          .order("name");
+
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Banks timeout")), 10000)
+        );
+
+        return await Promise.race([banksPromise, timeoutPromise]);
+      };
+
+      const banksResult = await retryWithBackoff(
+        loadBanks,
+        3,
+        "carregamento de bancos"
+      ).catch(err => {
+        console.error("⏱️ Banks query failed:", err);
+        return { data: [], error: err };
+      }) as any;
+
+      const { data: transactionsData, error: transactionsError } = transactionsResult;
+      const { data: banksData, error: banksError } = banksResult;
+
+      if (transactionsError) {
+        console.error("❌ Error loading transactions:", transactionsError);
+        toast.error("Erro ao carregar transações");
+      } else {
+        console.log(`✅ Loaded ${transactionsData?.length || 0} transactions`);
+        setTransactions(transactionsData || []);
+      }
+
+      if (banksError) {
+        console.error("❌ Error loading banks:", banksError);
+        toast.error("Erro ao carregar bancos");
+      } else {
+        console.log(`✅ Loaded ${banksData?.length || 0} banks`);
+        setBanks(banksData || []);
+      }
+
+      hasLoadedDataRef.current = true;
+      console.log("✅ Data loaded successfully");
+    } catch (error) {
+      console.error("💥 Error loading data:", error);
+      toast.error("Erro ao carregar dados");
+    } finally {
+      setIsLoading(false);
+      setLoadingProgress("Concluído!");
     }
   };
 
   const handleSignOut = async () => {
     // Prevenir múltiplos cliques
-    if (isLoading) {
+    if (isSigningOut) {
       console.log("⚠️ Logout já em progresso");
       return;
     }
 
     try {
       console.log("🚪 Iniciando logout...");
-      setIsLoading(true);
+      setIsSigningOut(true);
       
       // Limpar estados locais primeiro
       setSession(null);
       setTransactions([]);
       setBanks([]);
+      hasLoadedDataRef.current = false;
       
-      // Fazer signOut com timeout
-      const signOutPromise = supabase.auth.signOut();
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("Logout timeout")), 5000)
-      );
+      // Fazer signOut com timeout de 10s e retry
+      const performSignOut = async () => {
+        const signOutPromise = supabase.auth.signOut();
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error("Logout timeout")), 10000)
+        );
 
-      const result = await Promise.race([signOutPromise, timeoutPromise])
-        .catch(err => {
-          console.error("⏱️ Logout timeout:", err);
-          return { error: null }; // Considerar sucesso mesmo com timeout
-        });
+        return await Promise.race([signOutPromise, timeoutPromise]);
+      };
 
-      const { error } = result as any;
+      const result = await retryWithBackoff(
+        performSignOut,
+        2,
+        "logout"
+      ).catch(err => {
+        console.error("⏱️ Logout failed após retries:", err);
+        return { error: null }; // Considerar sucesso mesmo com timeout
+      }) as any;
+
+      const { error } = result;
       
       if (error) {
         console.error("❌ Erro ao fazer logout:", error);
         toast.error("Erro ao sair: " + error.message);
-        setIsLoading(false);
+        setIsSigningOut(false);
         return;
       }
       
-      console.log("✅ Logout realizado com sucesso");
+      console.log("✅ Logout bem-sucedido");
       toast.success("Até logo!");
       
-      // Redirecionar para a página de autenticação
+      // Redirecionar para página de autenticação
       navigate("/auth", { replace: true });
     } catch (error) {
       console.error("💥 Erro inesperado no logout:", error);
       toast.error("Erro ao sair");
-      setIsLoading(false);
+      setIsSigningOut(false);
     }
   };
 
@@ -294,8 +360,17 @@ const Dashboard = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-pulse text-muted-foreground">Carregando...</div>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <div className="space-y-2">
+            <p className="text-foreground font-medium">Carregando seus dados...</p>
+            <p className="text-sm text-muted-foreground">{loadingProgress}</p>
+          </div>
+          <div className="w-64 h-1 bg-muted rounded-full overflow-hidden mx-auto mt-4">
+            <div className="h-full bg-primary animate-pulse" style={{ width: '100%' }}></div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -304,6 +379,7 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background pb-20 md:pb-8">
       <DashboardHeader
         onSignOut={handleSignOut}
+        isSigningOut={isSigningOut}
         onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
         onOpenChat={() => setIsChatOpen(true)}

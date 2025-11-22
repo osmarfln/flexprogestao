@@ -11,6 +11,7 @@ interface DashboardHeaderProps {
   onOpenNewTransaction: () => void;
   onOpenChat: () => void;
   onRefresh: () => void;
+  isSigningOut?: boolean;
 }
 
 export const DashboardHeader = ({
@@ -19,9 +20,11 @@ export const DashboardHeader = ({
   onOpenNewTransaction,
   onOpenChat,
   onRefresh,
+  isSigningOut = false,
 }: DashboardHeaderProps) => {
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
 
   useEffect(() => {
     checkAdminStatus();
@@ -30,49 +33,78 @@ export const DashboardHeader = ({
   const checkAdminStatus = async () => {
     try {
       console.log("🔍 Checking admin status...");
+      setIsCheckingAdmin(true);
+
       const { data: { user } } = await supabase.auth.getUser();
+
       if (!user) {
         console.log("❌ No user found");
+        setIsAdmin(false);
+        setIsCheckingAdmin(false);
         return;
       }
 
       console.log("👤 User ID:", user.id);
 
-      // Adicionar timeout de 3 segundos para a query
-      const queryPromise = supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
+      // Retry logic com 3 tentativas
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          console.log(`🔄 Tentativa ${attempt + 1}/3 para verificar admin...`);
 
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("Admin check timeout")), 3000)
-      );
+          // Query com timeout de 10 segundos
+          const queryPromise = supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", user.id)
+            .eq("role", "admin")
+            .maybeSingle();
 
-      const result = await Promise.race([queryPromise, timeoutPromise])
-        .catch(err => {
-          console.error("⏱️ Admin query timed out:", err);
-          return { data: null, error: err };
-        });
+          const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error("Admin check timeout")), 10000)
+          );
 
-      const { data: roles, error } = result as any;
-      
-      console.log("📋 Admin role check result:", { roles, error });
+          const result = await Promise.race([queryPromise, timeoutPromise]) as any;
+          const { data: roles, error } = result;
+          
+          console.log("📋 Admin role check result:", { roles, error, attempt: attempt + 1 });
 
-      if (error) {
-        console.error("❌ Error checking admin role:", error);
-        // Em caso de timeout, assumir que não é admin para segurança
-        setIsAdmin(false);
-        return;
+          if (error) {
+            throw error;
+          }
+
+          // Sucesso!
+          if (roles) {
+            console.log("✅ User IS admin");
+            setIsAdmin(true);
+          } else {
+            console.log("ℹ️ User is NOT admin");
+            setIsAdmin(false);
+          }
+          
+          setIsCheckingAdmin(false);
+          return;
+
+        } catch (attemptError) {
+          console.error(`❌ Tentativa ${attempt + 1} falhou:`, attemptError);
+          
+          if (attempt === 2) {
+            // Última tentativa falhou
+            console.error("💥 Todas as tentativas falharam, assumindo não-admin");
+            setIsAdmin(false);
+            setIsCheckingAdmin(false);
+            return;
+          }
+          
+          // Aguardar antes de tentar novamente (backoff exponencial)
+          const delay = Math.pow(2, attempt) * 1000;
+          console.log(`⏳ Aguardando ${delay}ms antes de tentar novamente...`);
+          await new Promise(r => setTimeout(r, delay));
+        }
       }
-
-      const hasAdminRole = !!roles;
-      console.log(hasAdminRole ? "✅ User IS admin" : "ℹ️ User is NOT admin");
-      setIsAdmin(hasAdminRole);
     } catch (error) {
-      console.error("💥 Unexpected error checking admin status:", error);
+      console.error("💥 Error in checkAdminStatus:", error);
       setIsAdmin(false);
+      setIsCheckingAdmin(false);
     }
   };
   console.log("📱 Header rendering with logo:", flexProLogo);
@@ -95,7 +127,7 @@ export const DashboardHeader = ({
           </div>
 
           <div className="flex items-center gap-1 md:gap-2">
-            {isAdmin && (
+            {!isCheckingAdmin && isAdmin && (
               <Button onClick={() => navigate("/admin")} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
                 <Shield className="h-4 w-4" />
                 <span className="hidden md:inline">Admin</span>
@@ -121,9 +153,24 @@ export const DashboardHeader = ({
               <Sparkles className="h-4 w-4" />
               <span className="hidden lg:inline">Poupa Flex</span>
             </Button>
-            <Button onClick={onSignOut} variant="ghost" size="sm" className="gap-2 h-9 md:h-10">
-              <LogOut className="h-4 w-4" />
-              <span className="hidden lg:inline">Sair</span>
+            <Button 
+              onClick={onSignOut} 
+              variant="ghost" 
+              size="sm" 
+              className="gap-2 h-9 md:h-10"
+              disabled={isSigningOut}
+            >
+              {isSigningOut ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
+                  <span className="hidden lg:inline">Saindo...</span>
+                </>
+              ) : (
+                <>
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden lg:inline">Sair</span>
+                </>
+              )}
             </Button>
           </div>
         </div>
