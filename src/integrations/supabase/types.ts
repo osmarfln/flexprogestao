@@ -41,6 +41,30 @@ export type Database = {
         }
         Relationships: []
       }
+      brazilian_banks: {
+        Row: {
+          code: string | null
+          created_at: string
+          id: string
+          ispb: string
+          name: string
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          ispb: string
+          name: string
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          ispb?: string
+          name?: string
+        }
+        Relationships: []
+      }
       daily_limits: {
         Row: {
           created_at: string
