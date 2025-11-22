@@ -29,19 +29,36 @@ export const DashboardHeader = ({
 
   const checkAdminStatus = async () => {
     try {
+      console.log("🔍 Checking admin status...");
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        console.log("❌ No user found");
+        return;
+      }
 
-      const { data: roles } = await supabase
+      console.log("👤 User ID:", user.id);
+
+      const { data: roles, error } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", user.id)
         .eq("role", "admin")
-        .single();
+        .maybeSingle();
 
-      setIsAdmin(!!roles);
+      console.log("📋 Admin role check result:", { roles, error });
+
+      if (error) {
+        console.error("❌ Error checking admin role:", error);
+        setIsAdmin(false);
+        return;
+      }
+
+      const hasAdminRole = !!roles;
+      console.log(hasAdminRole ? "✅ User IS admin" : "ℹ️ User is NOT admin");
+      setIsAdmin(hasAdminRole);
     } catch (error) {
-      console.error("Error checking admin status:", error);
+      console.error("💥 Unexpected error checking admin status:", error);
+      setIsAdmin(false);
     }
   };
   console.log("📱 Header rendering with logo:", flexProLogo);
