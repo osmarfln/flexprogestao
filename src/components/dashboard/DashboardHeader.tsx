@@ -40,6 +40,8 @@ export const DashboardHeader = ({
       console.error("Error checking admin status:", error);
     }
   };
+  console.log("📱 Header rendering with logo:", flexProLogo);
+
   return (
     <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
@@ -49,6 +51,11 @@ export const DashboardHeader = ({
               src={flexProLogo} 
               alt="FlexPro Logo" 
               className="h-10 w-auto md:h-12 object-contain"
+              onError={(e) => {
+                console.error("❌ Erro ao carregar logo");
+                e.currentTarget.style.display = 'none';
+              }}
+              onLoad={() => console.log("✅ Logo carregada com sucesso")}
             />
           </div>
 

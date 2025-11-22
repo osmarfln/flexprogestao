@@ -35,6 +35,7 @@ export interface Bank {
 }
 
 const Dashboard = () => {
+  console.log("🚀 Dashboard component mounting...");
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -44,8 +45,22 @@ const Dashboard = () => {
   const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
 
+  // Timeout de segurança para evitar loading infinito
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (isLoading) {
+        console.error("⏰ Timeout: Loading demorou mais de 10 segundos");
+        setIsLoading(false);
+        toast.error("Erro ao carregar dados. Recarregue a página.");
+      }
+    }, 10000);
+
+    return () => clearTimeout(timeoutId);
+  }, [isLoading]);
+
   useEffect(() => {
     const checkAuth = async () => {
+      console.log("🔐 Checking auth...");
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
       if (session) {
@@ -73,8 +88,10 @@ const Dashboard = () => {
 
   const checkAuthorizationAndLoadData = async () => {
     try {
+      console.log("👤 User authenticated, checking authorization...");
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
+        console.log("❌ No user found, redirecting to auth");
         navigate("/auth");
         return;
       }
@@ -94,10 +111,12 @@ const Dashboard = () => {
       }
 
       if (!profile?.authorized) {
+        console.log("❌ User not authorized");
         navigate("/access-denied");
         return;
       }
 
+      console.log("✅ User authorized, loading data...");
       await loadData();
     } catch (error) {
       console.error("Error checking authorization:", error);
