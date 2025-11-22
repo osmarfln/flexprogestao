@@ -19,11 +19,6 @@ serve(async (req) => {
       throw new Error('Áudio não fornecido');
     }
 
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY não configurada');
-    }
-
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY não configurada');
@@ -36,34 +31,55 @@ serve(async (req) => {
       bytes[i] = binaryString.charCodeAt(i);
     }
 
-    // Preparar FormData para Whisper
-    const formData = new FormData();
-    const audioBlob = new Blob([bytes], { type: 'audio/wav' });
-    formData.append('file', audioBlob, 'audio.wav');
-    formData.append('model', 'whisper-1');
-    formData.append('language', 'pt'); // Forçar português
+    console.log('🎤 Transcrevendo áudio com Google Gemini...');
 
-    console.log('🎤 Enviando para Whisper API...');
+    // Converter bytes para base64 data URL
+    const base64Audio = btoa(String.fromCharCode(...bytes));
+    const audioDataUrl = `data:audio/wav;base64,${base64Audio}`;
 
-    // Transcrever com Whisper
-    const transcriptionResponse = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+    // Transcrever usando Lovable AI (Google Gemini com suporte a áudio)
+    const transcriptionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
       },
-      body: formData,
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: 'Transcreva exatamente o que é dito neste áudio em português. Responda APENAS com o texto transcrito, sem comentários ou formatação adicional.'
+              },
+              {
+                type: 'audio_url',
+                audio_url: {
+                  url: audioDataUrl
+                }
+              }
+            ]
+          }
+        ]
+      }),
     });
 
     if (!transcriptionResponse.ok) {
       const errorText = await transcriptionResponse.text();
-      console.error('❌ Erro Whisper:', errorText);
+      console.error('❌ Erro na transcrição:', errorText);
       throw new Error(`Erro ao transcrever áudio: ${errorText}`);
     }
 
     const transcriptionResult = await transcriptionResponse.json();
-    const transcription = transcriptionResult.text;
+    const transcription = transcriptionResult.choices?.[0]?.message?.content?.trim();
     
-    console.log('✅ Transcrição Whisper:', transcription);
+    if (!transcription) {
+      throw new Error('Não foi possível transcrever o áudio');
+    }
+    
+    console.log('✅ Transcrição:', transcription);
 
     // Extrair dados da transcrição usando IA
     const systemPrompt = `Você é um assistente financeiro que extrai informações de comandos de voz em português brasileiro.
