@@ -52,13 +52,49 @@ Como posso ajudar você hoje? 😊`
     abortControllerRef.current = new AbortController();
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error("Você precisa estar autenticado");
+      // Primeiro, tentar renovar a sessão se necessário
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError) {
+        console.error("❌ Erro ao obter sessão:", sessionError);
+        toast.error("Erro de autenticação", {
+          description: "Por favor, faça login novamente"
+        });
         return;
       }
 
+      if (!session) {
+        console.error("❌ Sessão não encontrada");
+        toast.error("Você precisa estar autenticado", {
+          description: "Por favor, faça login novamente"
+        });
+        return;
+      }
+
+      // Tentar refresh se o token estiver perto de expirar (menos de 5 min)
+      const expiresAt = session.expires_at || 0;
+      const now = Math.floor(Date.now() / 1000);
+      const timeUntilExpiry = expiresAt - now;
+
+      if (timeUntilExpiry < 300) { // Menos de 5 minutos
+        console.log("🔄 Renovando token...");
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError) {
+          console.error("❌ Erro ao renovar sessão:", refreshError);
+          toast.error("Sessão expirada", {
+            description: "Por favor, faça login novamente"
+          });
+          return;
+        }
+        
+        if (refreshData.session) {
+          console.log("✅ Token renovado com sucesso");
+        }
+      }
+
       console.log("🚀 Chamando financial-assistant...");
+      console.log("🔑 Token válido até:", new Date(expiresAt * 1000).toLocaleString());
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/financial-assistant`,
@@ -79,6 +115,14 @@ Como posso ajudar você hoje? 😊`
 
       if (!response.ok) {
         let errorMessage = "Erro ao processar mensagem";
+        
+        // Tratar erro 403 especificamente
+        if (response.status === 403) {
+          errorMessage = "Sessão expirada. Faça login novamente.";
+          toast.error(errorMessage);
+          return;
+        }
+        
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;

@@ -19,7 +19,10 @@ serve(async (req) => {
     
     if (!authHeader) {
       console.error("❌ Nenhum header de autorização fornecido");
-      throw new Error("No authorization header");
+      return new Response(
+        JSON.stringify({ error: "Autenticação necessária. Faça login novamente." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const supabaseClient = createClient(
@@ -31,17 +34,23 @@ serve(async (req) => {
     // Get user's transactions
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
     
-    console.log("👤 Usuário autenticado:", user?.id);
-    
     if (userError) {
-      console.error("❌ Erro ao buscar usuário:", userError);
-      throw userError;
+      console.error("❌ Erro ao buscar usuário:", userError.message);
+      return new Response(
+        JSON.stringify({ error: "Sessão inválida. Faça login novamente." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
     
     if (!user) {
       console.error("❌ Usuário não encontrado");
-      throw new Error("User not authenticated");
+      return new Response(
+        JSON.stringify({ error: "Usuário não autenticado. Faça login novamente." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
+    
+    console.log("👤 Usuário autenticado:", user.id);
 
     const { data: transactions } = await supabaseClient
       .from("transactions")
