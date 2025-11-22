@@ -1,1 +1,10 @@
 project_id = "xtnfwaaxcapzufbpdomf"
+
+[functions.currency-rates]
+verify_jwt = false
+
+[functions.financial-assistant]
+verify_jwt = true
+
+[functions.poupa-flex]
+verify_jwt = true
