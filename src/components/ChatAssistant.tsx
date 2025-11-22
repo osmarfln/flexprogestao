@@ -13,10 +13,28 @@ interface Message {
 }
 
 export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
+  // Gerar saudação baseada no horário
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Bom dia! ☀️";
+    if (hour >= 12 && hour < 18) return "Boa tarde! 🌤️";
+    return "Boa noite! 🌙";
+  };
+
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Olá! 👋 Sou o Assistente Flex, seu consultor financeiro pessoal. Como posso ajudar você hoje?"
+      content: `${getGreeting()} Sou o Assistente Flex, seu consultor financeiro pessoal! 💼
+
+Estou aqui para ajudar você com:
+
+📊 **Análise Financeira** - Entenda sua saúde financeira
+💰 **Gestão de Gastos** - Identifique onde economizar  
+📈 **Relatórios** - Veja insights e tendências
+⚠️ **Alertas** - Fique atento a vencimentos
+🎯 **Planejamento** - Alcance suas metas
+
+Como posso ajudar você hoje? 😊`
     }
   ]);
   const [input, setInput] = useState("");
