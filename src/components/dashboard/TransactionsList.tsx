@@ -135,23 +135,23 @@ export const TransactionsList = ({
                           <span className="hidden sm:inline">Detalhes</span>
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-md">
+                      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
                         <DialogHeader>
-                          <DialogTitle>Detalhes da Transação</DialogTitle>
+                          <DialogTitle>Detalhes</DialogTitle>
                           <DialogDescription>
-                            Informações completas sobre esta {transaction.tipo}
+                            {transaction.tipo === "receita" ? "Receita" : "Despesa"}
                           </DialogDescription>
                         </DialogHeader>
                         {selectedTransaction && (
-                          <div className="space-y-4">
+                          <div className="space-y-3">
                             <div>
-                              <label className="text-sm font-medium text-muted-foreground">Descrição</label>
-                              <p className="text-base font-semibold">{selectedTransaction.descricao}</p>
+                              <label className="text-xs font-medium text-muted-foreground">Descrição</label>
+                              <p className="text-sm font-semibold">{selectedTransaction.descricao}</p>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-2 gap-3">
                               <div>
-                                <label className="text-sm font-medium text-muted-foreground">Valor</label>
-                                <p className={`text-lg font-bold ${
+                                <label className="text-xs font-medium text-muted-foreground">Valor</label>
+                                <p className={`text-base font-bold ${
                                   selectedTransaction.tipo === "receita" ? "text-green-600" : "text-red-600"
                                 }`}>
                                   {selectedTransaction.tipo === "receita" ? "+" : "-"}
@@ -159,68 +159,70 @@ export const TransactionsList = ({
                                 </p>
                               </div>
                               <div>
-                                <label className="text-sm font-medium text-muted-foreground">Status</label>
+                                <label className="text-xs font-medium text-muted-foreground">Status</label>
                                 <div className="mt-1">
                                   {getStatusBadge(selectedTransaction.status)}
                                 </div>
                               </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-2 gap-3">
                               <div>
-                                <label className="text-sm font-medium text-muted-foreground">Tipo</label>
-                                <p className="text-base capitalize">{selectedTransaction.tipo}</p>
+                                <label className="text-xs font-medium text-muted-foreground">Tipo</label>
+                                <p className="text-sm capitalize">{selectedTransaction.tipo}</p>
                               </div>
                               <div>
-                                <label className="text-sm font-medium text-muted-foreground">Categoria</label>
-                                <p className="text-base">{selectedTransaction.categoria}</p>
+                                <label className="text-xs font-medium text-muted-foreground">Categoria</label>
+                                <p className="text-sm">{selectedTransaction.categoria}</p>
                               </div>
                             </div>
-                            <div className="border-t pt-4">
-                              <h4 className="font-semibold mb-3">Informações de Pagamento</h4>
-                              <div className="space-y-3">
-                                <div>
-                                  <label className="text-sm font-medium text-muted-foreground">Data de Vencimento</label>
-                                  <p className="text-base">
-                                    {format(new Date(selectedTransaction.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
-                                  </p>
-                                </div>
-                                {selectedTransaction.payment_date && (
+                            <div className="border-t pt-3">
+                              <h4 className="text-sm font-semibold mb-2">Pagamento</h4>
+                              <div className="space-y-2">
+                                <div className="grid grid-cols-2 gap-3">
                                   <div>
-                                    <label className="text-sm font-medium text-muted-foreground">Data de Pagamento</label>
-                                    <p className="text-base text-green-600 font-medium">
-                                      {format(new Date(selectedTransaction.payment_date), "dd/MM/yyyy", { locale: ptBR })}
+                                    <label className="text-xs font-medium text-muted-foreground">Vencimento</label>
+                                    <p className="text-sm">
+                                      {format(new Date(selectedTransaction.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
                                     </p>
                                   </div>
-                                )}
+                                  {selectedTransaction.payment_date && (
+                                    <div>
+                                      <label className="text-xs font-medium text-muted-foreground">Pagamento</label>
+                                      <p className="text-sm text-green-600 font-medium">
+                                        {format(new Date(selectedTransaction.payment_date), "dd/MM/yyyy", { locale: ptBR })}
+                                      </p>
+                                    </div>
+                                  )}
+                                </div>
                                 <div>
-                                  <label className="text-sm font-medium text-muted-foreground">Forma de Pagamento</label>
-                                  <p className="text-base">{getPaymentMethodLabel(selectedTransaction.method)}</p>
+                                  <label className="text-xs font-medium text-muted-foreground">Forma</label>
+                                  <p className="text-sm">{getPaymentMethodLabel(selectedTransaction.method)}</p>
                                 </div>
                                 {selectedTransaction.bank_account_id && (
                                   <div>
-                                    <label className="text-sm font-medium text-muted-foreground">Banco</label>
-                                    <p className="text-base">{getBankInfo(selectedTransaction.bank_account_id)}</p>
+                                    <label className="text-xs font-medium text-muted-foreground">Banco</label>
+                                    <p className="text-sm">{getBankInfo(selectedTransaction.bank_account_id)}</p>
                                   </div>
                                 )}
                                 {selectedTransaction.agency && (
-                                  <div className="grid grid-cols-2 gap-4">
+                                  <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                      <label className="text-sm font-medium text-muted-foreground">Agência</label>
-                                      <p className="text-base">{selectedTransaction.agency}</p>
+                                      <label className="text-xs font-medium text-muted-foreground">Agência</label>
+                                      <p className="text-sm">{selectedTransaction.agency}</p>
                                     </div>
                                     {selectedTransaction.account_number && (
                                       <div>
-                                        <label className="text-sm font-medium text-muted-foreground">Conta</label>
-                                        <p className="text-base">{selectedTransaction.account_number}</p>
+                                        <label className="text-xs font-medium text-muted-foreground">Conta</label>
+                                        <p className="text-sm">{selectedTransaction.account_number}</p>
                                       </div>
                                     )}
                                   </div>
                                 )}
                               </div>
                             </div>
-                            <div className="border-t pt-4">
-                              <label className="text-sm font-medium text-muted-foreground">Criado em</label>
-                              <p className="text-sm">
+                            <div className="border-t pt-2">
+                              <label className="text-xs font-medium text-muted-foreground">Criado em</label>
+                              <p className="text-xs">
                                 {format(new Date(selectedTransaction.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                               </p>
                             </div>
