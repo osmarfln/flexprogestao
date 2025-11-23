@@ -12,6 +12,7 @@ import AdminPanel from "./pages/AdminPanel";
 import AccessDenied from "./pages/AccessDenied";
 import NotFound from "./pages/NotFound";
 import FinancialCenter from "./pages/FinancialCenter";
+import PagarMensalidade from "./pages/PagarMensalidade";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +48,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <FinancialCenter />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/pagar-mensalidade" 
+              element={
+                <ProtectedRoute>
+                  <PagarMensalidade />
                 </ProtectedRoute>
               } 
             />
