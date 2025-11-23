@@ -11,13 +11,27 @@ export const InstallPrompt = () => {
   useEffect(() => {
     // 1. Verificar se já está instalado
     const isInstalled = window.matchMedia('(display-mode: standalone)').matches;
-    if (isInstalled) return;
+    if (isInstalled) {
+      // Limpar contador se instalou
+      localStorage.removeItem('pwa-visit-count');
+      return;
+    }
 
     // 2. Detectar iOS/Safari
     const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
     setIsIOS(isIOSDevice);
 
-    // 3. Delay de 3 segundos antes de mostrar
+    // 3. Contar visitas
+    const visitCount = parseInt(localStorage.getItem('pwa-visit-count') || '0');
+    const newVisitCount = visitCount + 1;
+    localStorage.setItem('pwa-visit-count', newVisitCount.toString());
+
+    // 4. Verificar se deve mostrar o prompt (mostrar sempre nas primeiras 2 visitas, depois a cada 3 visitas)
+    const shouldShow = newVisitCount <= 2 || newVisitCount % 3 === 0;
+
+    if (!shouldShow) return;
+
+    // 5. Delay de 3 segundos antes de mostrar
     const timer = setTimeout(() => {
       if (isIOSDevice) {
         // Para iOS, mostrar imediatamente pois não há evento beforeinstallprompt
@@ -25,7 +39,7 @@ export const InstallPrompt = () => {
       }
     }, 3000);
 
-    // 4. Escutar evento de instalação do PWA (Chrome/Edge/Android)
+    // 6. Escutar evento de instalação do PWA (Chrome/Edge/Android)
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -49,6 +63,7 @@ export const InstallPrompt = () => {
     if (outcome === 'accepted') {
       setShowPrompt(false);
       localStorage.setItem('pwa-installed', 'true');
+      localStorage.removeItem('pwa-visit-count'); // Limpar contador após instalação
     }
     
     setDeferredPrompt(null);
@@ -74,6 +89,11 @@ export const InstallPrompt = () => {
               <h3 className="font-semibold text-sm mb-1">
                 Instalar FlexPro Gestão
               </h3>
+              <p className="text-xs text-muted-foreground mb-2">
+                {parseInt(localStorage.getItem('pwa-visit-count') || '0') > 2 
+                  ? 'Notamos que você usa o app com frequência! 🎉' 
+                  : 'Acesse mais rápido e offline!'}
+              </p>
               <p className="text-xs text-muted-foreground mb-3">
                 Para instalar no iOS:
               </p>
@@ -121,7 +141,9 @@ export const InstallPrompt = () => {
               Instalar FlexPro Gestão
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              Instale o app para acesso rápido e offline
+              {parseInt(localStorage.getItem('pwa-visit-count') || '0') > 2 
+                ? 'Você já visitou ' + localStorage.getItem('pwa-visit-count') + ' vezes! Instale para acesso ainda mais rápido 🚀' 
+                : 'Instale o app para acesso rápido e offline'}
             </p>
             
             <div className="flex flex-col gap-2">
