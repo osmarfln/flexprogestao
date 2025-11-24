@@ -4,13 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Transaction, Bank } from "@/pages/Dashboard";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CreditCard, Trash2, Eye, Search, X } from "lucide-react";
+import { CreditCard, Trash2, Eye, Search, X, Pencil, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import type { Tables } from "@/integrations/supabase/types";
 
 interface TransactionsListProps {
   transactions: Transaction[];
@@ -28,6 +30,45 @@ export const TransactionsList = ({
   const [activeTab, setActiveTab] = useState("todos");
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  
+  // Estados para controle de edição
+  const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [editDescricao, setEditDescricao] = useState("");
+  const [editValor, setEditValor] = useState("");
+  const [editTipo, setEditTipo] = useState<"receita" | "despesa">("despesa");
+  const [editCategoria, setEditCategoria] = useState("");
+  const [editDataVencimento, setEditDataVencimento] = useState("");
+  const [editBankAccountId, setEditBankAccountId] = useState("");
+  const [editMethod, setEditMethod] = useState("");
+  const [editAgency, setEditAgency] = useState("");
+  const [editAccountNumber, setEditAccountNumber] = useState("");
+  
+  // Estados para bancos brasileiros
+  const [brazilianBanks, setBrazilianBanks] = useState<Tables<"brazilian_banks">[]>([]);
+  const [isLoadingBanks, setIsLoadingBanks] = useState(false);
+
+  // Buscar bancos brasileiros
+  useEffect(() => {
+    const fetchBanks = async () => {
+      setIsLoadingBanks(true);
+      try {
+        const { data, error } = await supabase
+          .from("brazilian_banks")
+          .select("*")
+          .order("name");
+        
+        if (error) throw error;
+        setBrazilianBanks(data || []);
+      } catch (error: any) {
+        console.error("Erro ao buscar bancos:", error.message);
+      } finally {
+        setIsLoadingBanks(false);
+      }
+    };
+    
+    fetchBanks();
+  }, []);
 
   const filterTransactions = (status: string) => {
     let filtered = status === "todos" ? transactions : transactions.filter((t) => t.status === status);
@@ -100,6 +141,84 @@ export const TransactionsList = ({
     }
   };
 
+  // Categorias disponíveis
+  const categories = [
+    "Alimentação", "Transporte", "Saúde", "Educação", "Lazer",
+    "Moradia", "Vestuário", "Serviços", "Investimentos", "Outros"
+  ];
+
+  // Formas de pagamento
+  const paymentMethods = [
+    { value: "Pix", label: "PIX" },
+    { value: "Débito", label: "Débito" },
+    { value: "Crédito", label: "Crédito" },
+    { value: "Dinheiro", label: "Dinheiro" },
+    { value: "Transferência", label: "Transferência" },
+  ];
+
+  // Iniciar modo de edição
+  const handleStartEdit = () => {
+    if (!selectedTransaction) return;
+    
+    setEditDescricao(selectedTransaction.descricao);
+    setEditValor(selectedTransaction.valor.toString());
+    setEditTipo(selectedTransaction.tipo as "receita" | "despesa");
+    setEditCategoria(selectedTransaction.categoria);
+    setEditDataVencimento(selectedTransaction.data_vencimento);
+    setEditBankAccountId(selectedTransaction.bank_account_id || "");
+    setEditMethod(selectedTransaction.method || "");
+    setEditAgency(selectedTransaction.agency || "");
+    setEditAccountNumber(selectedTransaction.account_number || "");
+    setIsEditing(true);
+  };
+
+  // Cancelar edição
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+  };
+
+  // Salvar edição
+  const handleUpdate = async () => {
+    if (!selectedTransaction) return;
+    
+    try {
+      setIsLoading(true);
+      
+      // Validações básicas
+      if (!editDescricao || !editValor || !editCategoria || !editDataVencimento) {
+        toast.error("Preencha todos os campos obrigatórios");
+        return;
+      }
+
+      // Atualizar no Supabase
+      const { error } = await supabase
+        .from("transactions")
+        .update({
+          descricao: editDescricao,
+          valor: parseFloat(editValor),
+          tipo: editTipo,
+          categoria: editCategoria,
+          data_vencimento: editDataVencimento,
+          bank_account_id: editBankAccountId || null,
+          method: editMethod || null,
+          agency: editAgency || null,
+          account_number: editAccountNumber || null,
+        })
+        .eq("id", selectedTransaction.id);
+
+      if (error) throw error;
+
+      toast.success("Lançamento atualizado com sucesso!");
+      setIsEditing(false);
+      onRefresh(); // Atualizar lista
+      
+    } catch (error: any) {
+      toast.error("Erro ao atualizar: " + error.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const renderTransactions = (filteredTransactions: Transaction[]) => {
     if (filteredTransactions.length === 0) {
       return (
@@ -158,12 +277,27 @@ export const TransactionsList = ({
                       </DialogTrigger>
                       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
                         <DialogHeader>
-                          <DialogTitle>Detalhes</DialogTitle>
-                          <DialogDescription>
-                            {transaction.tipo === "receita" ? "Receita" : "Despesa"}
-                          </DialogDescription>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <DialogTitle>Detalhes</DialogTitle>
+                              <DialogDescription>
+                                {transaction.tipo === "receita" ? "Receita" : "Despesa"}
+                              </DialogDescription>
+                            </div>
+                            {!isEditing && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={handleStartEdit}
+                                className="gap-2"
+                              >
+                                <Pencil className="h-4 w-4" />
+                                Editar
+                              </Button>
+                            )}
+                          </div>
                         </DialogHeader>
-                        {selectedTransaction && (
+                        {selectedTransaction && !isEditing && (
                           <div className="space-y-3">
                             <div>
                               <label className="text-xs font-medium text-muted-foreground">Descrição</label>
@@ -246,6 +380,160 @@ export const TransactionsList = ({
                               <p className="text-xs">
                                 {format(new Date(selectedTransaction.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                               </p>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {selectedTransaction && isEditing && (
+                          <div className="space-y-4">
+                            <div>
+                              <label className="text-xs font-medium text-muted-foreground">Descrição *</label>
+                              <Input
+                                value={editDescricao}
+                                onChange={(e) => setEditDescricao(e.target.value)}
+                                placeholder="Ex: Conta de luz"
+                                className="mt-1"
+                              />
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="text-xs font-medium text-muted-foreground">Valor *</label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  value={editValor}
+                                  onChange={(e) => setEditValor(e.target.value)}
+                                  placeholder="0.00"
+                                  className="mt-1"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-xs font-medium text-muted-foreground">Tipo *</label>
+                                <Select value={editTipo} onValueChange={(value: "receita" | "despesa") => setEditTipo(value)}>
+                                  <SelectTrigger className="mt-1">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="despesa">Despesa</SelectItem>
+                                    <SelectItem value="receita">Receita</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            
+                            <div>
+                              <label className="text-xs font-medium text-muted-foreground">Categoria *</label>
+                              <Select value={editCategoria} onValueChange={setEditCategoria}>
+                                <SelectTrigger className="mt-1">
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {categories.map((cat) => (
+                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            
+                            <div>
+                              <label className="text-xs font-medium text-muted-foreground">Data de Vencimento *</label>
+                              <Input
+                                type="date"
+                                value={editDataVencimento}
+                                onChange={(e) => setEditDataVencimento(e.target.value)}
+                                className="mt-1"
+                              />
+                            </div>
+                            
+                            <div className="border-t pt-3">
+                              <h4 className="text-sm font-semibold mb-3">Informações de Pagamento</h4>
+                              
+                              <div className="space-y-3">
+                                <div>
+                                  <label className="text-xs font-medium text-muted-foreground">Banco</label>
+                                  <Select value={editBankAccountId} onValueChange={setEditBankAccountId}>
+                                    <SelectTrigger className="mt-1">
+                                      <SelectValue placeholder="Selecione (opcional)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="">Nenhum</SelectItem>
+                                      {isLoadingBanks ? (
+                                        <SelectItem value="" disabled>Carregando...</SelectItem>
+                                      ) : (
+                                        brazilianBanks.map((bank) => (
+                                          <SelectItem key={bank.id} value={bank.id}>
+                                            {bank.name} ({bank.code})
+                                          </SelectItem>
+                                        ))
+                                      )}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                
+                                <div>
+                                  <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
+                                  <Select value={editMethod} onValueChange={setEditMethod}>
+                                    <SelectTrigger className="mt-1">
+                                      <SelectValue placeholder="Selecione (opcional)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="">Não informado</SelectItem>
+                                      {paymentMethods.map((method) => (
+                                        <SelectItem key={method.value} value={method.value}>
+                                          {method.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div>
+                                    <label className="text-xs font-medium text-muted-foreground">Agência</label>
+                                    <Input
+                                      value={editAgency}
+                                      onChange={(e) => setEditAgency(e.target.value)}
+                                      placeholder="0000"
+                                      className="mt-1"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-xs font-medium text-muted-foreground">Número da Conta</label>
+                                    <Input
+                                      value={editAccountNumber}
+                                      onChange={(e) => setEditAccountNumber(e.target.value)}
+                                      placeholder="00000-0"
+                                      className="mt-1"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="flex gap-2 pt-3 border-t">
+                              <Button
+                                variant="outline"
+                                onClick={handleCancelEdit}
+                                disabled={isLoading}
+                                className="flex-1"
+                              >
+                                Cancelar
+                              </Button>
+                              <Button
+                                onClick={handleUpdate}
+                                disabled={isLoading}
+                                className="flex-1 gap-2"
+                              >
+                                {isLoading ? (
+                                  "Salvando..."
+                                ) : (
+                                  <>
+                                    <Save className="h-4 w-4" />
+                                    Salvar
+                                  </>
+                                )}
+                              </Button>
                             </div>
                           </div>
                         )}
