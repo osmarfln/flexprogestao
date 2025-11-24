@@ -126,6 +126,7 @@ export type Database = {
         Row: {
           account_number: string | null
           agency: string | null
+          attachment_path: string | null
           bank_account_id: string | null
           categoria: string
           created_at: string
@@ -143,6 +144,7 @@ export type Database = {
         Insert: {
           account_number?: string | null
           agency?: string | null
+          attachment_path?: string | null
           bank_account_id?: string | null
           categoria: string
           created_at?: string
@@ -160,6 +162,7 @@ export type Database = {
         Update: {
           account_number?: string | null
           agency?: string | null
+          attachment_path?: string | null
           bank_account_id?: string | null
           categoria?: string
           created_at?: string

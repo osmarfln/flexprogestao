@@ -43,10 +43,16 @@ export const TransactionsList = ({
   const [editMethod, setEditMethod] = useState("");
   const [editAgency, setEditAgency] = useState("");
   const [editAccountNumber, setEditAccountNumber] = useState("");
+  const [editAttachmentPath, setEditAttachmentPath] = useState("");
   
   // Estados para bancos brasileiros
   const [brazilianBanks, setBrazilianBanks] = useState<Tables<"brazilian_banks">[]>([]);
   const [isLoadingBanks, setIsLoadingBanks] = useState(false);
+  
+  // Estados para anexo
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
 
   // Buscar bancos brasileiros
   useEffect(() => {
@@ -157,7 +163,7 @@ export const TransactionsList = ({
   ];
 
   // Iniciar modo de edição
-  const handleStartEdit = () => {
+  const handleStartEdit = async () => {
     if (!selectedTransaction) return;
     
     setEditDescricao(selectedTransaction.descricao);
@@ -169,12 +175,66 @@ export const TransactionsList = ({
     setEditMethod(selectedTransaction.method || "");
     setEditAgency(selectedTransaction.agency || "");
     setEditAccountNumber(selectedTransaction.account_number || "");
+    setEditAttachmentPath(selectedTransaction.attachment_path || "");
+    
+    // Carregar URL do anexo se existir
+    if (selectedTransaction.attachment_path) {
+      const { data } = supabase.storage
+        .from('transaction-attachments')
+        .getPublicUrl(selectedTransaction.attachment_path);
+      setAttachmentUrl(data.publicUrl);
+    } else {
+      setAttachmentUrl(null);
+    }
+    
     setIsEditing(true);
   };
 
   // Cancelar edição
   const handleCancelEdit = () => {
     setIsEditing(false);
+    setSelectedFile(null);
+    setAttachmentUrl(null);
+  };
+
+  // Upload de arquivo
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validar tamanho (5MB)
+      if (file.size > 5242880) {
+        toast.error("Arquivo muito grande. Máximo 5MB.");
+        return;
+      }
+      
+      // Validar tipo
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf'];
+      if (!allowedTypes.includes(file.type)) {
+        toast.error("Tipo de arquivo não permitido. Use JPG, PNG, WEBP ou PDF.");
+        return;
+      }
+      
+      setSelectedFile(file);
+    }
+  };
+
+  // Remover anexo existente
+  const handleRemoveAttachment = async () => {
+    if (!selectedTransaction || !editAttachmentPath) return;
+    
+    try {
+      const { error } = await supabase.storage
+        .from('transaction-attachments')
+        .remove([editAttachmentPath]);
+      
+      if (error) throw error;
+      
+      setEditAttachmentPath("");
+      setAttachmentUrl(null);
+      toast.success("Anexo removido!");
+    } catch (error: any) {
+      toast.error("Erro ao remover anexo: " + error.message);
+    }
   };
 
   // Salvar edição
@@ -190,6 +250,35 @@ export const TransactionsList = ({
         return;
       }
 
+      let attachmentPath = editAttachmentPath;
+
+      // Upload de novo arquivo se selecionado
+      if (selectedFile) {
+        setUploadingFile(true);
+        
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error("Usuário não autenticado");
+
+        const fileExt = selectedFile.name.split('.').pop();
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('transaction-attachments')
+          .upload(fileName, selectedFile);
+
+        if (uploadError) throw uploadError;
+
+        // Remover arquivo antigo se existir
+        if (editAttachmentPath) {
+          await supabase.storage
+            .from('transaction-attachments')
+            .remove([editAttachmentPath]);
+        }
+
+        attachmentPath = fileName;
+        setUploadingFile(false);
+      }
+
       // Atualizar no Supabase
       const { error } = await supabase
         .from("transactions")
@@ -203,6 +292,7 @@ export const TransactionsList = ({
           method: editMethod || null,
           agency: editAgency || null,
           account_number: editAccountNumber || null,
+          attachment_path: attachmentPath || null,
         })
         .eq("id", selectedTransaction.id);
 
@@ -210,12 +300,14 @@ export const TransactionsList = ({
 
       toast.success("Lançamento atualizado com sucesso!");
       setIsEditing(false);
+      setSelectedFile(null);
       onRefresh(); // Atualizar lista
       
     } catch (error: any) {
       toast.error("Erro ao atualizar: " + error.message);
     } finally {
       setIsLoading(false);
+      setUploadingFile(false);
     }
   };
 
@@ -381,6 +473,30 @@ export const TransactionsList = ({
                                 {format(new Date(selectedTransaction.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                               </p>
                             </div>
+                            
+                            {selectedTransaction.attachment_path && (
+                              <div className="border-t pt-3">
+                                <label className="text-xs font-medium text-muted-foreground mb-2 block">Comprovante</label>
+                                <div className="relative group">
+                                  <img
+                                    src={supabase.storage.from('transaction-attachments').getPublicUrl(selectedTransaction.attachment_path).data.publicUrl}
+                                    alt="Comprovante"
+                                    className="w-full h-48 object-cover rounded-lg border"
+                                  />
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="mt-2 w-full"
+                                    onClick={() => {
+                                      const url = supabase.storage.from('transaction-attachments').getPublicUrl(selectedTransaction.attachment_path!).data.publicUrl;
+                                      window.open(url, '_blank');
+                                    }}
+                                  >
+                                    Visualizar em tela cheia
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                         
@@ -511,6 +627,74 @@ export const TransactionsList = ({
                               </div>
                             </div>
                             
+                            <div className="border-t pt-3">
+                              <h4 className="text-sm font-semibold mb-3">Comprovante</h4>
+                              
+                              {attachmentUrl && !selectedFile && (
+                                <div className="space-y-2">
+                                  <img
+                                    src={attachmentUrl}
+                                    alt="Comprovante atual"
+                                    className="w-full h-48 object-cover rounded-lg border"
+                                  />
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="flex-1"
+                                      onClick={() => window.open(attachmentUrl, '_blank')}
+                                    >
+                                      Visualizar
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="destructive"
+                                      onClick={handleRemoveAttachment}
+                                      disabled={isLoading}
+                                    >
+                                      Remover
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {!attachmentUrl && !selectedFile && (
+                                <div>
+                                  <Input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf"
+                                    onChange={handleFileChange}
+                                    className="cursor-pointer"
+                                  />
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    JPG, PNG, WEBP ou PDF (máx. 5MB)
+                                  </p>
+                                </div>
+                              )}
+                              
+                              {selectedFile && (
+                                <div className="space-y-2">
+                                  <div className="flex items-center gap-2 p-2 border rounded-lg">
+                                    <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => setSelectedFile(null)}
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                  {selectedFile.type.startsWith('image/') && (
+                                    <img
+                                      src={URL.createObjectURL(selectedFile)}
+                                      alt="Preview"
+                                      className="w-full h-48 object-cover rounded-lg border"
+                                    />
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            
                             <div className="flex gap-2 pt-3 border-t">
                               <Button
                                 variant="outline"
@@ -522,10 +706,12 @@ export const TransactionsList = ({
                               </Button>
                               <Button
                                 onClick={handleUpdate}
-                                disabled={isLoading}
+                                disabled={isLoading || uploadingFile}
                                 className="flex-1 gap-2"
                               >
-                                {isLoading ? (
+                                {uploadingFile ? (
+                                  "Enviando arquivo..."
+                                ) : isLoading ? (
                                   "Salvando..."
                                 ) : (
                                   <>
