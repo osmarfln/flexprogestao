@@ -29,6 +29,7 @@ export interface Transaction {
   method?: string;
   agency?: string;
   account_number?: string;
+  attachment_path?: string;
   created_at: string;
 }
 

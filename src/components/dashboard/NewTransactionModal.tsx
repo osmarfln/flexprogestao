@@ -51,6 +51,8 @@ export const NewTransactionModal = ({
   const [bancos, setBancos] = useState<Tables<"brazilian_banks">[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingBancos, setIsLoadingBancos] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -83,6 +85,25 @@ export const NewTransactionModal = ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Usuário não autenticado");
 
+      let attachmentPath: string | null = null;
+
+      // Upload de arquivo se selecionado
+      if (selectedFile) {
+        setUploadingFile(true);
+        
+        const fileExt = selectedFile.name.split('.').pop();
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('transaction-attachments')
+          .upload(fileName, selectedFile);
+
+        if (uploadError) throw uploadError;
+        
+        attachmentPath = fileName;
+        setUploadingFile(false);
+      }
+
       const { error } = await supabase.from("transactions").insert({
         user_id: user.id,
         descricao,
@@ -91,6 +112,7 @@ export const NewTransactionModal = ({
         categoria,
         data_vencimento: dataVencimento,
         bank_account_id: bancoId || null,
+        attachment_path: attachmentPath,
         status: tipo === "receita" ? "receita" : "pendente",
       });
 
@@ -103,6 +125,7 @@ export const NewTransactionModal = ({
       toast.error("Erro ao criar lançamento: " + error.message);
     } finally {
       setIsLoading(false);
+      setUploadingFile(false);
     }
   };
 
@@ -113,6 +136,27 @@ export const NewTransactionModal = ({
     setCategoria("");
     setDataVencimento("");
     setBancoId("");
+    setSelectedFile(null);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validar tamanho (5MB)
+      if (file.size > 5242880) {
+        toast.error("Arquivo muito grande. Máximo 5MB.");
+        return;
+      }
+      
+      // Validar tipo
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf'];
+      if (!allowedTypes.includes(file.type)) {
+        toast.error("Tipo de arquivo não permitido. Use JPG, PNG, WEBP ou PDF.");
+        return;
+      }
+      
+      setSelectedFile(file);
+    }
   };
 
   return (
@@ -203,12 +247,40 @@ export const NewTransactionModal = ({
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="attachment">Comprovante (opcional)</Label>
+            <Input
+              id="attachment"
+              type="file"
+              accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf"
+              onChange={handleFileChange}
+              className="cursor-pointer"
+            />
+            <p className="text-xs text-muted-foreground">
+              JPG, PNG, WEBP ou PDF (máx. 5MB)
+            </p>
+            {selectedFile && (
+              <div className="flex items-center gap-2 p-2 border rounded-lg bg-muted/50">
+                <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedFile(null)}
+                  className="h-7 w-7 p-0"
+                >
+                  ×
+                </Button>
+              </div>
+            )}
+          </div>
+
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={onClose} className="flex-1">
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading} className="flex-1">
-              {isLoading ? "Salvando..." : "Salvar"}
+            <Button type="submit" disabled={isLoading || uploadingFile} className="flex-1">
+              {uploadingFile ? "Enviando arquivo..." : isLoading ? "Salvando..." : "Salvar"}
             </Button>
           </div>
         </form>
