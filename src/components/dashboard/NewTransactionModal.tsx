@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import { TRANSACTION_CATEGORIES } from "@/constants/categories";
+import { BankSearchSelect } from "./BankSearchSelect";
 
 interface NewTransactionModalProps {
   isOpen: boolean;
@@ -27,34 +28,9 @@ export const NewTransactionModal = ({
   const [categoria, setCategoria] = useState("");
   const [dataVencimento, setDataVencimento] = useState("");
   const [bancoId, setBancoId] = useState("");
-  const [bancos, setBancos] = useState<Tables<"brazilian_banks">[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingBancos, setIsLoadingBancos] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      loadBancos();
-    }
-  }, [isOpen]);
-
-  const loadBancos = async () => {
-    setIsLoadingBancos(true);
-    try {
-      const { data, error } = await supabase
-        .from("brazilian_banks")
-        .select("*")
-        .order("name");
-
-      if (error) throw error;
-      setBancos(data || []);
-    } catch (error: any) {
-      toast.error("Erro ao carregar bancos: " + error.message);
-    } finally {
-      setIsLoadingBancos(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,18 +177,12 @@ export const NewTransactionModal = ({
 
           <div className="space-y-2">
             <Label htmlFor="banco">Banco/Cooperativa</Label>
-            <Select value={bancoId} onValueChange={setBancoId}>
-              <SelectTrigger>
-                <SelectValue placeholder={isLoadingBancos ? "Carregando..." : "Selecione um banco (opcional)"} />
-              </SelectTrigger>
-              <SelectContent className="max-h-[300px]">
-                {bancos.map((banco) => (
-                  <SelectItem key={banco.id} value={banco.id}>
-                    {banco.code ? `${banco.code} - ` : ""}{banco.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <BankSearchSelect
+              value={bancoId}
+              onValueChange={setBancoId}
+              placeholder="Pesquisar banco por nome ou número..."
+              allowNone={true}
+            />
           </div>
 
           <div className="space-y-2">
