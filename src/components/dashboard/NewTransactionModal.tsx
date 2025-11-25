@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
+import { TRANSACTION_CATEGORIES } from "@/constants/categories";
 
 interface NewTransactionModalProps {
   isOpen: boolean;
@@ -14,28 +15,6 @@ interface NewTransactionModalProps {
   onTransactionSaved: () => void;
 }
 
-const categorias = [
-  "Alimentação",
-  "Transporte",
-  "Saúde",
-  "Lazer",
-  "Compras",
-  "Serviços",
-  "Salário",
-  "Freelance",
-  "Investimentos",
-  "Energia",
-  "Água",
-  "Internet",
-  "Telefone",
-  "IPTU",
-  "Faculdade",
-  "Colégio",
-  "Jantar",
-  "Estética e Beleza",
-  "Streaming TV",
-  "Outros",
-];
 
 export const NewTransactionModal = ({
   isOpen,
@@ -211,7 +190,7 @@ export const NewTransactionModal = ({
                 <SelectValue placeholder="Selecione uma categoria" />
               </SelectTrigger>
               <SelectContent>
-                {categorias.map((cat) => (
+                {TRANSACTION_CATEGORIES.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
                   </SelectItem>
