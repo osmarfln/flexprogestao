@@ -168,7 +168,7 @@ export const TransactionsList = ({
     setEditCategoria(selectedTransaction.categoria);
     setEditDataVencimento(selectedTransaction.data_vencimento);
     setEditBankAccountId(selectedTransaction.bank_account_id || "");
-    setEditMethod(selectedTransaction.method || "");
+    setEditMethod(selectedTransaction.method || "none");
     setEditAgency(selectedTransaction.agency || "");
     setEditAccountNumber(selectedTransaction.account_number || "");
     setEditAttachmentPath(selectedTransaction.attachment_path || "");
@@ -285,7 +285,7 @@ export const TransactionsList = ({
           categoria: editCategoria,
           data_vencimento: editDataVencimento,
           bank_account_id: editBankAccountId && editBankAccountId !== "none" ? editBankAccountId : null,
-          method: editMethod || null,
+          method: editMethod && editMethod !== "none" ? editMethod : null,
           agency: editAgency || null,
           account_number: editAccountNumber || null,
           attachment_path: attachmentPath || null,
@@ -590,7 +590,7 @@ export const TransactionsList = ({
                                       <SelectValue placeholder="Selecione (opcional)" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="">Não informado</SelectItem>
+                                      <SelectItem value="none">Não informado</SelectItem>
                                       {paymentMethods.map((method) => (
                                         <SelectItem key={method.value} value={method.value}>
                                           {method.label}
