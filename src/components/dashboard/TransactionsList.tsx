@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import type { Tables } from "@/integrations/supabase/types";
 import { TRANSACTION_CATEGORIES } from "@/constants/categories";
+import { BankSearchSelect } from "./BankSearchSelect";
 
 interface TransactionsListProps {
   transactions: Transaction[];
@@ -46,36 +47,10 @@ export const TransactionsList = ({
   const [editAccountNumber, setEditAccountNumber] = useState("");
   const [editAttachmentPath, setEditAttachmentPath] = useState("");
   
-  // Estados para bancos brasileiros
-  const [brazilianBanks, setBrazilianBanks] = useState<Tables<"brazilian_banks">[]>([]);
-  const [isLoadingBanks, setIsLoadingBanks] = useState(false);
-  
   // Estados para anexo
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
-
-  // Buscar bancos brasileiros
-  useEffect(() => {
-    const fetchBanks = async () => {
-      setIsLoadingBanks(true);
-      try {
-        const { data, error } = await supabase
-          .from("brazilian_banks")
-          .select("*")
-          .order("name");
-        
-        if (error) throw error;
-        setBrazilianBanks(data || []);
-      } catch (error: any) {
-        console.error("Erro ao buscar bancos:", error.message);
-      } finally {
-        setIsLoadingBanks(false);
-      }
-    };
-    
-    fetchBanks();
-  }, []);
 
   const filterTransactions = (status: string) => {
     let filtered = status === "todos" ? transactions : transactions.filter((t) => t.status === status);
@@ -564,23 +539,14 @@ export const TransactionsList = ({
                               <div className="space-y-3">
                                 <div>
                                   <label className="text-xs font-medium text-muted-foreground">Banco</label>
-                                  <Select value={editBankAccountId} onValueChange={setEditBankAccountId}>
-                                    <SelectTrigger className="mt-1">
-                                      <SelectValue placeholder="Selecione (opcional)" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="none">Nenhum</SelectItem>
-                                      {isLoadingBanks ? (
-                                        <SelectItem value="loading" disabled>Carregando...</SelectItem>
-                                      ) : (
-                                        brazilianBanks.map((bank) => (
-                                          <SelectItem key={bank.id} value={bank.id}>
-                                            {bank.name} ({bank.code})
-                                          </SelectItem>
-                                        ))
-                                      )}
-                                    </SelectContent>
-                                  </Select>
+                                  <div className="mt-1">
+                                    <BankSearchSelect
+                                      value={editBankAccountId}
+                                      onValueChange={setEditBankAccountId}
+                                      placeholder="Pesquisar banco por nome ou número..."
+                                      allowNone={true}
+                                    />
+                                  </div>
                                 </div>
                                 
                                 <div>
