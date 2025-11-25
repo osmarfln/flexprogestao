@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import type { Tables } from "@/integrations/supabase/types";
+import { TRANSACTION_CATEGORIES } from "@/constants/categories";
 
 interface TransactionsListProps {
   transactions: Transaction[];
@@ -147,11 +148,6 @@ export const TransactionsList = ({
     }
   };
 
-  // Categorias disponíveis
-  const categories = [
-    "Alimentação", "Transporte", "Saúde", "Educação", "Lazer",
-    "Moradia", "Vestuário", "Serviços", "Investimentos", "Outros"
-  ];
 
   // Formas de pagamento
   const paymentMethods = [
@@ -288,7 +284,7 @@ export const TransactionsList = ({
           tipo: editTipo,
           categoria: editCategoria,
           data_vencimento: editDataVencimento,
-          bank_account_id: editBankAccountId || null,
+          bank_account_id: editBankAccountId && editBankAccountId !== "none" ? editBankAccountId : null,
           method: editMethod || null,
           agency: editAgency || null,
           account_number: editAccountNumber || null,
@@ -545,7 +541,7 @@ export const TransactionsList = ({
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {categories.map((cat) => (
+                                  {TRANSACTION_CATEGORIES.map((cat) => (
                                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                   ))}
                                 </SelectContent>
@@ -573,9 +569,9 @@ export const TransactionsList = ({
                                       <SelectValue placeholder="Selecione (opcional)" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="">Nenhum</SelectItem>
+                                      <SelectItem value="none">Nenhum</SelectItem>
                                       {isLoadingBanks ? (
-                                        <SelectItem value="" disabled>Carregando...</SelectItem>
+                                        <SelectItem value="loading" disabled>Carregando...</SelectItem>
                                       ) : (
                                         brazilianBanks.map((bank) => (
                                           <SelectItem key={bank.id} value={bank.id}>
