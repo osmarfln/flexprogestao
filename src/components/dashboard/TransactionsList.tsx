@@ -32,6 +32,7 @@ export const TransactionsList = ({
   const [activeTab, setActiveTab] = useState("todos");
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedBankName, setSelectedBankName] = useState<string | null>(null);
   
   // Estados para controle de edição
   const [isEditing, setIsEditing] = useState(false);
@@ -51,6 +52,29 @@ export const TransactionsList = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
+
+  // Buscar nome do banco brasileiro quando uma transação é selecionada
+  useEffect(() => {
+    const fetchBankName = async () => {
+      if (selectedTransaction?.bank_account_id) {
+        const { data: bank } = await supabase
+          .from('brazilian_banks')
+          .select('name')
+          .eq('ispb', selectedTransaction.bank_account_id)
+          .maybeSingle();
+        
+        if (bank) {
+          setSelectedBankName(bank.name);
+        } else {
+          setSelectedBankName(null);
+        }
+      } else {
+        setSelectedBankName(null);
+      }
+    };
+
+    fetchBankName();
+  }, [selectedTransaction?.bank_account_id]);
 
   const filterTransactions = (status: string) => {
     let filtered = status === "todos" ? transactions : transactions.filter((t) => t.status === status);
@@ -416,10 +440,10 @@ export const TransactionsList = ({
                                   <label className="text-xs font-medium text-muted-foreground">Forma</label>
                                   <p className="text-sm">{getPaymentMethodLabel(selectedTransaction.method)}</p>
                                 </div>
-                                {selectedTransaction.bank_account_id && (
+                                {selectedTransaction.bank_account_id && selectedBankName && (
                                   <div>
                                     <label className="text-xs font-medium text-muted-foreground">Banco</label>
-                                    <p className="text-sm">{getBankInfo(selectedTransaction.bank_account_id)}</p>
+                                    <p className="text-sm font-medium">{selectedBankName}</p>
                                   </div>
                                 )}
                                 {selectedTransaction.agency && (
