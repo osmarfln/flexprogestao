@@ -57,15 +57,22 @@ export const TransactionsList = ({
   useEffect(() => {
     const fetchBankName = async () => {
       if (selectedTransaction?.bank_account_id) {
-        const { data: bank } = await supabase
+        console.log('🏦 Buscando banco com ID:', selectedTransaction.bank_account_id);
+        const { data: bank, error } = await supabase
           .from('brazilian_banks')
           .select('name')
-          .eq('ispb', selectedTransaction.bank_account_id)
+          .eq('id', selectedTransaction.bank_account_id)
           .maybeSingle();
         
+        if (error) {
+          console.error('❌ Erro ao buscar banco:', error);
+        }
+        
         if (bank) {
+          console.log('✅ Banco encontrado:', bank.name);
           setSelectedBankName(bank.name);
         } else {
+          console.log('⚠️ Banco não encontrado para ID:', selectedTransaction.bank_account_id);
           setSelectedBankName(null);
         }
       } else {
