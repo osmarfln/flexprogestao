@@ -15,6 +15,8 @@ import { PaymentModal } from "@/components/dashboard/PaymentModal";
 import { ChatAssistant } from "@/components/ChatAssistant";
 import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
 import { Footer } from "@/components/Footer";
+import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
+import { differenceInDays } from "date-fns";
 
 export interface Transaction {
   id: string;
@@ -283,6 +285,22 @@ const Dashboard = () => {
 
       hasLoadedDataRef.current = true;
       console.log("✅ Data loaded successfully");
+      
+      // Verificar transações próximas do vencimento e mostrar notificação
+      if (transactionsData && transactionsData.length > 0) {
+        const today = new Date();
+        const upcomingDue = transactionsData.filter((t: Transaction) => {
+          if (t.status !== 'pendente') return false;
+          const daysUntilDue = differenceInDays(new Date(t.data_vencimento), today);
+          return daysUntilDue >= 0 && daysUntilDue <= 3;
+        });
+        
+        if (upcomingDue.length > 0) {
+          toast.warning(`⚠️ Você tem ${upcomingDue.length} ${upcomingDue.length === 1 ? 'conta' : 'contas'} vencendo nos próximos 3 dias!`, {
+            duration: 5000,
+          });
+        }
+      }
     } catch (error) {
       console.error("💥 Error loading data:", error);
       toast.error("Erro ao carregar dados");
@@ -400,6 +418,12 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
         <FinancialSummary transactions={transactions} />
+        
+        {/* Notificações de Vencimento */}
+        <DueDateNotifications 
+          transactions={transactions}
+          onPayTransaction={handlePayTransaction}
+        />
         
         {/* Evolução do Saldo com Tendência e Previsão */}
         <SaldoEvolutionChart transactions={transactions} />
