@@ -1,9 +1,11 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Transaction } from "@/pages/Dashboard";
 import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, TrendingUp, TrendingDown } from "lucide-react";
+import { Calendar, TrendingUp, TrendingDown, Download } from "lucide-react";
+import jsPDF from "jspdf";
 
 interface ReportsProps {
   transactions: Transaction[];
@@ -74,15 +76,120 @@ export const Reports = ({ transactions }: ReportsProps) => {
     }).format(value);
   };
 
+  const generateMonthlyPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Título
+    doc.setFontSize(20);
+    doc.text("Relatório Mensal", pageWidth / 2, 20, { align: "center" });
+    
+    doc.setFontSize(12);
+    doc.text(format(now, "MMMM yyyy", { locale: ptBR }), pageWidth / 2, 30, { align: "center" });
+    
+    // Resumo Financeiro
+    doc.setFontSize(14);
+    doc.text("Resumo Financeiro", 20, 45);
+    
+    doc.setFontSize(11);
+    doc.text(`Receitas: ${formatCurrency(monthlyReceitas)}`, 20, 55);
+    doc.text(`Despesas: ${formatCurrency(monthlyDespesas)}`, 20, 65);
+    doc.text(`Saldo: ${formatCurrency(monthlySaldo)}`, 20, 75);
+    
+    // Status das Transações
+    doc.setFontSize(14);
+    doc.text("Status das Transações", 20, 90);
+    
+    doc.setFontSize(11);
+    doc.text(`Pagas: ${monthlyPaid.length}`, 20, 100);
+    doc.text(`Pendentes: ${monthlyPending.length}`, 20, 110);
+    doc.text(`Atrasadas: ${monthlyOverdue.length}`, 20, 120);
+    
+    // Top Categorias
+    if (topCategories.length > 0) {
+      doc.setFontSize(14);
+      doc.text("Top 5 Categorias de Despesas", 20, 135);
+      
+      doc.setFontSize(11);
+      let yPos = 145;
+      topCategories.forEach(([categoria, valor]) => {
+        doc.text(`${categoria}: ${formatCurrency(valor)}`, 20, yPos);
+        yPos += 10;
+      });
+    }
+    
+    doc.save(`relatorio-mensal-${format(now, "yyyy-MM")}.pdf`);
+  };
+
+  const generateDailyPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Título
+    doc.setFontSize(20);
+    doc.text("Relatório Diário", pageWidth / 2, 20, { align: "center" });
+    
+    doc.setFontSize(12);
+    doc.text(format(now, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }), pageWidth / 2, 30, { align: "center" });
+    
+    // Resumo Financeiro
+    doc.setFontSize(14);
+    doc.text("Resumo Financeiro", 20, 45);
+    
+    doc.setFontSize(11);
+    doc.text(`Receitas: ${formatCurrency(dailyReceitas)}`, 20, 55);
+    doc.text(`Despesas: ${formatCurrency(dailyDespesas)}`, 20, 65);
+    doc.text(`Saldo: ${formatCurrency(dailySaldo)}`, 20, 75);
+    
+    // Transações
+    doc.setFontSize(14);
+    doc.text(`Transações (${dailyTransactions.length})`, 20, 90);
+    
+    if (dailyTransactions.length > 0) {
+      doc.setFontSize(10);
+      let yPos = 100;
+      
+      dailyTransactions.forEach((transaction, index) => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        const tipo = transaction.tipo === "receita" ? "REC" : "DESP";
+        const sinal = transaction.tipo === "receita" ? "+" : "-";
+        const text = `${tipo} | ${transaction.descricao} | ${transaction.categoria} | ${sinal}${formatCurrency(Number(transaction.valor))}`;
+        
+        doc.text(text, 20, yPos);
+        yPos += 10;
+      });
+    } else {
+      doc.setFontSize(11);
+      doc.text("Nenhuma transação registrada para hoje", 20, 100);
+    }
+    
+    doc.save(`relatorio-diario-${format(now, "yyyy-MM-dd")}.pdf`);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Relatório Mensal */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5" />
-            Relatório Mensal - {format(now, "MMMM yyyy", { locale: ptBR })}
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="w-5 h-5" />
+              Relatório Mensal - {format(now, "MMMM yyyy", { locale: ptBR })}
+            </CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={generateMonthlyPDF}
+              className="flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              PDF
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -156,10 +263,21 @@ export const Reports = ({ transactions }: ReportsProps) => {
       {/* Relatório Diário */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5" />
-            Relatório Diário - {format(now, "dd 'de' MMMM", { locale: ptBR })}
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="w-5 h-5" />
+              Relatório Diário - {format(now, "dd 'de' MMMM", { locale: ptBR })}
+            </CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={generateDailyPDF}
+              className="flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              PDF
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
