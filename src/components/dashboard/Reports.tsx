@@ -6,6 +6,7 @@ import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterva
 import { ptBR } from "date-fns/locale";
 import { Calendar, TrendingUp, TrendingDown, Download } from "lucide-react";
 import jsPDF from "jspdf";
+import flexproLogo from "@/assets/flexpro-logo.png";
 
 interface ReportsProps {
   transactions: Transaction[];
@@ -80,38 +81,59 @@ export const Reports = ({ transactions }: ReportsProps) => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     
+    // Logo
+    const img = new Image();
+    img.src = flexproLogo;
+    doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+    
     // Título
     doc.setFontSize(20);
-    doc.text("Relatório Mensal", pageWidth / 2, 20, { align: "center" });
+    doc.setTextColor(51, 51, 51);
+    doc.text("Relatório Mensal", pageWidth / 2, 35, { align: "center" });
     
     doc.setFontSize(12);
-    doc.text(format(now, "MMMM yyyy", { locale: ptBR }), pageWidth / 2, 30, { align: "center" });
+    doc.setTextColor(102, 102, 102);
+    doc.text(format(now, "MMMM yyyy", { locale: ptBR }), pageWidth / 2, 45, { align: "center" });
     
     // Resumo Financeiro
     doc.setFontSize(14);
-    doc.text("Resumo Financeiro", 20, 45);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Resumo Financeiro", 20, 60);
     
     doc.setFontSize(11);
-    doc.text(`Receitas: ${formatCurrency(monthlyReceitas)}`, 20, 55);
-    doc.text(`Despesas: ${formatCurrency(monthlyDespesas)}`, 20, 65);
-    doc.text(`Saldo: ${formatCurrency(monthlySaldo)}`, 20, 75);
+    
+    // Receitas em verde
+    doc.setTextColor(22, 163, 74);
+    doc.text(`Receitas: ${formatCurrency(monthlyReceitas)}`, 20, 70);
+    
+    // Despesas em vermelho
+    doc.setTextColor(220, 38, 38);
+    doc.text(`Despesas: ${formatCurrency(monthlyDespesas)}`, 20, 80);
+    
+    // Saldo
+    doc.setTextColor(monthlySaldo >= 0 ? 22 : 220, monthlySaldo >= 0 ? 163 : 38, monthlySaldo >= 0 ? 74 : 38);
+    doc.text(`Saldo: ${formatCurrency(monthlySaldo)}`, 20, 90);
     
     // Status das Transações
     doc.setFontSize(14);
-    doc.text("Status das Transações", 20, 90);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Status das Transações", 20, 105);
     
     doc.setFontSize(11);
-    doc.text(`Pagas: ${monthlyPaid.length}`, 20, 100);
-    doc.text(`Pendentes: ${monthlyPending.length}`, 20, 110);
-    doc.text(`Atrasadas: ${monthlyOverdue.length}`, 20, 120);
+    doc.setTextColor(102, 102, 102);
+    doc.text(`Pagas: ${monthlyPaid.length}`, 20, 115);
+    doc.text(`Pendentes: ${monthlyPending.length}`, 20, 125);
+    doc.text(`Atrasadas: ${monthlyOverdue.length}`, 20, 135);
     
     // Top Categorias
     if (topCategories.length > 0) {
       doc.setFontSize(14);
-      doc.text("Top 5 Categorias de Despesas", 20, 135);
+      doc.setTextColor(51, 51, 51);
+      doc.text("Top 5 Categorias de Despesas", 20, 150);
       
       doc.setFontSize(11);
-      let yPos = 145;
+      doc.setTextColor(220, 38, 38);
+      let yPos = 160;
       topCategories.forEach(([categoria, valor]) => {
         doc.text(`${categoria}: ${formatCurrency(valor)}`, 20, yPos);
         yPos += 10;
@@ -125,38 +147,62 @@ export const Reports = ({ transactions }: ReportsProps) => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     
+    // Logo
+    const img = new Image();
+    img.src = flexproLogo;
+    doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+    
     // Título
     doc.setFontSize(20);
-    doc.text("Relatório Diário", pageWidth / 2, 20, { align: "center" });
+    doc.setTextColor(51, 51, 51);
+    doc.text("Relatório Diário", pageWidth / 2, 35, { align: "center" });
     
     doc.setFontSize(12);
-    doc.text(format(now, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }), pageWidth / 2, 30, { align: "center" });
+    doc.setTextColor(102, 102, 102);
+    doc.text(format(now, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }), pageWidth / 2, 45, { align: "center" });
     
     // Resumo Financeiro
     doc.setFontSize(14);
-    doc.text("Resumo Financeiro", 20, 45);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Resumo Financeiro", 20, 60);
     
     doc.setFontSize(11);
-    doc.text(`Receitas: ${formatCurrency(dailyReceitas)}`, 20, 55);
-    doc.text(`Despesas: ${formatCurrency(dailyDespesas)}`, 20, 65);
-    doc.text(`Saldo: ${formatCurrency(dailySaldo)}`, 20, 75);
+    
+    // Receitas em verde
+    doc.setTextColor(22, 163, 74);
+    doc.text(`Receitas: ${formatCurrency(dailyReceitas)}`, 20, 70);
+    
+    // Despesas em vermelho
+    doc.setTextColor(220, 38, 38);
+    doc.text(`Despesas: ${formatCurrency(dailyDespesas)}`, 20, 80);
+    
+    // Saldo
+    doc.setTextColor(dailySaldo >= 0 ? 22 : 220, dailySaldo >= 0 ? 163 : 38, dailySaldo >= 0 ? 74 : 38);
+    doc.text(`Saldo: ${formatCurrency(dailySaldo)}`, 20, 90);
     
     // Transações
     doc.setFontSize(14);
-    doc.text(`Transações (${dailyTransactions.length})`, 20, 90);
+    doc.setTextColor(51, 51, 51);
+    doc.text(`Transações (${dailyTransactions.length})`, 20, 105);
     
     if (dailyTransactions.length > 0) {
       doc.setFontSize(10);
-      let yPos = 100;
+      let yPos = 115;
       
-      dailyTransactions.forEach((transaction, index) => {
+      dailyTransactions.forEach((transaction) => {
         if (yPos > 270) {
           doc.addPage();
-          yPos = 20;
+          // Adicionar logo na nova página
+          doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+          yPos = 35;
         }
         
         const tipo = transaction.tipo === "receita" ? "REC" : "DESP";
         const sinal = transaction.tipo === "receita" ? "+" : "-";
+        
+        // Cor baseada no tipo
+        doc.setTextColor(transaction.tipo === "receita" ? 22 : 220, transaction.tipo === "receita" ? 163 : 38, transaction.tipo === "receita" ? 74 : 38);
+        
         const text = `${tipo} | ${transaction.descricao} | ${transaction.categoria} | ${sinal}${formatCurrency(Number(transaction.valor))}`;
         
         doc.text(text, 20, yPos);
@@ -164,7 +210,8 @@ export const Reports = ({ transactions }: ReportsProps) => {
       });
     } else {
       doc.setFontSize(11);
-      doc.text("Nenhuma transação registrada para hoje", 20, 100);
+      doc.setTextColor(102, 102, 102);
+      doc.text("Nenhuma transação registrada para hoje", 20, 115);
     }
     
     doc.save(`relatorio-diario-${format(now, "yyyy-MM-dd")}.pdf`);
