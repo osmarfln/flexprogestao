@@ -286,9 +286,27 @@ const Dashboard = () => {
       hasLoadedDataRef.current = true;
       console.log("✅ Data loaded successfully");
       
-      // Verificar transações próximas do vencimento e mostrar notificação
+      // Verificar transações atrasadas e próximas do vencimento
       if (transactionsData && transactionsData.length > 0) {
         const today = new Date();
+        
+        // Verificar contas atrasadas
+        const overdue = transactionsData.filter((t: Transaction) => t.status === 'atrasado');
+        
+        if (overdue.length > 0) {
+          toast.error(`🚨 ATENÇÃO: Você tem ${overdue.length} ${overdue.length === 1 ? 'conta atrasada' : 'contas atrasadas'}!`, {
+            duration: 8000,
+            action: {
+              label: "Ver",
+              onClick: () => {
+                const element = document.querySelector('[data-overdue-section]');
+                element?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }
+          });
+        }
+        
+        // Verificar contas vencendo nos próximos 3 dias
         const upcomingDue = transactionsData.filter((t: Transaction) => {
           if (t.status !== 'pendente') return false;
           const daysUntilDue = differenceInDays(new Date(t.data_vencimento), today);
