@@ -88,6 +88,38 @@ const Dashboard = () => {
     return () => clearTimeout(timeoutId);
   }, [isLoading]);
 
+  // Verificar e atualizar status de transações periodicamente (a cada 1 minuto)
+  useEffect(() => {
+    if (!session) return;
+
+    const updateStatusPeriodically = async () => {
+      try {
+        await supabase.rpc('update_overdue_transactions');
+        // Recarregar apenas se não estiver fazendo refresh manual
+        if (!hasLoadedDataRef.current) return;
+        
+        const { data } = await supabase
+          .from("transactions")
+          .select("*")
+          .order("data_vencimento", { ascending: false });
+        
+        if (data) {
+          setTransactions(data);
+        }
+      } catch (error) {
+        console.error("Erro ao atualizar status periodicamente:", error);
+      }
+    };
+
+    // Atualizar imediatamente
+    updateStatusPeriodically();
+
+    // Configurar intervalo de 1 minuto
+    const intervalId = setInterval(updateStatusPeriodically, 60000);
+
+    return () => clearInterval(intervalId);
+  }, [session]);
+
   useEffect(() => {
     let mounted = true;
     
@@ -214,6 +246,20 @@ const Dashboard = () => {
 
     try {
       console.log("📊 Loading transactions and banks...");
+      setLoadingProgress("Atualizando status...");
+
+      // Primeiro, atualizar automaticamente transações atrasadas
+      try {
+        const { error: updateError } = await supabase.rpc('update_overdue_transactions');
+        if (updateError) {
+          console.error("⚠️ Erro ao atualizar transações atrasadas:", updateError);
+        } else {
+          console.log("✅ Status de transações atualizado");
+        }
+      } catch (err) {
+        console.error("⚠️ Falha ao atualizar status:", err);
+      }
+
       setLoadingProgress("Carregando transações...");
 
       // Query de transações com timeout de 10s e retry
