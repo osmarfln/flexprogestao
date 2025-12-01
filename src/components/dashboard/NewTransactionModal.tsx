@@ -68,7 +68,7 @@ export const NewTransactionModal = ({
         data_vencimento: dataVencimento,
         bank_account_id: bancoId || null,
         attachment_path: attachmentPath,
-        status: tipo === "receita" ? "receita" : "pendente",
+        status: "pendente", // Todas as transações começam como pendente
       });
 
       if (error) throw error;
