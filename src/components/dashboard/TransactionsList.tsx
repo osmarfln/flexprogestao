@@ -114,12 +114,11 @@ export const TransactionsList = ({
     }).format(value);
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, tipo?: string) => {
     const variants: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
-      pendente: { variant: "outline", label: "Pendente" },
-      pago: { variant: "default", label: "Pago" },
+      pendente: { variant: "outline", label: tipo === "receita" ? "A Receber" : "Pendente" },
+      pago: { variant: "default", label: tipo === "receita" ? "Recebido" : "Pago" },
       atrasado: { variant: "destructive", label: "Atrasado" },
-      receita: { variant: "secondary", label: "Receita" },
     };
 
     const config = variants[status] || variants.pendente;
@@ -330,7 +329,7 @@ export const TransactionsList = ({
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <h3 className="font-semibold text-foreground text-sm md:text-base">{transaction.descricao}</h3>
-                    {getStatusBadge(transaction.status)}
+                    {getStatusBadge(transaction.status, transaction.tipo)}
                   </div>
                   <div className="text-xs md:text-sm text-muted-foreground space-y-0.5">
                     <p>Categoria: {transaction.categoria}</p>
@@ -410,7 +409,7 @@ export const TransactionsList = ({
                               <div>
                                 <label className="text-xs font-medium text-muted-foreground">Status</label>
                                 <div className="mt-1">
-                                  {getStatusBadge(selectedTransaction.status)}
+                                  {getStatusBadge(selectedTransaction.status, selectedTransaction.tipo)}
                                 </div>
                               </div>
                             </div>
@@ -718,14 +717,16 @@ export const TransactionsList = ({
                         )}
                       </DialogContent>
                     </Dialog>
-                    {transaction.status === "pendente" && transaction.tipo === "despesa" && (
+                    {transaction.status === "pendente" && (
                       <Button
                         size="sm"
                         onClick={() => onPayTransaction(transaction)}
                         className="gap-2 h-9"
                       >
                         <CreditCard className="h-4 w-4" />
-                        <span className="hidden sm:inline">Pagar</span>
+                        <span className="hidden sm:inline">
+                          {transaction.tipo === "receita" ? "Receber" : "Pagar"}
+                        </span>
                       </Button>
                     )}
                     <Button

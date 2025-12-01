@@ -81,15 +81,18 @@ export const PaymentModal = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const newTotal = dailySpent + Number(transaction.valor);
-    
-    if (newTotal > DAILY_LIMIT) {
-      toast.error(`Limite diário excedido! Limite: R$ ${DAILY_LIMIT.toFixed(2)}`);
-      return;
-    }
+    // Limite diário só se aplica a despesas
+    if (transaction.tipo === "despesa") {
+      const newTotal = dailySpent + Number(transaction.valor);
+      
+      if (newTotal > DAILY_LIMIT) {
+        toast.error(`Limite diário excedido! Limite: R$ ${DAILY_LIMIT.toFixed(2)}`);
+        return;
+      }
 
-    if (newTotal > DAILY_LIMIT * 0.8) {
-      toast.warning(`Atenção: Você está próximo do limite diário (${((newTotal / DAILY_LIMIT) * 100).toFixed(0)}%)`);
+      if (newTotal > DAILY_LIMIT * 0.8) {
+        toast.warning(`Atenção: Você está próximo do limite diário (${((newTotal / DAILY_LIMIT) * 100).toFixed(0)}%)`);
+      }
     }
 
     setIsLoading(true);
@@ -113,25 +116,28 @@ export const PaymentModal = ({
 
       if (transactionError) throw transactionError;
 
-      // Atualizar limite diário
-      const today = new Date().toISOString().split("T")[0];
-      const { error: limitError } = await supabase
-        .from("daily_limits")
-        .upsert({
-          user_id: user.id,
-          date: today,
-          total_spent: newTotal,
-          limit_amount: DAILY_LIMIT,
-        }, {
-          onConflict: "user_id,date"
-        });
+      // Atualizar limite diário apenas para despesas
+      if (transaction.tipo === "despesa") {
+        const newTotal = dailySpent + Number(transaction.valor);
+        const today = new Date().toISOString().split("T")[0];
+        const { error: limitError } = await supabase
+          .from("daily_limits")
+          .upsert({
+            user_id: user.id,
+            date: today,
+            total_spent: newTotal,
+            limit_amount: DAILY_LIMIT,
+          }, {
+            onConflict: "user_id,date"
+          });
 
-      if (limitError) throw limitError;
+        if (limitError) throw limitError;
+      }
 
-      toast.success("Pagamento registrado com sucesso!");
+      toast.success(transaction.tipo === "receita" ? "Recebimento registrado com sucesso!" : "Pagamento registrado com sucesso!");
       onPaymentComplete();
     } catch (error: any) {
-      toast.error("Erro ao registrar pagamento: " + error.message);
+      toast.error("Erro ao registrar: " + error.message);
     } finally {
       setIsLoading(false);
     }
@@ -145,7 +151,9 @@ export const PaymentModal = ({
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px] w-[95vw] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-base md:text-lg">Registrar Pagamento</DialogTitle>
+          <DialogTitle className="text-base md:text-lg">
+            {transaction.tipo === "receita" ? "Registrar Recebimento" : "Registrar Pagamento"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3 md:space-y-4 mb-4">
@@ -154,31 +162,36 @@ export const PaymentModal = ({
               Transação: <span className="font-semibold text-foreground">{transaction.descricao}</span>
             </p>
             <p className="text-sm text-muted-foreground">
-              Valor: <span className="font-semibold text-red-600">R$ {Number(transaction.valor).toFixed(2)}</span>
+              Valor: <span className={`font-semibold ${transaction.tipo === "receita" ? "text-green-600" : "text-red-600"}`}>
+                R$ {Number(transaction.valor).toFixed(2)}
+              </span>
             </p>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Limite Diário</span>
-              <span className={isOverLimit ? "text-destructive font-semibold" : isNearLimit ? "text-orange-500 font-semibold" : "text-muted-foreground"}>
-                R$ {(dailySpent + Number(transaction.valor)).toFixed(2)} / R$ {DAILY_LIMIT.toFixed(2)}
-              </span>
+          {/* Mostrar limite diário apenas para despesas */}
+          {transaction.tipo === "despesa" && (
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Limite Diário</span>
+                <span className={isOverLimit ? "text-destructive font-semibold" : isNearLimit ? "text-orange-500 font-semibold" : "text-muted-foreground"}>
+                  R$ {(dailySpent + Number(transaction.valor)).toFixed(2)} / R$ {DAILY_LIMIT.toFixed(2)}
+                </span>
+              </div>
+              <Progress value={Math.min(limitPercentage, 100)} className="h-2" />
+              {isNearLimit && !isOverLimit && (
+                <div className="flex items-center gap-2 text-sm text-orange-500">
+                  <AlertCircle className="h-4 w-4" />
+                  <span>Atenção: Próximo do limite diário</span>
+                </div>
+              )}
+              {isOverLimit && (
+                <div className="flex items-center gap-2 text-sm text-destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <span>Erro: Limite diário excedido</span>
+                </div>
+              )}
             </div>
-            <Progress value={Math.min(limitPercentage, 100)} className="h-2" />
-            {isNearLimit && !isOverLimit && (
-              <div className="flex items-center gap-2 text-sm text-orange-500">
-                <AlertCircle className="h-4 w-4" />
-                <span>Atenção: Próximo do limite diário</span>
-              </div>
-            )}
-            {isOverLimit && (
-              <div className="flex items-center gap-2 text-sm text-destructive">
-                <AlertCircle className="h-4 w-4" />
-                <span>Erro: Limite diário excedido</span>
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
@@ -235,7 +248,7 @@ export const PaymentModal = ({
           </div>
 
           <div className="space-y-2">
-            <Label>Data do Pagamento</Label>
+            <Label>Data {transaction.tipo === "receita" ? "do Recebimento" : "do Pagamento"}</Label>
             <Input
               type="date"
               value={paymentDate}
@@ -248,8 +261,12 @@ export const PaymentModal = ({
             <Button type="button" variant="outline" onClick={onClose} className="flex-1">
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading || isOverLimit} className="flex-1">
-              {isLoading ? "Registrando..." : "Confirmar Pagamento"}
+            <Button 
+              type="submit" 
+              disabled={isLoading || (transaction.tipo === "despesa" && isOverLimit)} 
+              className="flex-1"
+            >
+              {isLoading ? "Registrando..." : transaction.tipo === "receita" ? "Confirmar Recebimento" : "Confirmar Pagamento"}
             </Button>
           </div>
         </form>
