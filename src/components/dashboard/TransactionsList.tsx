@@ -455,7 +455,9 @@ export const TransactionsList = ({
                                   </div>
                                   {selectedTransaction.payment_date && (
                                     <div>
-                                      <label className="text-xs font-medium text-muted-foreground">Pagamento</label>
+                                      <label className="text-xs font-medium text-muted-foreground">
+                                        {selectedTransaction.tipo === "receita" ? "Recebido em" : "Pago em"}
+                                      </label>
                                       <p className="text-sm text-green-600 font-medium">
                                         {format(new Date(selectedTransaction.payment_date), "dd/MM/yyyy", { locale: ptBR })}
                                       </p>
