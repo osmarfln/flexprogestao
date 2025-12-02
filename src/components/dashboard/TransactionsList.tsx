@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Transaction, Bank } from "@/pages/Dashboard";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CreditCard, Trash2, Eye, Search, X, Pencil, Save } from "lucide-react";
+import { CreditCard, Trash2, Eye, Search, X, Pencil, Save, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
@@ -499,22 +499,29 @@ export const TransactionsList = ({
                               <div className="border-t pt-3">
                                 <label className="text-xs font-medium text-muted-foreground mb-2 block">Comprovante</label>
                                 <div className="relative group">
-                                  <img
-                                    src={attachmentUrl}
-                                    alt="Comprovante"
-                                    className="w-full h-48 object-cover rounded-lg border"
-                                    onError={(e) => {
-                                      console.error('❌ Erro ao carregar imagem do comprovante');
-                                      e.currentTarget.style.display = 'none';
-                                    }}
-                                  />
+                                  {selectedTransaction.attachment_path.toLowerCase().endsWith('.pdf') ? (
+                                    <div className="w-full h-48 flex flex-col items-center justify-center rounded-lg border bg-muted/50">
+                                      <FileText className="h-16 w-16 text-muted-foreground mb-2" />
+                                      <span className="text-sm text-muted-foreground">Documento PDF</span>
+                                    </div>
+                                  ) : (
+                                    <img
+                                      src={attachmentUrl}
+                                      alt="Comprovante"
+                                      className="w-full h-48 object-cover rounded-lg border"
+                                      onError={(e) => {
+                                        console.error('❌ Erro ao carregar imagem do comprovante');
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                    />
+                                  )}
                                   <Button
                                     size="sm"
                                     variant="secondary"
                                     className="mt-2 w-full"
                                     onClick={() => window.open(attachmentUrl, '_blank')}
                                   >
-                                    Visualizar em tela cheia
+                                    {selectedTransaction.attachment_path.toLowerCase().endsWith('.pdf') ? 'Abrir PDF' : 'Visualizar em tela cheia'}
                                   </Button>
                                 </div>
                               </div>
