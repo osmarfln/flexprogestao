@@ -53,7 +53,7 @@ export const TransactionsList = ({
   const [uploadingFile, setUploadingFile] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
 
-  // Buscar nome do banco brasileiro quando uma transação é selecionada
+  // Buscar nome do banco brasileiro e URL do anexo quando uma transação é selecionada
   useEffect(() => {
     const fetchBankName = async () => {
       if (selectedTransaction?.bank_account_id) {
@@ -80,8 +80,28 @@ export const TransactionsList = ({
       }
     };
 
+    const fetchAttachmentUrl = async () => {
+      if (selectedTransaction?.attachment_path) {
+        console.log('📎 Buscando URL do anexo:', selectedTransaction.attachment_path);
+        const { data, error } = await supabase.storage
+          .from('transaction-attachments')
+          .createSignedUrl(selectedTransaction.attachment_path, 3600); // 1 hora de validade
+        
+        if (error) {
+          console.error('❌ Erro ao gerar URL do anexo:', error);
+          setAttachmentUrl(null);
+        } else if (data) {
+          console.log('✅ URL do anexo gerada');
+          setAttachmentUrl(data.signedUrl);
+        }
+      } else {
+        setAttachmentUrl(null);
+      }
+    };
+
     fetchBankName();
-  }, [selectedTransaction?.bank_account_id]);
+    fetchAttachmentUrl();
+  }, [selectedTransaction?.bank_account_id, selectedTransaction?.attachment_path]);
 
   const filterTransactions = (status: string) => {
     let filtered = status === "todos" ? transactions : transactions.filter((t) => t.status === status);
@@ -475,23 +495,24 @@ export const TransactionsList = ({
                               </p>
                             </div>
                             
-                            {selectedTransaction.attachment_path && (
+                            {selectedTransaction.attachment_path && attachmentUrl && (
                               <div className="border-t pt-3">
                                 <label className="text-xs font-medium text-muted-foreground mb-2 block">Comprovante</label>
                                 <div className="relative group">
                                   <img
-                                    src={supabase.storage.from('transaction-attachments').getPublicUrl(selectedTransaction.attachment_path).data.publicUrl}
+                                    src={attachmentUrl}
                                     alt="Comprovante"
                                     className="w-full h-48 object-cover rounded-lg border"
+                                    onError={(e) => {
+                                      console.error('❌ Erro ao carregar imagem do comprovante');
+                                      e.currentTarget.style.display = 'none';
+                                    }}
                                   />
                                   <Button
                                     size="sm"
                                     variant="secondary"
                                     className="mt-2 w-full"
-                                    onClick={() => {
-                                      const url = supabase.storage.from('transaction-attachments').getPublicUrl(selectedTransaction.attachment_path!).data.publicUrl;
-                                      window.open(url, '_blank');
-                                    }}
+                                    onClick={() => window.open(attachmentUrl, '_blank')}
                                   >
                                     Visualizar em tela cheia
                                   </Button>
