@@ -1,13 +1,18 @@
-export const TRANSACTION_CATEGORIES = [
+export const INCOME_CATEGORIES = [
+  "Aluguel",
+  "Salário",
+  "Serviços",
+  "Investimentos",
+  "Freelance",
+] as const;
+
+export const EXPENSE_CATEGORIES = [
   "Alimentação",
   "Transporte",
   "Saúde",
   "Lazer",
   "Compras",
   "Serviços",
-  "Salário",
-  "Freelance",
-  "Investimentos",
   "Energia",
   "Água",
   "Internet",
@@ -18,5 +23,12 @@ export const TRANSACTION_CATEGORIES = [
   "Jantar",
   "Estética e Beleza",
   "Streaming TV",
+  "Aluguel",
   "Outros",
+] as const;
+
+// Legacy - mantém compatibilidade
+export const TRANSACTION_CATEGORIES = [
+  ...INCOME_CATEGORIES,
+  ...EXPENSE_CATEGORIES.filter(c => !INCOME_CATEGORIES.includes(c as any)),
 ] as const;

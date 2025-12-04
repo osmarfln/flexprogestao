@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import type { Tables } from "@/integrations/supabase/types";
-import { TRANSACTION_CATEGORIES } from "@/constants/categories";
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from "@/constants/categories";
 import { BankSearchSelect } from "./BankSearchSelect";
 
 interface TransactionsListProps {
@@ -354,7 +354,7 @@ export const TransactionsList = ({
                   <div className="text-xs md:text-sm text-muted-foreground space-y-0.5">
                     <p>Categoria: {transaction.categoria}</p>
                     <p>
-                      Vencimento:{" "}
+                      {transaction.tipo === "receita" ? "Transação:" : "Vencimento:"}{" "}
                       {format(new Date(transaction.data_vencimento), "dd/MM/yyyy", {
                         locale: ptBR,
                       })}
@@ -448,7 +448,9 @@ export const TransactionsList = ({
                               <div className="space-y-2">
                                 <div className="grid grid-cols-2 gap-3">
                                   <div>
-                                    <label className="text-xs font-medium text-muted-foreground">Vencimento</label>
+                                    <label className="text-xs font-medium text-muted-foreground">
+                                      {selectedTransaction.tipo === "receita" ? "Data da Transação" : "Vencimento"}
+                                    </label>
                                     <p className="text-sm">
                                       {format(new Date(selectedTransaction.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
                                     </p>
@@ -576,7 +578,7 @@ export const TransactionsList = ({
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {TRANSACTION_CATEGORIES.map((cat) => (
+                                  {(editTipo === "receita" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((cat) => (
                                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                   ))}
                                 </SelectContent>
@@ -584,7 +586,9 @@ export const TransactionsList = ({
                             </div>
                             
                             <div>
-                              <label className="text-xs font-medium text-muted-foreground">Data de Vencimento *</label>
+                              <label className="text-xs font-medium text-muted-foreground">
+                                {editTipo === "receita" ? "Data da Transação *" : "Data de Vencimento *"}
+                              </label>
                               <Input
                                 type="date"
                                 value={editDataVencimento}
