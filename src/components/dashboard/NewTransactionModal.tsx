@@ -28,6 +28,7 @@ export const NewTransactionModal = ({
   const [categoria, setCategoria] = useState("");
   const [dataVencimento, setDataVencimento] = useState("");
   const [bancoId, setBancoId] = useState("");
+  const [observacao, setObservacao] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -68,6 +69,7 @@ export const NewTransactionModal = ({
         data_vencimento: dataVencimento,
         bank_account_id: bancoId || null,
         attachment_path: attachmentPath,
+        observacao: observacao || null,
         status: "pendente", // Todas as transações começam como pendente
       });
 
@@ -91,6 +93,7 @@ export const NewTransactionModal = ({
     setCategoria("");
     setDataVencimento("");
     setBancoId("");
+    setObservacao("");
     setSelectedFile(null);
   };
 
@@ -193,6 +196,16 @@ export const NewTransactionModal = ({
               value={dataVencimento}
               onChange={(e) => setDataVencimento(e.target.value)}
               required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="observacao">Observação (opcional)</Label>
+            <Input
+              id="observacao"
+              value={observacao}
+              onChange={(e) => setObservacao(e.target.value)}
+              placeholder="Ex: Justificativa ou detalhes adicionais"
             />
           </div>
 

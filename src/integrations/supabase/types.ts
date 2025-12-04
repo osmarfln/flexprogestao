@@ -134,6 +134,7 @@ export type Database = {
           descricao: string
           id: string
           method: string | null
+          observacao: string | null
           payment_date: string | null
           status: string
           tipo: string
@@ -152,6 +153,7 @@ export type Database = {
           descricao: string
           id?: string
           method?: string | null
+          observacao?: string | null
           payment_date?: string | null
           status?: string
           tipo: string
@@ -170,6 +172,7 @@ export type Database = {
           descricao?: string
           id?: string
           method?: string | null
+          observacao?: string | null
           payment_date?: string | null
           status?: string
           tipo?: string
