@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
-import { TRANSACTION_CATEGORIES } from "@/constants/categories";
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from "@/constants/categories";
 import { BankSearchSelect } from "./BankSearchSelect";
 
 interface NewTransactionModalProps {
@@ -166,7 +166,7 @@ export const NewTransactionModal = ({
                 <SelectValue placeholder="Selecione uma categoria" />
               </SelectTrigger>
               <SelectContent>
-                {TRANSACTION_CATEGORIES.map((cat) => (
+                {(tipo === "receita" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
                   </SelectItem>
@@ -186,7 +186,7 @@ export const NewTransactionModal = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="data">Data de Vencimento</Label>
+            <Label htmlFor="data">{tipo === "receita" ? "Data da Transação" : "Data de Vencimento"}</Label>
             <Input
               id="data"
               type="date"
