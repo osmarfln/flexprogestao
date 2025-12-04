@@ -47,6 +47,7 @@ export const TransactionsList = ({
   const [editAgency, setEditAgency] = useState("");
   const [editAccountNumber, setEditAccountNumber] = useState("");
   const [editAttachmentPath, setEditAttachmentPath] = useState("");
+  const [editObservacao, setEditObservacao] = useState("");
   
   // Estados para anexo
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -197,6 +198,7 @@ export const TransactionsList = ({
     setEditAgency(selectedTransaction.agency || "");
     setEditAccountNumber(selectedTransaction.account_number || "");
     setEditAttachmentPath(selectedTransaction.attachment_path || "");
+    setEditObservacao((selectedTransaction as any).observacao || "");
     
     // Carregar URL do anexo se existir
     if (selectedTransaction.attachment_path) {
@@ -314,6 +316,7 @@ export const TransactionsList = ({
           agency: editAgency || null,
           account_number: editAccountNumber || null,
           attachment_path: attachmentPath || null,
+          observacao: editObservacao || null,
         })
         .eq("id", selectedTransaction.id);
 
@@ -443,6 +446,12 @@ export const TransactionsList = ({
                                 <p className="text-sm">{selectedTransaction.categoria}</p>
                               </div>
                             </div>
+                            {(selectedTransaction as any).observacao && (
+                              <div>
+                                <label className="text-xs font-medium text-muted-foreground">Observação</label>
+                                <p className="text-sm text-muted-foreground">{(selectedTransaction as any).observacao}</p>
+                              </div>
+                            )}
                             <div className="border-t pt-3">
                               <h4 className="text-sm font-semibold mb-2">Pagamento</h4>
                               <div className="space-y-2">
@@ -593,6 +602,16 @@ export const TransactionsList = ({
                                 type="date"
                                 value={editDataVencimento}
                                 onChange={(e) => setEditDataVencimento(e.target.value)}
+                                className="mt-1"
+                              />
+                            </div>
+                            
+                            <div>
+                              <label className="text-xs font-medium text-muted-foreground">Observação</label>
+                              <Input
+                                value={editObservacao}
+                                onChange={(e) => setEditObservacao(e.target.value)}
+                                placeholder="Ex: Justificativa ou detalhes adicionais"
                                 className="mt-1"
                               />
                             </div>
