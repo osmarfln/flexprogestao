@@ -7,9 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Wallet } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
+import flexproLogo from "@/assets/flexpro-logo.png";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -78,9 +78,11 @@ const Auth = () => {
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="flex justify-center mb-4">
-              <div className="p-3 bg-primary rounded-full">
-                <Wallet className="h-8 w-8 text-primary-foreground" />
-              </div>
+              <img 
+                src={flexproLogo} 
+                alt="FlexPro Logo" 
+                className="h-20 w-20 object-contain"
+              />
             </div>
             <CardTitle className="text-2xl font-bold">Flex Pro</CardTitle>
             <CardDescription>Gestão Financeira Inteligente</CardDescription>
