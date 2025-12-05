@@ -25,6 +25,12 @@ interface MonthData {
   tipo: "historico" | "previsao";
 }
 
+// Helper para converter string de data para Date local (evita problemas de fuso horário)
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) => {
   // Verificar se há dados suficientes para análise
   if (transactions.length < 2) {
@@ -50,7 +56,7 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
 
   // Agrupar transações por mês e calcular saldo acumulado
   const monthlyData = transactions.reduce((acc, transaction) => {
-    const date = new Date(transaction.data_vencimento);
+    const date = parseLocalDate(transaction.data_vencimento);
     const monthYear = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     const valor = Number(transaction.valor);
 
