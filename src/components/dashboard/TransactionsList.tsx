@@ -16,6 +16,12 @@ import type { Tables } from "@/integrations/supabase/types";
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from "@/constants/categories";
 import { BankSearchSelect } from "./BankSearchSelect";
 
+// Helper para converter string de data para Date local (evita problemas de fuso horário)
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 interface TransactionsListProps {
   transactions: Transaction[];
   banks: Bank[];
@@ -358,7 +364,7 @@ export const TransactionsList = ({
                     <p>Categoria: {transaction.categoria}</p>
                     <p>
                       {transaction.tipo === "receita" ? "Transação:" : "Vencimento:"}{" "}
-                      {format(new Date(transaction.data_vencimento), "dd/MM/yyyy", {
+                      {format(parseLocalDate(transaction.data_vencimento), "dd/MM/yyyy", {
                         locale: ptBR,
                       })}
                     </p>
@@ -461,7 +467,7 @@ export const TransactionsList = ({
                                       {selectedTransaction.tipo === "receita" ? "Data da Transação" : "Vencimento"}
                                     </label>
                                     <p className="text-sm">
-                                      {format(new Date(selectedTransaction.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
+                                      {format(parseLocalDate(selectedTransaction.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
                                     </p>
                                   </div>
                                   {selectedTransaction.payment_date && (

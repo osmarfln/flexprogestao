@@ -19,6 +19,12 @@ interface DueDateNotificationsProps {
   onPayTransaction: (transaction: Transaction) => void;
 }
 
+// Helper para converter string de data para Date local (evita problemas de fuso horário)
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 const DueDateNotifications = ({ transactions, onPayTransaction }: DueDateNotificationsProps) => {
   const today = new Date();
   
@@ -27,7 +33,7 @@ const DueDateNotifications = ({ transactions, onPayTransaction }: DueDateNotific
     .filter(t => t.status === 'pendente')
     .map(t => ({
       ...t,
-      daysUntilDue: differenceInDays(new Date(t.data_vencimento), today)
+      daysUntilDue: differenceInDays(parseLocalDate(t.data_vencimento), today)
     }))
     .filter(t => t.daysUntilDue >= 0 && t.daysUntilDue <= 7)
     .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
@@ -72,7 +78,7 @@ const DueDateNotifications = ({ transactions, onPayTransaction }: DueDateNotific
                   <p className="font-medium">{transaction.descricao}</p>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="h-3 w-3" />
-                    {format(new Date(transaction.data_vencimento), "dd 'de' MMMM", { locale: ptBR })}
+                    {format(parseLocalDate(transaction.data_vencimento), "dd 'de' MMMM", { locale: ptBR })}
                   </div>
                 </div>
                 <div className="text-right">

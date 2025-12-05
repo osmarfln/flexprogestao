@@ -18,6 +18,12 @@ import { Footer } from "@/components/Footer";
 import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
 import { differenceInDays } from "date-fns";
 
+// Helper para converter string de data para Date local (evita problemas de fuso horário)
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 export interface Transaction {
   id: string;
   descricao: string;
@@ -355,7 +361,7 @@ const Dashboard = () => {
         // Verificar contas vencendo nos próximos 3 dias
         const upcomingDue = transactionsData.filter((t: Transaction) => {
           if (t.status !== 'pendente') return false;
-          const daysUntilDue = differenceInDays(new Date(t.data_vencimento), today);
+          const daysUntilDue = differenceInDays(parseLocalDate(t.data_vencimento), today);
           return daysUntilDue >= 0 && daysUntilDue <= 3;
         });
         

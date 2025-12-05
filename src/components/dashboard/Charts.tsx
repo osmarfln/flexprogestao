@@ -26,6 +26,12 @@ const COLORS = [
   "hsl(var(--chart-5))",
 ];
 
+// Helper para converter string de data para Date local (evita problemas de fuso horário)
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 export const Charts = ({ transactions }: ChartsProps) => {
   // Dados para gráfico de pizza - Despesas por categoria
   const expensesByCategory = transactions
@@ -65,7 +71,7 @@ export const Charts = ({ transactions }: ChartsProps) => {
 
   // Dados para gráfico de barras - Receitas vs Despesas por mês
   const monthlyData = transactions.reduce((acc, transaction) => {
-    const date = new Date(transaction.data_vencimento);
+    const date = parseLocalDate(transaction.data_vencimento);
     const monthYear = `${date.getMonth() + 1}/${date.getFullYear()}`;
     const valor = Number(transaction.valor);
 
