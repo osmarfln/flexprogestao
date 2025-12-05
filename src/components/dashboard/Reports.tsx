@@ -12,6 +12,12 @@ interface ReportsProps {
   transactions: Transaction[];
 }
 
+// Helper para converter string de data para Date local (evita problemas de fuso horário)
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 export const Reports = ({ transactions }: ReportsProps) => {
   const now = new Date();
   const monthStart = startOfMonth(now);
@@ -21,7 +27,7 @@ export const Reports = ({ transactions }: ReportsProps) => {
 
   // Relatório Mensal
   const monthlyTransactions = transactions.filter((t) => {
-    const transactionDate = new Date(t.data_vencimento);
+    const transactionDate = parseLocalDate(t.data_vencimento);
     return isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
   });
 
@@ -37,7 +43,7 @@ export const Reports = ({ transactions }: ReportsProps) => {
 
   // Relatório Diário
   const dailyTransactions = transactions.filter((t) => {
-    const transactionDate = new Date(t.data_vencimento);
+    const transactionDate = parseLocalDate(t.data_vencimento);
     return isWithinInterval(transactionDate, { start: dayStart, end: dayEnd });
   });
 
