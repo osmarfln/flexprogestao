@@ -5,14 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2 } from "lucide-react";
+import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Footer } from "@/components/Footer";
-
+import { SubscriptionPaymentModal } from "@/components/admin/SubscriptionPaymentModal";
+import { SubscriptionPaymentsChart } from "@/components/admin/SubscriptionPaymentsChart";
+import { SubscriptionPaymentsList } from "@/components/admin/SubscriptionPaymentsList";
 interface Profile {
   id: string;
   email: string;
@@ -37,6 +40,22 @@ interface Stats {
   totalExpenses: number;
 }
 
+interface SubscriptionPayment {
+  id: string;
+  user_id: string;
+  amount: number;
+  payment_method: string;
+  payment_date: string;
+  payment_time: string;
+  expires_at: string;
+  confirmed_at: string | null;
+  notes: string | null;
+  profiles?: {
+    email: string;
+    full_name: string | null;
+  };
+}
+
 const AdminPanel = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -44,6 +63,9 @@ const AdminPanel = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [selectedUserDetails, setSelectedUserDetails] = useState<UserDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [subscriptionPayments, setSubscriptionPayments] = useState<SubscriptionPayment[]>([]);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedUserForPayment, setSelectedUserForPayment] = useState<{ id: string; email: string; name: string | null } | null>(null);
   const [stats, setStats] = useState<Stats>({
     totalUsers: 0,
     authorizedUsers: 0,
@@ -82,6 +104,7 @@ const AdminPanel = () => {
 
       setIsAdmin(true);
       await loadData();
+      await loadSubscriptionPayments();
     } catch (error) {
       console.error("Error checking admin access:", error);
       navigate("/");
@@ -128,6 +151,45 @@ const AdminPanel = () => {
       console.error("Error loading data:", error);
       toast.error("Erro ao carregar dados");
     }
+  };
+
+  const loadSubscriptionPayments = async () => {
+    try {
+      const { data: paymentsData, error } = await supabase
+        .from("subscription_payments")
+        .select("*")
+        .order("payment_date", { ascending: false });
+
+      if (error) throw error;
+
+      // Enrich with profile data
+      const enrichedPayments = await Promise.all(
+        (paymentsData || []).map(async (payment) => {
+          const profile = profiles.find(p => p.id === payment.user_id);
+          return {
+            ...payment,
+            profiles: profile ? { email: profile.email, full_name: profile.full_name } : undefined,
+          };
+        })
+      );
+
+      setSubscriptionPayments(enrichedPayments);
+    } catch (error) {
+      console.error("Error loading subscription payments:", error);
+    }
+  };
+
+  const openPaymentModal = (profile: Profile) => {
+    setSelectedUserForPayment({
+      id: profile.id,
+      email: profile.email,
+      name: profile.full_name,
+    });
+    setPaymentModalOpen(true);
+  };
+
+  const handlePaymentSuccess = async () => {
+    await Promise.all([loadData(), loadSubscriptionPayments()]);
   };
 
   const toggleUserAuthorization = async (userId: string, currentStatus: boolean) => {
@@ -325,158 +387,222 @@ const AdminPanel = () => {
           </Card>
         </div>
 
-        {/* Users Management */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Gerenciar Usuários</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {profiles.map((profile) => (
-                <div
-                  key={profile.id}
-                  className="flex items-center justify-between p-4 border border-border rounded-lg"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold">{profile.full_name || "Sem nome"}</h3>
-                      {profile.authorized ? (
-                        <Badge variant="default">Autorizado</Badge>
-                      ) : (
-                        <Badge variant="destructive">Pendente</Badge>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{profile.email}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Cadastrado em {format(new Date(profile.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Dialog>
-                      <DialogTrigger asChild>
+        {/* Tabs for Users and Subscriptions */}
+        <Tabs defaultValue="users" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 max-w-md">
+            <TabsTrigger value="users" className="flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Usuários
+            </TabsTrigger>
+            <TabsTrigger value="subscriptions" className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4" />
+              Assinaturas
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Users Tab */}
+          <TabsContent value="users">
+            <Card>
+              <CardHeader>
+                <CardTitle>Gerenciar Usuários</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {profiles.map((profile) => (
+                    <div
+                      key={profile.id}
+                      className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4"
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold">{profile.full_name || "Sem nome"}</h3>
+                          {profile.authorized ? (
+                            <Badge variant="default">Autorizado</Badge>
+                          ) : (
+                            <Badge variant="destructive">Pendente</Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{profile.email}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Cadastrado em {format(new Date(profile.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button
-                          variant="outline"
+                          variant="default"
                           size="sm"
-                          onClick={() => loadUserDetails(profile.id)}
+                          onClick={() => openPaymentModal(profile)}
                         >
-                          <Eye className="w-4 h-4 mr-2" />
-                          Ver Detalhes
+                          <CreditCard className="w-4 h-4 mr-2" />
+                          Confirmar Pagamento
                         </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-md">
-                        <DialogHeader>
-                          <DialogTitle>Detalhes do Usuário</DialogTitle>
-                          <DialogDescription>
-                            Informações completas sobre o usuário
-                          </DialogDescription>
-                        </DialogHeader>
-                        {loadingDetails ? (
-                          <div className="flex items-center justify-center py-8">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                          </div>
-                        ) : selectedUserDetails && (
-                          <div className="space-y-4">
-                            <div>
-                              <label className="text-sm font-medium text-muted-foreground">Nome</label>
-                              <p className="text-base font-semibold">{selectedUserDetails.full_name || "Sem nome"}</p>
-                            </div>
-                            <div>
-                              <label className="text-sm font-medium text-muted-foreground">Email</label>
-                              <p className="text-base">{selectedUserDetails.email}</p>
-                            </div>
-                            <div>
-                              <label className="text-sm font-medium text-muted-foreground">Status</label>
-                              <div className="mt-1">
-                                {selectedUserDetails.authorized ? (
-                                  <Badge variant="default">Autorizado</Badge>
-                                ) : (
-                                  <Badge variant="destructive">Pendente</Badge>
-                                )}
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => loadUserDetails(profile.id)}
+                            >
+                              <Eye className="w-4 h-4 mr-2" />
+                              Detalhes
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-md">
+                            <DialogHeader>
+                              <DialogTitle>Detalhes do Usuário</DialogTitle>
+                              <DialogDescription>
+                                Informações completas sobre o usuário
+                              </DialogDescription>
+                            </DialogHeader>
+                            {loadingDetails ? (
+                              <div className="flex items-center justify-center py-8">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                               </div>
-                            </div>
-                            <div>
-                              <label className="text-sm font-medium text-muted-foreground">Data de Cadastro</label>
-                              <p className="text-base">
-                                {format(new Date(selectedUserDetails.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                              </p>
-                            </div>
-                            <div className="border-t pt-4">
-                              <h4 className="font-semibold mb-3">Estatísticas Financeiras</h4>
-                              <div className="space-y-2">
-                                <div className="flex justify-between">
-                                  <span className="text-sm text-muted-foreground">Total de Transações</span>
-                                  <span className="font-semibold">{selectedUserDetails.totalTransactions}</span>
+                            ) : selectedUserDetails && (
+                              <div className="space-y-4">
+                                <div>
+                                  <label className="text-sm font-medium text-muted-foreground">Nome</label>
+                                  <p className="text-base font-semibold">{selectedUserDetails.full_name || "Sem nome"}</p>
                                 </div>
-                                <div className="flex justify-between">
-                                  <span className="text-sm text-muted-foreground">Receitas</span>
-                                  <span className="font-semibold text-green-600">
-                                    {formatCurrency(selectedUserDetails.totalRevenue)}
-                                  </span>
+                                <div>
+                                  <label className="text-sm font-medium text-muted-foreground">Email</label>
+                                  <p className="text-base">{selectedUserDetails.email}</p>
                                 </div>
-                                <div className="flex justify-between">
-                                  <span className="text-sm text-muted-foreground">Despesas</span>
-                                  <span className="font-semibold text-red-600">
-                                    {formatCurrency(selectedUserDetails.totalExpenses)}
-                                  </span>
+                                <div>
+                                  <label className="text-sm font-medium text-muted-foreground">Status</label>
+                                  <div className="mt-1">
+                                    {selectedUserDetails.authorized ? (
+                                      <Badge variant="default">Autorizado</Badge>
+                                    ) : (
+                                      <Badge variant="destructive">Pendente</Badge>
+                                    )}
+                                  </div>
                                 </div>
-                                <div className="flex justify-between">
-                                  <span className="text-sm text-muted-foreground">Última Transação</span>
-                                  <span className="font-semibold">
-                                    {selectedUserDetails.lastTransaction
-                                      ? format(new Date(selectedUserDetails.lastTransaction), "dd/MM/yyyy", { locale: ptBR })
-                                      : "Nenhuma"}
-                                  </span>
+                                <div>
+                                  <label className="text-sm font-medium text-muted-foreground">Data de Cadastro</label>
+                                  <p className="text-base">
+                                    {format(new Date(selectedUserDetails.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                                  </p>
+                                </div>
+                                <div className="border-t pt-4">
+                                  <h4 className="font-semibold mb-3">Estatísticas Financeiras</h4>
+                                  <div className="space-y-2">
+                                    <div className="flex justify-between">
+                                      <span className="text-sm text-muted-foreground">Total de Transações</span>
+                                      <span className="font-semibold">{selectedUserDetails.totalTransactions}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                      <span className="text-sm text-muted-foreground">Receitas</span>
+                                      <span className="font-semibold text-green-600">
+                                        {formatCurrency(selectedUserDetails.totalRevenue)}
+                                      </span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                      <span className="text-sm text-muted-foreground">Despesas</span>
+                                      <span className="font-semibold text-red-600">
+                                        {formatCurrency(selectedUserDetails.totalExpenses)}
+                                      </span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                      <span className="text-sm text-muted-foreground">Última Transação</span>
+                                      <span className="font-semibold">
+                                        {selectedUserDetails.lastTransaction
+                                          ? format(new Date(selectedUserDetails.lastTransaction), "dd/MM/yyyy", { locale: ptBR })
+                                          : "Nenhuma"}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </div>
-                        )}
-                      </DialogContent>
-                    </Dialog>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">
-                        {profile.authorized ? "Acesso ativo" : "Acesso bloqueado"}
-                      </span>
-                      <Switch
-                        checked={profile.authorized}
-                        onCheckedChange={() =>
-                          toggleUserAuthorization(profile.id, profile.authorized)
-                        }
-                      />
+                            )}
+                          </DialogContent>
+                        </Dialog>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">
+                            {profile.authorized ? "Ativo" : "Bloqueado"}
+                          </span>
+                          <Switch
+                            checked={profile.authorized}
+                            onCheckedChange={() =>
+                              toggleUserAuthorization(profile.id, profile.authorized)
+                            }
+                          />
+                        </div>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta ação não pode ser desfeita. Isso irá excluir permanentemente a conta de{" "}
+                                <span className="font-semibold">{profile.email}</span> e todos os dados associados 
+                                (transações, bancos, limites diários).
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => deleteUser(profile.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Excluir Usuário
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Esta ação não pode ser desfeita. Isso irá excluir permanentemente a conta de{" "}
-                            <span className="font-semibold">{profile.email}</span> e todos os dados associados 
-                            (transações, bancos, limites diários).
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => deleteUser(profile.id)}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          >
-                            Excluir Usuário
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Subscriptions Tab */}
+          <TabsContent value="subscriptions" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5" />
+                  Estatísticas de Pagamentos
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SubscriptionPaymentsChart payments={subscriptionPayments} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Histórico de Pagamentos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SubscriptionPaymentsList payments={subscriptionPayments} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
+
+      {/* Payment Modal */}
+      {selectedUserForPayment && (
+        <SubscriptionPaymentModal
+          open={paymentModalOpen}
+          onClose={() => {
+            setPaymentModalOpen(false);
+            setSelectedUserForPayment(null);
+          }}
+          userId={selectedUserForPayment.id}
+          userEmail={selectedUserForPayment.email}
+          userName={selectedUserForPayment.name}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
+
       <Footer />
     </div>
   );
