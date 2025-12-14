@@ -202,7 +202,7 @@ const AdminPanel = () => {
       if (error) throw error;
 
       toast.success(
-        !currentStatus ? "Usuário autorizado com sucesso!" : "Autorização revogada"
+        !currentStatus ? "Assinatura ativada com sucesso!" : "Assinatura desativada"
       );
       await loadData();
     } catch (error) {
@@ -351,7 +351,7 @@ const AdminPanel = () => {
             <CardContent>
               <div className="text-2xl font-bold">{stats.totalUsers}</div>
               <p className="text-xs text-muted-foreground">
-                {stats.authorizedUsers} autorizados, {stats.pendingUsers} pendentes
+                {stats.authorizedUsers} assinantes, {stats.pendingUsers} pendentes
               </p>
             </CardContent>
           </Card>
@@ -417,7 +417,7 @@ const AdminPanel = () => {
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold">{profile.full_name || "Sem nome"}</h3>
                           {profile.authorized ? (
-                            <Badge variant="default">Autorizado</Badge>
+                            <Badge variant="default">Assinante</Badge>
                           ) : (
                             <Badge variant="destructive">Pendente</Badge>
                           )}
@@ -472,7 +472,7 @@ const AdminPanel = () => {
                                   <label className="text-sm font-medium text-muted-foreground">Status</label>
                                   <div className="mt-1">
                                     {selectedUserDetails.authorized ? (
-                                      <Badge variant="default">Autorizado</Badge>
+                                      <Badge variant="default">Assinante</Badge>
                                     ) : (
                                       <Badge variant="destructive">Pendente</Badge>
                                     )}
