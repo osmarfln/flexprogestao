@@ -23,6 +23,7 @@ interface Profile {
   authorized: boolean;
   created_at: string;
   expires_at?: string | null;
+  is_admin?: boolean;
 }
 
 interface UserDetails extends Profile {
@@ -130,12 +131,21 @@ const AdminPanel = () => {
         .select("user_id, expires_at")
         .order("expires_at", { ascending: false });
 
-      // Map expiration dates to profiles
+      // Load admin roles
+      const { data: adminRolesData } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "admin");
+
+      const adminUserIds = new Set(adminRolesData?.map(r => r.user_id) || []);
+
+      // Map expiration dates and admin status to profiles
       const profilesWithExpiration = (profilesData || []).map((profile) => {
         const latestPayment = paymentsData?.find(p => p.user_id === profile.id);
         return {
           ...profile,
           expires_at: latestPayment?.expires_at || null,
+          is_admin: adminUserIds.has(profile.id),
         };
       });
 
@@ -433,7 +443,9 @@ const AdminPanel = () => {
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold">{profile.full_name || "Sem nome"}</h3>
-                          {profile.authorized ? (
+                          {profile.is_admin ? (
+                            <Badge variant="secondary">Administrador</Badge>
+                          ) : profile.authorized ? (
                             <Badge variant="default">Assinante</Badge>
                           ) : (
                             <Badge variant="destructive">Pendente</Badge>
