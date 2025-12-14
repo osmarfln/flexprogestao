@@ -16,6 +16,7 @@ import { ChatAssistant } from "@/components/ChatAssistant";
 import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
 import { Footer } from "@/components/Footer";
 import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
+import dollarWatermark from "@/assets/dollar-watermark.png";
 import { differenceInDays } from "date-fns";
 
 // Helper para converter string de data para Date local (evita problemas de fuso horário)
@@ -476,7 +477,17 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-8">
+    <div className="min-h-screen bg-background pb-20 md:pb-8 relative">
+      {/* Dollar watermark background */}
+      <div 
+        className="fixed inset-0 pointer-events-none z-0 opacity-[0.03]"
+        style={{
+          backgroundImage: `url(${dollarWatermark})`,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '300px auto',
+          backgroundPosition: 'center',
+        }}
+      />
       <DashboardHeader
         onSignOut={handleSignOut}
         isSigningOut={isSigningOut}
