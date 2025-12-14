@@ -511,7 +511,9 @@ const AdminPanel = () => {
                                 <div>
                                   <label className="text-sm font-medium text-muted-foreground">Status</label>
                                   <div className="mt-1">
-                                    {selectedUserDetails.authorized ? (
+                                    {profiles.find(p => p.id === selectedUserDetails.id)?.is_admin ? (
+                                      <Badge variant="secondary">Administrador</Badge>
+                                    ) : selectedUserDetails.authorized ? (
                                       <Badge variant="default">Assinante</Badge>
                                     ) : (
                                       <Badge variant="destructive">Pendente</Badge>
