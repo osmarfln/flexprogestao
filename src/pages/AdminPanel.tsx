@@ -22,6 +22,7 @@ interface Profile {
   full_name: string | null;
   authorized: boolean;
   created_at: string;
+  expires_at?: string | null;
 }
 
 interface UserDetails extends Profile {
@@ -122,7 +123,23 @@ const AdminPanel = () => {
         .order("created_at", { ascending: false });
 
       if (profilesError) throw profilesError;
-      setProfiles(profilesData || []);
+
+      // Load latest subscription payment for each user
+      const { data: paymentsData } = await supabase
+        .from("subscription_payments")
+        .select("user_id, expires_at")
+        .order("expires_at", { ascending: false });
+
+      // Map expiration dates to profiles
+      const profilesWithExpiration = (profilesData || []).map((profile) => {
+        const latestPayment = paymentsData?.find(p => p.user_id === profile.id);
+        return {
+          ...profile,
+          expires_at: latestPayment?.expires_at || null,
+        };
+      });
+
+      setProfiles(profilesWithExpiration);
 
       // Load all transactions for stats
       const { data: transactionsData, error: transactionsError } = await supabase
@@ -423,9 +440,20 @@ const AdminPanel = () => {
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground">{profile.email}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Cadastrado em {format(new Date(profile.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-1">
+                          <span>Cadastrado em {format(new Date(profile.created_at), "dd/MM/yyyy", { locale: ptBR })}</span>
+                          {profile.expires_at && (
+                            <>
+                              <span>•</span>
+                              <span className={new Date(profile.expires_at) < new Date() ? "text-destructive" : "text-green-600"}>
+                                {new Date(profile.expires_at) < new Date() 
+                                  ? `Expirou em ${format(new Date(profile.expires_at), "dd/MM/yyyy", { locale: ptBR })}`
+                                  : `Válido até ${format(new Date(profile.expires_at), "dd/MM/yyyy", { locale: ptBR })}`
+                                }
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
