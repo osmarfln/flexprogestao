@@ -16,6 +16,7 @@ import { ChatAssistant } from "@/components/ChatAssistant";
 import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
 import { Footer } from "@/components/Footer";
 import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
+import { WelcomeCard } from "@/components/dashboard/WelcomeCard";
 import dollarWatermark from "@/assets/dollar-watermark.png";
 import { differenceInDays } from "date-fns";
 
@@ -55,6 +56,7 @@ const Dashboard = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [banks, setBanks] = useState<Bank[]>([]);
+  const [userName, setUserName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState("Iniciando...");
@@ -203,7 +205,7 @@ const Dashboard = () => {
       const checkProfile = async () => {
         const profilePromise = supabase
           .from("profiles")
-          .select("authorized")
+          .select("authorized, full_name")
           .eq("user_id", user.id)
           .maybeSingle();
         
@@ -219,6 +221,10 @@ const Dashboard = () => {
         3,
         "verificação de perfil"
       ) as any;
+
+      if (!profileError && profile?.full_name) {
+        setUserName(profile.full_name);
+      }
 
       if (profileError) {
         console.error("❌ Error fetching profile:", profileError);
@@ -498,6 +504,9 @@ const Dashboard = () => {
       />
 
       <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
+        {/* Card de Boas-vindas */}
+        <WelcomeCard userName={userName} />
+        
         <FinancialSummary transactions={transactions} />
         
         {/* Notificações de Vencimento */}
