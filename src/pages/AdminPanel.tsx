@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3 } from "lucide-react";
+import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -58,6 +58,18 @@ interface SubscriptionPayment {
   };
 }
 
+interface RenewalRequest {
+  id: string;
+  user_id: string;
+  requested_at: string;
+  status: string;
+  notes: string | null;
+  profiles?: {
+    email: string;
+    full_name: string | null;
+  };
+}
+
 const AdminPanel = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -66,6 +78,7 @@ const AdminPanel = () => {
   const [selectedUserDetails, setSelectedUserDetails] = useState<UserDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [subscriptionPayments, setSubscriptionPayments] = useState<SubscriptionPayment[]>([]);
+  const [renewalRequests, setRenewalRequests] = useState<RenewalRequest[]>([]);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedUserForPayment, setSelectedUserForPayment] = useState<{ id: string; email: string; name: string | null } | null>(null);
   const [stats, setStats] = useState<Stats>({
@@ -107,6 +120,7 @@ const AdminPanel = () => {
       setIsAdmin(true);
       await loadData();
       await loadSubscriptionPayments();
+      await loadRenewalRequests();
     } catch (error) {
       console.error("Error checking admin access:", error);
       navigate("/");
@@ -203,6 +217,100 @@ const AdminPanel = () => {
       setSubscriptionPayments(enrichedPayments);
     } catch (error) {
       console.error("Error loading subscription payments:", error);
+    }
+  };
+
+  const loadRenewalRequests = async () => {
+    try {
+      const { data: requestsData, error } = await supabase
+        .from("subscription_renewal_requests")
+        .select("*")
+        .eq("status", "pending")
+        .order("requested_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Enrich with profile data
+      const enrichedRequests = (requestsData || []).map((request) => {
+        const profile = profiles.find(p => p.id === request.user_id);
+        return {
+          ...request,
+          profiles: profile ? { email: profile.email, full_name: profile.full_name } : undefined,
+        };
+      });
+
+      setRenewalRequests(enrichedRequests);
+    } catch (error) {
+      console.error("Error loading renewal requests:", error);
+    }
+  };
+
+  const approveRenewalRequest = async (request: RenewalRequest) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Create subscription payment
+      const { error: paymentError } = await supabase
+        .from("subscription_payments")
+        .insert({
+          user_id: request.user_id,
+          amount: 14.90,
+          payment_method: "pix",
+          confirmed_by: user.id,
+          confirmed_at: new Date().toISOString(),
+          notes: `Renovação aprovada via solicitação - ${request.profiles?.full_name || request.profiles?.email}`,
+        });
+
+      if (paymentError) throw paymentError;
+
+      // Update request status
+      const { error: updateError } = await supabase
+        .from("subscription_renewal_requests")
+        .update({
+          status: "approved",
+          processed_by: user.id,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", request.id);
+
+      if (updateError) throw updateError;
+
+      // Authorize user
+      await supabase
+        .from("profiles")
+        .update({ authorized: true })
+        .eq("user_id", request.user_id);
+
+      toast.success("Renovação aprovada com sucesso!");
+      await Promise.all([loadData(), loadSubscriptionPayments(), loadRenewalRequests()]);
+    } catch (error) {
+      console.error("Error approving renewal:", error);
+      toast.error("Erro ao aprovar renovação");
+    }
+  };
+
+  const rejectRenewalRequest = async (requestId: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { error } = await supabase
+        .from("subscription_renewal_requests")
+        .update({
+          status: "rejected",
+          processed_by: user.id,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", requestId);
+
+      if (error) throw error;
+
+      toast.success("Solicitação rejeitada");
+      await loadRenewalRequests();
+    } catch (error) {
+      console.error("Error rejecting renewal:", error);
+      toast.error("Erro ao rejeitar solicitação");
     }
   };
 
@@ -414,9 +522,9 @@ const AdminPanel = () => {
           </Card>
         </div>
 
-        {/* Tabs for Users and Subscriptions */}
+        {/* Tabs for Users, Subscriptions and Renewals */}
         <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-lg">
             <TabsTrigger value="users" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               Usuários
@@ -424,6 +532,15 @@ const AdminPanel = () => {
             <TabsTrigger value="subscriptions" className="flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
               Assinaturas
+            </TabsTrigger>
+            <TabsTrigger value="renewals" className="flex items-center gap-2 relative">
+              <Bell className="w-4 h-4" />
+              Renovações
+              {renewalRequests.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                  {renewalRequests.length}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
 
@@ -624,6 +741,85 @@ const AdminPanel = () => {
               </CardHeader>
               <CardContent>
                 <SubscriptionPaymentsList payments={subscriptionPayments} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Renewal Requests Tab */}
+          <TabsContent value="renewals">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="w-5 h-5" />
+                  Solicitações de Renovação Pendentes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {renewalRequests.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Nenhuma solicitação de renovação pendente</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {renewalRequests.map((request) => (
+                      <div
+                        key={request.id}
+                        className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4 bg-amber-500/5"
+                      >
+                        <div className="flex-1">
+                          <h3 className="font-semibold">
+                            {request.profiles?.full_name || "Sem nome"}
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            {request.profiles?.email}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Solicitado em: {format(new Date(request.requested_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                          </p>
+                          {request.notes && (
+                            <p className="text-xs text-muted-foreground mt-1 italic">
+                              {request.notes}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="gap-2"
+                            onClick={() => approveRenewalRequest(request)}
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            Aprovar
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="destructive" className="gap-2">
+                                <XCircle className="w-4 h-4" />
+                                Rejeitar
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
+                                  Rejeitar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
