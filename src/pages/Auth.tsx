@@ -51,12 +51,19 @@ const Auth = () => {
 
       if (error) throw error;
 
-      // Update profile with name if user was created
+      // Update profile with name - retry a few times to wait for trigger to create profile
       if (data.user) {
-        await supabase
-          .from("profiles")
-          .update({ full_name: name })
-          .eq("user_id", data.user.id);
+        let retries = 3;
+        while (retries > 0) {
+          await new Promise(resolve => setTimeout(resolve, 500)); // Wait 500ms
+          const { error: updateError } = await supabase
+            .from("profiles")
+            .update({ full_name: name })
+            .eq("user_id", data.user.id);
+          
+          if (!updateError) break;
+          retries--;
+        }
       }
 
       toast.success("Conta criada com sucesso! Você já pode fazer login.");
