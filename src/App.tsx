@@ -14,6 +14,7 @@ import NotFound from "./pages/NotFound";
 import FinancialCenter from "./pages/FinancialCenter";
 import PagarMensalidade from "./pages/PagarMensalidade";
 import UserProfile from "./pages/UserProfile";
+import TrialExpired from "./pages/TrialExpired";
 
 const queryClient = new QueryClient();
 
@@ -44,6 +45,7 @@ const App = () => (
               } 
             />
             <Route path="/access-denied" element={<AccessDenied />} />
+            <Route path="/trial-expired" element={<TrialExpired />} />
             <Route 
               path="/financial-center" 
               element={

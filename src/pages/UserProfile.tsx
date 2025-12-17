@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send } from "lucide-react";
-import { format, differenceInDays, isPast } from "date-fns";
+import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer } from "lucide-react";
+import { format, differenceInDays, isPast, differenceInHours } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   AlertDialog,
@@ -26,6 +26,8 @@ interface ProfileData {
   full_name: string | null;
   email: string;
   created_at: string;
+  trial_ends_at: string | null;
+  authorized: boolean;
 }
 
 interface SubscriptionData {
@@ -59,7 +61,7 @@ const UserProfile = () => {
       // Fetch profile
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
-        .select("full_name, email, created_at")
+        .select("full_name, email, created_at, trial_ends_at, authorized")
         .eq("user_id", user?.id)
         .single();
 
@@ -122,20 +124,39 @@ const UserProfile = () => {
   };
 
   const getSubscriptionStatus = () => {
-    if (!subscription) {
-      return { label: "Sem assinatura", color: "destructive" as const, icon: AlertCircle };
+    // Check if user has an active subscription
+    if (subscription && !isPast(new Date(subscription.expires_at))) {
+      const expiresAt = new Date(subscription.expires_at);
+      const daysUntilExpiry = differenceInDays(expiresAt, new Date());
+
+      if (daysUntilExpiry <= 7) {
+        return { label: `Expira em ${daysUntilExpiry} dias`, color: "secondary" as const, icon: Clock, type: "subscription" };
+      } else {
+        return { label: "Ativa", color: "default" as const, icon: CheckCircle, type: "subscription" };
+      }
     }
 
-    const expiresAt = new Date(subscription.expires_at);
-    const daysUntilExpiry = differenceInDays(expiresAt, new Date());
-
-    if (isPast(expiresAt)) {
-      return { label: "Expirada", color: "destructive" as const, icon: AlertCircle };
-    } else if (daysUntilExpiry <= 7) {
-      return { label: `Expira em ${daysUntilExpiry} dias`, color: "secondary" as const, icon: Clock };
-    } else {
-      return { label: "Ativa", color: "default" as const, icon: CheckCircle };
+    // Check if user is authorized (admin approved)
+    if (profile?.authorized) {
+      return { label: "Ativa (Assinante)", color: "default" as const, icon: CheckCircle, type: "subscription" };
     }
+
+    // Check if user is in trial period
+    if (profile?.trial_ends_at) {
+      const trialEndsAt = new Date(profile.trial_ends_at);
+      if (!isPast(trialEndsAt)) {
+        const daysLeft = differenceInDays(trialEndsAt, new Date());
+        const hoursLeft = differenceInHours(trialEndsAt, new Date()) % 24;
+        if (daysLeft > 0) {
+          return { label: `Teste grátis (${daysLeft} dias restantes)`, color: "secondary" as const, icon: Timer, type: "trial" };
+        } else {
+          return { label: `Teste grátis (${hoursLeft}h restantes)`, color: "secondary" as const, icon: Timer, type: "trial" };
+        }
+      }
+    }
+
+    // Trial expired and no subscription
+    return { label: "Expirado", color: "destructive" as const, icon: AlertCircle, type: "expired" };
   };
 
   if (isLoading) {

@@ -205,7 +205,7 @@ const Dashboard = () => {
       const checkProfile = async () => {
         const profilePromise = supabase
           .from("profiles")
-          .select("authorized, full_name")
+          .select("authorized, full_name, trial_ends_at")
           .eq("user_id", user.id)
           .maybeSingle();
         
@@ -233,13 +233,17 @@ const Dashboard = () => {
         return;
       }
 
-      if (!profile?.authorized) {
-        console.log("❌ User not authorized");
-        navigate("/access-denied");
+      // Check if user is authorized OR in trial period
+      const isInTrial = profile?.trial_ends_at && new Date(profile.trial_ends_at) > new Date();
+      const isAuthorized = profile?.authorized;
+
+      if (!isAuthorized && !isInTrial) {
+        console.log("❌ User not authorized and trial expired");
+        navigate("/trial-expired");
         return;
       }
 
-      console.log("✅ User authorized, loading data...");
+      console.log("✅ User authorized or in trial, loading data...");
       await loadData();
     } catch (error) {
       console.error("💥 Error in authorization check:", error);

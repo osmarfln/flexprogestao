@@ -1,0 +1,104 @@
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertTriangle, CreditCard, Clock, Sparkles } from "lucide-react";
+import { Footer } from "@/components/Footer";
+import flexproLogo from "@/assets/flexpro-logo.png";
+
+const TrialExpired = () => {
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-muted">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <Card className="w-full max-w-lg">
+          <CardHeader className="text-center space-y-4">
+            <div className="flex justify-center">
+              <img 
+                src={flexproLogo} 
+                alt="FlexPro Logo" 
+                className="h-20 w-20 object-contain"
+              />
+            </div>
+            <div className="mx-auto bg-amber-500/10 p-4 rounded-full">
+              <AlertTriangle className="h-12 w-12 text-amber-500" />
+            </div>
+            <CardTitle className="text-2xl font-bold">
+              Período de Teste Encerrado
+            </CardTitle>
+            <CardDescription className="text-base">
+              Seu período de teste gratuito de 3 dias expirou. 
+              Para continuar usando o FlexPro, assine nosso plano mensal.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Benefits */}
+            <div className="space-y-3">
+              <h3 className="font-semibold text-center">O que você terá com a assinatura:</h3>
+              <div className="grid grid-cols-1 gap-3">
+                <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Gestão financeira completa</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Relatórios e gráficos detalhados</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Assistente financeiro com IA</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Comando por voz para transações</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Price */}
+            <div className="text-center p-4 bg-primary/10 rounded-lg">
+              <p className="text-sm text-muted-foreground mb-1">Plano Mensal</p>
+              <p className="text-3xl font-bold text-primary">R$ 14,90</p>
+              <p className="text-xs text-muted-foreground mt-1">por mês</p>
+            </div>
+
+            {/* Pix Info */}
+            <div className="text-center p-4 bg-muted rounded-lg">
+              <p className="text-sm font-medium mb-2">Chave Pix para pagamento:</p>
+              <p className="font-mono font-bold text-lg">48991090922</p>
+            </div>
+
+            {/* Actions */}
+            <div className="space-y-3">
+              <Button 
+                className="w-full gap-2" 
+                size="lg"
+                onClick={() => navigate("/perfil")}
+              >
+                <CreditCard className="h-4 w-4" />
+                Assinar Agora
+              </Button>
+              <p className="text-xs text-center text-muted-foreground">
+                Após realizar o pagamento via Pix, acesse seu perfil e clique em "Renovar Assinatura" 
+                para enviar a confirmação ao administrador.
+              </p>
+            </div>
+
+            {/* Support */}
+            <div className="text-center pt-4 border-t border-border">
+              <p className="text-xs text-muted-foreground">
+                <strong>OSMARJR Sistemas®</strong>
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Dúvidas? Entre em contato com o suporte.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      <Footer />
+    </div>
+  );
+};
+
+export default TrialExpired;
