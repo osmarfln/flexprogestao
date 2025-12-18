@@ -234,13 +234,45 @@ const Dashboard = () => {
       }
 
       // Check if user is authorized OR in trial period
-      const isInTrial = profile?.trial_ends_at && new Date(profile.trial_ends_at) > new Date();
+      const trialEndsAt = profile?.trial_ends_at ? new Date(profile.trial_ends_at) : null;
+      const now = new Date();
+      const isInTrial = trialEndsAt && trialEndsAt > now;
       const isAuthorized = profile?.authorized;
 
       if (!isAuthorized && !isInTrial) {
         console.log("❌ User not authorized and trial expired");
         navigate("/trial-expired");
         return;
+      }
+
+      // Show warning toast if trial is ending soon (within 24 hours)
+      if (!isAuthorized && isInTrial && trialEndsAt) {
+        const hoursRemaining = Math.floor((trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60));
+        const daysRemaining = Math.floor(hoursRemaining / 24);
+        
+        if (hoursRemaining <= 24 && hoursRemaining > 0) {
+          toast.warning(
+            `⚠️ Seu período de teste está chegando ao fim! Restam apenas ${hoursRemaining} horas. Assine nosso aplicativo no seu Perfil.`,
+            { 
+              duration: 10000,
+              action: {
+                label: "Assinar",
+                onClick: () => navigate("/perfil")
+              }
+            }
+          );
+        } else if (daysRemaining <= 2 && daysRemaining > 0) {
+          toast.warning(
+            `⚠️ Seu período de teste termina em ${daysRemaining} ${daysRemaining === 1 ? 'dia' : 'dias'}. Assine nosso aplicativo no seu Perfil.`,
+            { 
+              duration: 8000,
+              action: {
+                label: "Assinar",
+                onClick: () => navigate("/perfil")
+              }
+            }
+          );
+        }
       }
 
       console.log("✅ User authorized or in trial, loading data...");
