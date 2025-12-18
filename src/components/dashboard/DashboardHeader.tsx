@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import flexProLogo from "@/assets/flexpro-logo.png";
@@ -25,10 +26,47 @@ export const DashboardHeader = ({
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
+  const [trialInfo, setTrialInfo] = useState<{ daysRemaining: number; hoursRemaining: number; isInTrial: boolean } | null>(null);
 
   useEffect(() => {
     checkAdminStatus();
+    checkTrialStatus();
   }, []);
+
+  const checkTrialStatus = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("authorized, trial_ends_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (profile?.authorized) {
+        // User is a subscriber, no trial info needed
+        setTrialInfo(null);
+        return;
+      }
+
+      if (profile?.trial_ends_at) {
+        const trialEndsAt = new Date(profile.trial_ends_at);
+        const now = new Date();
+        const msRemaining = trialEndsAt.getTime() - now.getTime();
+        
+        if (msRemaining > 0) {
+          const hoursRemaining = Math.floor(msRemaining / (1000 * 60 * 60));
+          const daysRemaining = Math.floor(hoursRemaining / 24);
+          setTrialInfo({ daysRemaining, hoursRemaining, isInTrial: true });
+        } else {
+          setTrialInfo({ daysRemaining: 0, hoursRemaining: 0, isInTrial: false });
+        }
+      }
+    } catch (error) {
+      console.error("Error checking trial status:", error);
+    }
+  };
 
   const checkAdminStatus = async () => {
     try {
@@ -109,6 +147,33 @@ export const DashboardHeader = ({
   };
   console.log("📱 Header rendering with logo:", flexProLogo);
 
+  const getTrialBadge = () => {
+    if (!trialInfo || !trialInfo.isInTrial) return null;
+
+    const { daysRemaining, hoursRemaining } = trialInfo;
+    const isUrgent = hoursRemaining <= 24;
+    
+    let text = "";
+    if (daysRemaining > 0) {
+      text = `${daysRemaining}d restantes`;
+    } else if (hoursRemaining > 0) {
+      text = `${hoursRemaining}h restantes`;
+    } else {
+      text = "Expirando...";
+    }
+
+    return (
+      <Badge 
+        variant={isUrgent ? "destructive" : "secondary"}
+        className="gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+        onClick={() => navigate("/perfil")}
+      >
+        <Clock className="h-3 w-3" />
+        <span className="text-xs">Trial: {text}</span>
+      </Badge>
+    );
+  };
+
   return (
     <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
@@ -124,6 +189,7 @@ export const DashboardHeader = ({
               }}
               onLoad={() => console.log("✅ Logo carregada com sucesso")}
             />
+            {getTrialBadge()}
           </div>
 
           <div className="flex items-center gap-1 md:gap-2">
