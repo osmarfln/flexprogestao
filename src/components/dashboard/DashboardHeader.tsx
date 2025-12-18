@@ -181,10 +181,10 @@ export const DashboardHeader = ({
     return (
       <Badge 
         variant={isUrgent ? "destructive" : "secondary"}
-        className="gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+        className={`gap-1 cursor-pointer hover:opacity-80 transition-opacity ${isUrgent ? "animate-pulse" : ""}`}
         onClick={() => navigate("/perfil")}
       >
-        <Clock className="h-3 w-3" />
+        <Clock className={`h-3 w-3 ${isUrgent ? "animate-spin" : ""}`} style={isUrgent ? { animationDuration: "3s" } : undefined} />
         <span className="text-xs">Trial: {text}</span>
       </Badge>
     );
