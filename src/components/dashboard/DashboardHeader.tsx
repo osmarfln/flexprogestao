@@ -26,7 +26,7 @@ export const DashboardHeader = ({
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
-  const [trialInfo, setTrialInfo] = useState<{ daysRemaining: number; hoursRemaining: number; isInTrial: boolean } | null>(null);
+  const [trialInfo, setTrialInfo] = useState<{ daysRemaining: number; hoursRemaining: number; isInTrial: boolean; isSubscriber: boolean } | null>(null);
 
   useEffect(() => {
     checkAdminStatus();
@@ -45,8 +45,8 @@ export const DashboardHeader = ({
         .maybeSingle();
 
       if (profile?.authorized) {
-        // User is a subscriber, no trial info needed
-        setTrialInfo(null);
+        // User is a subscriber
+        setTrialInfo({ daysRemaining: 0, hoursRemaining: 0, isInTrial: false, isSubscriber: true });
         return;
       }
 
@@ -58,9 +58,9 @@ export const DashboardHeader = ({
         if (msRemaining > 0) {
           const hoursRemaining = Math.floor(msRemaining / (1000 * 60 * 60));
           const daysRemaining = Math.floor(hoursRemaining / 24);
-          setTrialInfo({ daysRemaining, hoursRemaining, isInTrial: true });
+          setTrialInfo({ daysRemaining, hoursRemaining, isInTrial: true, isSubscriber: false });
         } else {
-          setTrialInfo({ daysRemaining: 0, hoursRemaining: 0, isInTrial: false });
+          setTrialInfo({ daysRemaining: 0, hoursRemaining: 0, isInTrial: false, isSubscriber: false });
         }
       }
     } catch (error) {
@@ -147,8 +147,24 @@ export const DashboardHeader = ({
   };
   console.log("📱 Header rendering with logo:", flexProLogo);
 
-  const getTrialBadge = () => {
-    if (!trialInfo || !trialInfo.isInTrial) return null;
+  const getStatusBadge = () => {
+    if (!trialInfo) return null;
+
+    // Subscriber badge
+    if (trialInfo.isSubscriber) {
+      return (
+        <Badge 
+          className="gap-1 bg-green-600 hover:bg-green-700 text-white"
+          onClick={() => navigate("/perfil")}
+        >
+          <Sparkles className="h-3 w-3" />
+          <span className="text-xs">Assinante</span>
+        </Badge>
+      );
+    }
+
+    // Trial badge
+    if (!trialInfo.isInTrial) return null;
 
     const { daysRemaining, hoursRemaining } = trialInfo;
     const isUrgent = hoursRemaining <= 24;
@@ -189,7 +205,7 @@ export const DashboardHeader = ({
               }}
               onLoad={() => console.log("✅ Logo carregada com sucesso")}
             />
-            {getTrialBadge()}
+            {getStatusBadge()}
           </div>
 
           <div className="flex items-center gap-1 md:gap-2">
