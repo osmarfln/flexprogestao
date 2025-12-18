@@ -1,12 +1,18 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertTriangle, CreditCard, Clock, Sparkles } from "lucide-react";
+import { ShieldX, CreditCard, Sparkles, LogOut } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { supabase } from "@/integrations/supabase/client";
 import flexproLogo from "@/assets/flexpro-logo.png";
 
 const TrialExpired = () => {
   const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate("/auth");
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-muted">
@@ -20,18 +26,25 @@ const TrialExpired = () => {
                 className="h-20 w-20 object-contain"
               />
             </div>
-            <div className="mx-auto bg-amber-500/10 p-4 rounded-full">
-              <AlertTriangle className="h-12 w-12 text-amber-500" />
+            <div className="mx-auto bg-destructive/10 p-4 rounded-full">
+              <ShieldX className="h-12 w-12 text-destructive" />
             </div>
-            <CardTitle className="text-2xl font-bold">
-              Período de Teste Encerrado
+            <CardTitle className="text-2xl font-bold text-destructive">
+              Acesso Bloqueado
             </CardTitle>
             <CardDescription className="text-base">
               Seu período de teste gratuito de 3 dias expirou. 
-              Para continuar usando o FlexPro, assine nosso plano mensal.
+              Seu acesso está <strong>bloqueado</strong> até a confirmação do pagamento pelo administrador.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {/* Blocked message */}
+            <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-center">
+              <p className="text-sm text-destructive font-medium">
+                🔒 Todas as funções do sistema estão bloqueadas até que você assine nosso aplicativo.
+              </p>
+            </div>
+
             {/* Benefits */}
             <div className="space-y-3">
               <h3 className="font-semibold text-center">O que você terá com a assinatura:</h3>
@@ -80,8 +93,16 @@ const TrialExpired = () => {
               </Button>
               <p className="text-xs text-center text-muted-foreground">
                 Após realizar o pagamento via Pix, acesse seu perfil e clique em "Renovar Assinatura" 
-                para enviar a confirmação ao administrador.
+                para enviar a confirmação ao administrador. Seu acesso será liberado após a aprovação.
               </p>
+              <Button 
+                variant="outline"
+                className="w-full gap-2"
+                onClick={handleSignOut}
+              >
+                <LogOut className="h-4 w-4" />
+                Fazer Logout
+              </Button>
             </div>
 
             {/* Support */}
