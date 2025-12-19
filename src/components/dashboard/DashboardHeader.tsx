@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import flexProLogo from "@/assets/flexpro-logo.png";
 
 interface DashboardHeaderProps {
   onSignOut: () => void;
@@ -145,22 +144,12 @@ export const DashboardHeader = ({
       setIsCheckingAdmin(false);
     }
   };
-  console.log("📱 Header rendering with logo:", flexProLogo);
-
   const getStatusBadge = () => {
     if (!trialInfo) return null;
 
-    // Subscriber badge
+    // Subscriber - no badge needed
     if (trialInfo.isSubscriber) {
-      return (
-        <Badge 
-          className="gap-1 bg-green-600 hover:bg-green-700 text-white"
-          onClick={() => navigate("/perfil")}
-        >
-          <Sparkles className="h-3 w-3" />
-          <span className="text-xs">Assinante</span>
-        </Badge>
-      );
+      return null;
     }
 
     // Trial badge
@@ -195,16 +184,6 @@ export const DashboardHeader = ({
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 md:gap-3">
-            <img 
-              src={flexProLogo} 
-              alt="FlexPro Logo" 
-              className="h-10 w-auto md:h-12 object-contain"
-              onError={(e) => {
-                console.error("❌ Erro ao carregar logo");
-                e.currentTarget.style.display = 'none';
-              }}
-              onLoad={() => console.log("✅ Logo carregada com sucesso")}
-            />
             {getStatusBadge()}
           </div>
 
