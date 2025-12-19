@@ -1,7 +1,14 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 
@@ -187,38 +194,39 @@ export const DashboardHeader = ({
             {getStatusBadge()}
           </div>
 
-          <div className="flex items-center gap-1 md:gap-2">
-            <Button onClick={() => navigate("/perfil")} variant="ghost" size="sm" className="gap-2 h-9 md:h-10">
+          {/* Desktop buttons */}
+          <div className="hidden md:flex items-center gap-2">
+            <Button onClick={() => navigate("/perfil")} variant="ghost" size="sm" className="gap-2 h-10">
               <User className="h-4 w-4" />
               <span className="hidden lg:inline">Perfil</span>
             </Button>
-            <Button onClick={() => navigate("/")} variant="ghost" size="sm" className="gap-2 h-9 md:h-10">
+            <Button onClick={() => navigate("/")} variant="ghost" size="sm" className="gap-2 h-10">
               <Home className="h-4 w-4" />
               <span className="hidden lg:inline">Início</span>
             </Button>
             {!isCheckingAdmin && isAdmin && (
-              <Button onClick={() => navigate("/admin")} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
+              <Button onClick={() => navigate("/admin")} variant="outline" size="sm" className="gap-2 h-10">
                 <Shield className="h-4 w-4" />
-                <span className="hidden md:inline">Admin</span>
+                <span className="hidden lg:inline">Admin</span>
               </Button>
             )}
-            <Button onClick={onRefresh} variant="ghost" size="sm" className="gap-2 h-9 md:h-10">
+            <Button onClick={onRefresh} variant="ghost" size="sm" className="gap-2 h-10">
               <RefreshCw className="h-4 w-4" />
-              <span className="hidden md:inline">Recarregar</span>
+              <span className="hidden lg:inline">Recarregar</span>
             </Button>
-            <Button onClick={() => navigate("/financial-center")} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
+            <Button onClick={() => navigate("/financial-center")} variant="outline" size="sm" className="gap-2 h-10">
               <Calculator className="h-4 w-4" />
               <span className="hidden lg:inline">Centro</span>
             </Button>
-            <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-9 md:h-10">
+            <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
               <Sparkles className="h-4 w-4" />
               <span className="hidden lg:inline">Assistente</span>
             </Button>
-            <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9 md:h-10">
+            <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-10">
               <Plus className="h-4 w-4" />
-              <span className="hidden md:inline">Novo</span>
+              <span className="hidden lg:inline">Novo</span>
             </Button>
-            <Button onClick={onOpenPoupaFlex} variant="secondary" size="sm" className="gap-2 h-9 md:h-10">
+            <Button onClick={onOpenPoupaFlex} variant="secondary" size="sm" className="gap-2 h-10">
               <Sparkles className="h-4 w-4" />
               <span className="hidden lg:inline">Poupa Flex</span>
             </Button>
@@ -226,7 +234,7 @@ export const DashboardHeader = ({
               onClick={onSignOut} 
               variant="ghost" 
               size="sm" 
-              className="gap-2 h-9 md:h-10"
+              className="gap-2 h-10"
               disabled={isSigningOut}
             >
               {isSigningOut ? (
@@ -241,6 +249,59 @@ export const DashboardHeader = ({
                 </>
               )}
             </Button>
+          </div>
+
+          {/* Mobile dropdown menu */}
+          <div className="flex md:hidden items-center gap-2">
+            <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9">
+              <Plus className="h-4 w-4" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9">
+                  <Menu className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-popover z-50">
+                <DropdownMenuItem onClick={() => navigate("/perfil")}>
+                  <User className="h-4 w-4 mr-2" />
+                  Perfil
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/")}>
+                  <Home className="h-4 w-4 mr-2" />
+                  Início
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/financial-center")}>
+                  <Calculator className="h-4 w-4 mr-2" />
+                  Centro Financeiro
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onOpenChat}>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Assistente IA
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onOpenPoupaFlex}>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Poupa Flex
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onRefresh}>
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Recarregar
+                </DropdownMenuItem>
+                {!isCheckingAdmin && isAdmin && (
+                  <DropdownMenuItem onClick={() => navigate("/admin")}>
+                    <Shield className="h-4 w-4 mr-2" />
+                    Admin
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onSignOut} disabled={isSigningOut}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  {isSigningOut ? "Saindo..." : "Sair"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
