@@ -195,7 +195,7 @@ export const DashboardHeader = ({
           </div>
 
           {/* Desktop buttons */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2 mr-auto ml-4">
             <Button onClick={() => navigate("/perfil")} variant="ghost" size="sm" className="gap-2 h-10">
               <User className="h-4 w-4" />
               <span className="hidden lg:inline">Perfil</span>
