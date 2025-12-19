@@ -245,7 +245,7 @@ const UserProfile = () => {
 
               <div className="flex items-center justify-between py-2">
                 <span className="text-muted-foreground">Valor Mensal</span>
-                <span className="font-bold text-primary">R$ 14,90</span>
+                <span className="font-bold text-primary">R$ 7,90</span>
               </div>
 
               {/* Renewal Request Status */}
@@ -281,7 +281,7 @@ const UserProfile = () => {
                         <div className="bg-muted p-4 rounded-lg text-center">
                           <p className="text-sm text-muted-foreground mb-1">Chave Pix</p>
                           <p className="font-mono font-bold text-lg">48991090922</p>
-                          <p className="text-sm text-muted-foreground mt-2">Valor: <span className="font-bold">R$ 14,90</span></p>
+                          <p className="text-sm text-muted-foreground mt-2">Valor: <span className="font-bold">R$ 7,90</span></p>
                         </div>
                         <p className="text-sm">
                           Após o pagamento, clique em "Confirmar" para enviar a solicitação ao administrador. 

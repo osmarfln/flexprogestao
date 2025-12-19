@@ -71,7 +71,7 @@ const TrialExpired = () => {
             {/* Price */}
             <div className="text-center p-4 bg-primary/10 rounded-lg">
               <p className="text-sm text-muted-foreground mb-1">Plano Mensal</p>
-              <p className="text-3xl font-bold text-primary">R$ 14,90</p>
+              <p className="text-3xl font-bold text-primary">R$ 7,90</p>
               <p className="text-xs text-muted-foreground mt-1">por mês</p>
             </div>
 

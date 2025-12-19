@@ -31,7 +31,7 @@ export const SubscriptionPaymentModal = ({
 }: SubscriptionPaymentModalProps) => {
   const [paymentDate, setPaymentDate] = useState<Date>(new Date());
   const [paymentTime, setPaymentTime] = useState(format(new Date(), "HH:mm"));
-  const [amount, setAmount] = useState("14.90");
+  const [amount, setAmount] = useState("7.90");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
 
