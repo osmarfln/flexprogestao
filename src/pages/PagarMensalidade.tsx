@@ -8,7 +8,7 @@ import { toast } from "sonner";
 export default function PagarMensalidade() {
   const navigate = useNavigate();
   const chavePix = "48991090922";
-  const valorMensalidade = "R$ 14,90";
+  const valorMensalidade = "R$ 7,90";
 
   const beneficios = [
     "Controle completo de receitas e despesas",
