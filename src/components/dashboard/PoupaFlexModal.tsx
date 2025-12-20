@@ -96,7 +96,7 @@ Seja específico e liste apenas problemas reais encontrados. Se não encontrar p
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] w-[92vw] max-h-[90vh] overflow-y-auto px-4 sm:px-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base md:text-lg">
             <Sparkles className="h-4 w-4 md:h-5 md:w-5 text-primary" />
