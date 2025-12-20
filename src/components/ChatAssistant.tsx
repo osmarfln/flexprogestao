@@ -192,7 +192,7 @@ Como posso ajudar você hoje? 😊`
   };
 
   return (
-    <Card className="fixed bottom-4 right-4 w-96 h-[600px] flex flex-col shadow-2xl z-50 border-2">
+    <Card className="fixed bottom-4 left-1/2 w-[92vw] max-w-[28rem] -translate-x-1/2 h-[70vh] max-h-[600px] sm:left-auto sm:right-4 sm:translate-x-0 sm:w-96 sm:h-[600px] flex flex-col shadow-2xl z-50 border-2">
       <div className="flex items-center justify-between p-4 border-b bg-primary text-primary-foreground rounded-t-lg">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5" />
