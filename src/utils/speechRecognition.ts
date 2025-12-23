@@ -34,13 +34,15 @@ export class SpeechRecognizer {
       };
 
       this.recognition.onresult = (event: any) => {
-        // Pegar o resultado mais recente
+        // Pegar o resultado mais recente (pode vir como parcial no mobile)
         const lastResult = event.results[event.results.length - 1];
-        if (lastResult.isFinal) {
-          transcript = lastResult[0].transcript;
+        const nextTranscript = lastResult?.[0]?.transcript ?? '';
+
+        if (nextTranscript) {
+          transcript = nextTranscript;
           hasResult = true;
           console.log('✅ Transcrição:', transcript);
-          console.log('📊 Confiança:', lastResult[0].confidence);
+          console.log('📊 Confiança:', lastResult?.[0]?.confidence);
         }
       };
 
