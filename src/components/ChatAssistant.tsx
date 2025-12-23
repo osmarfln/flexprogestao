@@ -7,7 +7,7 @@ import { Loader2, Send, Sparkles, X, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { SpeechRecognizer } from "@/utils/speechRecognition";
+import { AudioRecorder } from "@/utils/audioRecorder";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,9 +18,12 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
   const { session, user } = useAuth();
   const [userName, setUserName] = useState<string>("");
   const [isInitializing, setIsInitializing] = useState(true);
-  const [isListening, setIsListening] = useState(false);
-  const [isVoiceBusy, setIsVoiceBusy] = useState(false);
-  const speechRecognizerRef = useRef<SpeechRecognizer | null>(null);
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+
+  const audioRecorderRef = useRef<AudioRecorder | null>(null);
+  const stopTimeoutRef = useRef<number | null>(null);
 
   // Gerar saudação baseada no horário (horário de Brasília)
   const getGreeting = () => {
@@ -116,8 +119,15 @@ Como posso ajudar você hoje? 😊`
     }
   }, [messages]);
 
-  // Comando de voz instantâneo (Web Speech API): o usuário fala e o envio acontece automaticamente.
-  // A função que dispara o reconhecimento está mais abaixo, perto do handleSendWithText.
+  // Comando de voz instantâneo: grava um trecho curto e envia automaticamente.
+  useEffect(() => {
+    return () => {
+      if (stopTimeoutRef.current) {
+        window.clearTimeout(stopTimeoutRef.current);
+        stopTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   const streamChat = async (userMessage: string) => {
     abortControllerRef.current = new AbortController();
@@ -261,53 +271,86 @@ Como posso ajudar você hoje? 😊`
     await handleSendWithText(input);
   };
 
-  const handleVoiceInput = useCallback(async () => {
-    if (isListening) {
-      try {
-        speechRecognizerRef.current?.stop();
-      } catch (e) {
-        console.error("Erro ao parar reconhecimento:", e);
+  const clearStopTimer = () => {
+    if (stopTimeoutRef.current) {
+      window.clearTimeout(stopTimeoutRef.current);
+      stopTimeoutRef.current = null;
+    }
+  };
+
+  const stopAndSendRecording = useCallback(async () => {
+    if (!audioRecorderRef.current) return;
+
+    clearStopTimer();
+    setIsRecording(false);
+    setIsTranscribing(true);
+
+    try {
+      if (!session?.access_token) {
+        toast.error("Você precisa estar autenticado", { description: "Faça login novamente" });
+        return;
       }
+
+      const result = await audioRecorderRef.current.stopRecording();
+
+      if (!result.valid) {
+        toast.info("Não detectei sua fala", { description: result.error || "Tente novamente" });
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke("voice-to-text", {
+        body: { audio: result.audio, mimeType: result.mimeType },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      const text = (data as any)?.text as string | undefined;
+      if (!text?.trim()) {
+        toast.info("Não consegui reconhecer", { description: "Tente falar novamente" });
+        return;
+      }
+
+      await handleSendWithText(text);
+    } catch (error: any) {
+      console.error("Erro no comando de voz:", error);
+      toast.error("Erro no comando de voz", {
+        description: error?.message || "Tente novamente",
+      });
+    } finally {
+      setIsTranscribing(false);
+      audioRecorderRef.current = null;
+    }
+  }, [session?.access_token, handleSendWithText]);
+
+  const handleVoiceInput = useCallback(async () => {
+    if (isRecording) {
+      await stopAndSendRecording();
       return;
     }
 
-    if (isLoading || isVoiceBusy) return;
+    if (isLoading || isTranscribing) return;
 
     try {
-      if (!speechRecognizerRef.current) {
-        speechRecognizerRef.current = new SpeechRecognizer();
-      }
+      audioRecorderRef.current = new AudioRecorder();
+      await audioRecorderRef.current.startRecording();
+      setIsRecording(true);
+      toast.info("Fale agora", { description: "Vou enviar automaticamente" });
 
-      setIsVoiceBusy(true);
-      setIsListening(true);
-      toast.info("Fale agora", { description: "Ao terminar, envio automaticamente" });
-
-      const transcript = await speechRecognizerRef.current.start();
-
-      if (transcript?.trim()) {
-        await handleSendWithText(transcript);
-      } else {
-        toast.info("Não detectei sua fala", { description: "Tente novamente" });
-      }
+      // Auto-stop para ficar "instantâneo" no celular (não precisa tocar de novo)
+      stopTimeoutRef.current = window.setTimeout(() => {
+        stopAndSendRecording();
+      }, 5500);
     } catch (error: any) {
-      console.error("Erro no comando de voz:", error);
-      const msg = String(error?.message || "");
-      const isPermission = msg.toLowerCase().includes("permiss") || msg.toLowerCase().includes("not-allowed");
-
-      if (isPermission) {
-        toast.error("Permissão do microfone negada", {
-          description: "Ative o microfone nas permissões do navegador",
-        });
-      } else {
-        toast.info("Não consegui reconhecer", {
-          description: "Fale mais perto do microfone e tente novamente",
-        });
-      }
-    } finally {
-      setIsListening(false);
-      setIsVoiceBusy(false);
+      console.error("Erro ao iniciar gravação:", error);
+      toast.error("Erro ao acessar microfone", {
+        description: error?.message || "Verifique as permissões do navegador",
+      });
+      setIsRecording(false);
+      audioRecorderRef.current = null;
     }
-  }, [handleSendWithText, isListening, isLoading, isVoiceBusy]);
+  }, [isLoading, isRecording, isTranscribing, stopAndSendRecording]);
 
   if (isInitializing) {
     return (
@@ -364,22 +407,22 @@ Como posso ajudar você hoje? 😊`
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === "Enter" && handleSend()}
-            placeholder={isListening ? "Ouvindo..." : "Digite ou fale sua pergunta..."}
-            disabled={isLoading || isListening || isVoiceBusy}
+            placeholder={isRecording ? "Ouvindo..." : "Digite ou fale sua pergunta..."}
+            disabled={isLoading || isRecording || isTranscribing}
             className="flex-1"
           />
           
           {/* Botão de Microfone */}
           <Button
             onClick={handleVoiceInput}
-            disabled={isLoading || isVoiceBusy}
+            disabled={isLoading || isTranscribing}
             size="icon"
-            variant={isListening ? "destructive" : "outline"}
-            className={isListening ? "animate-pulse" : ""}
+            variant={isRecording ? "destructive" : "outline"}
+            className={isRecording ? "animate-pulse" : ""}
           >
-            {isVoiceBusy ? (
+            {isTranscribing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isListening ? (
+            ) : isRecording ? (
               <MicOff className="h-4 w-4" />
             ) : (
               <Mic className="h-4 w-4" />
@@ -389,7 +432,7 @@ Como posso ajudar você hoje? 😊`
           {/* Botão de Enviar */}
           <Button 
             onClick={handleSend} 
-            disabled={isLoading || !input.trim() || isListening || isVoiceBusy} 
+            disabled={isLoading || !input.trim() || isRecording || isTranscribing} 
             size="icon"
           >
             {isLoading ? (

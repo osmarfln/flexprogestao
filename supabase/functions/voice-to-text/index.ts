@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { audio } = await req.json();
+    const { audio, mimeType } = await req.json();
     console.log('🎤 Recebendo áudio para transcrição...');
 
     if (!audio) {
@@ -24,8 +24,9 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY não configurada');
     }
 
-    // O áudio já vem em base64, criar data URL
-    const audioDataUrl = `data:audio/wav;base64,${audio}`;
+    // O áudio vem em base64. Usar o mimeType real para o modelo entender o formato.
+    const safeMime = typeof mimeType === 'string' && mimeType.includes('/') ? mimeType : 'audio/wav';
+    const audioDataUrl = `data:${safeMime};base64,${audio}`;
 
     console.log('🤖 Transcrevendo com Google Gemini...');
 

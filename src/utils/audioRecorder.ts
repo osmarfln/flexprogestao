@@ -3,6 +3,7 @@ export class AudioRecorder {
   private audioChunks: Blob[] = [];
   private stream: MediaStream | null = null;
   private startTime: number = 0;
+  private mimeType: string = 'audio/webm;codecs=opus';
 
   async startRecording(): Promise<void> {
     try {
@@ -17,10 +18,12 @@ export class AudioRecorder {
       });
       
       // Usar formato WAV se disponível, senão WebM
-      const mimeType = MediaRecorder.isTypeSupported('audio/wav') 
-        ? 'audio/wav' 
+      const mimeType = MediaRecorder.isTypeSupported('audio/wav')
+        ? 'audio/wav'
         : 'audio/webm;codecs=opus';
-      
+
+      this.mimeType = mimeType;
+
       this.mediaRecorder = new MediaRecorder(this.stream, { mimeType });
       this.audioChunks = [];
       this.startTime = Date.now();
@@ -38,7 +41,7 @@ export class AudioRecorder {
     }
   }
 
-  async stopRecording(): Promise<{ audio: string; duration: number; valid: boolean; error?: string }> {
+  async stopRecording(): Promise<{ audio: string; mimeType: string; duration: number; valid: boolean; error?: string }> {
     return new Promise((resolve, reject) => {
       if (!this.mediaRecorder) {
         reject(new Error('Gravação não iniciada'));
@@ -49,27 +52,27 @@ export class AudioRecorder {
         try {
           const duration = (Date.now() - this.startTime) / 1000; // em segundos
           
-          // Validação 1: Duração mínima
-          if (duration < 1) {
+          // Validação 1: Duração mínima (mais permissivo para uso "instantâneo")
+          if (duration < 0.6) {
             resolve({
               audio: '',
               duration,
               valid: false,
-              error: 'Áudio muito curto (mínimo 1 segundo)'
+              error: 'Áudio muito curto'
             });
             this.cleanup();
             return;
           }
 
-          const audioBlob = new Blob(this.audioChunks, { type: 'audio/wav' });
+          const audioBlob = new Blob(this.audioChunks, { type: this.mimeType });
           
-          // Validação 2: Tamanho mínimo do arquivo
-          if (audioBlob.size < 5000) { // menos de 5KB
+          // Validação 2: Tamanho mínimo do arquivo (mais permissivo)
+          if (audioBlob.size < 2000) { // menos de 2KB
             resolve({
               audio: '',
               duration,
               valid: false,
-              error: 'Arquivo de áudio muito pequeno'
+              error: 'Nenhum áudio detectado'
             });
             this.cleanup();
             return;
@@ -105,11 +108,12 @@ export class AudioRecorder {
             // Continuar mesmo se a validação falhar
           }
 
-          // Converter para base64 usando WAV PCM 16-bit
-          const wavBlob = await this.convertToWav(audioBlob);
+          // Converter para WAV PCM 16-bit quando possível
+          const outputBlob = await this.convertToWav(audioBlob);
+          const outputMimeType = outputBlob.type || this.mimeType;
           const reader = new FileReader();
           
-          reader.readAsDataURL(wavBlob);
+          reader.readAsDataURL(outputBlob);
           reader.onloadend = () => {
             const base64Audio = reader.result as string;
             const base64Data = base64Audio.split(',')[1];
@@ -118,6 +122,7 @@ export class AudioRecorder {
             
             resolve({
               audio: base64Data,
+              mimeType: outputMimeType,
               duration,
               valid: true
             });
