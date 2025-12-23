@@ -591,7 +591,7 @@ const Dashboard = () => {
       )}
 
       {isChatOpen && <ChatAssistant onClose={() => setIsChatOpen(false)} />}
-      <VoiceTransactionButton onTransactionCreated={refreshData} />
+      {!isChatOpen && <VoiceTransactionButton onTransactionCreated={refreshData} />}
       <Footer />
     </div>
   );
