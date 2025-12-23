@@ -26,6 +26,7 @@ export class SpeechRecognizer {
       }
 
       let transcript = '';
+      let hasResult = false;
 
       this.recognition.onstart = () => {
         console.log('🎤 Reconhecimento de voz iniciado');
@@ -33,9 +34,14 @@ export class SpeechRecognizer {
       };
 
       this.recognition.onresult = (event: any) => {
-        transcript = event.results[0][0].transcript;
-        console.log('✅ Transcrição:', transcript);
-        console.log('📊 Confiança:', event.results[0][0].confidence);
+        // Pegar o resultado mais recente
+        const lastResult = event.results[event.results.length - 1];
+        if (lastResult.isFinal) {
+          transcript = lastResult[0].transcript;
+          hasResult = true;
+          console.log('✅ Transcrição:', transcript);
+          console.log('📊 Confiança:', lastResult[0].confidence);
+        }
       };
 
       this.recognition.onerror = (event: any) => {
@@ -43,9 +49,13 @@ export class SpeechRecognizer {
         this.isListening = false;
         
         if (event.error === 'no-speech') {
-          reject(new Error('Nenhuma fala detectada. Tente novamente.'));
+          // Não é um erro fatal - apenas não detectou fala
+          resolve('');
         } else if (event.error === 'not-allowed') {
           reject(new Error('Permissão de microfone negada'));
+        } else if (event.error === 'aborted') {
+          // Usuário cancelou
+          resolve('');
         } else {
           reject(new Error(`Erro: ${event.error}`));
         }
@@ -55,11 +65,8 @@ export class SpeechRecognizer {
         console.log('🔴 Reconhecimento finalizado');
         this.isListening = false;
         
-        if (transcript) {
-          resolve(transcript);
-        } else {
-          reject(new Error('Nenhuma transcrição obtida'));
-        }
+        // Sempre resolver, mesmo sem transcrição
+        resolve(transcript);
       };
 
       try {
