@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Message {
   role: "user" | "assistant";
@@ -13,36 +14,97 @@ interface Message {
 }
 
 export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
-  const { session } = useAuth();
+  const { session, user } = useAuth();
+  const [userName, setUserName] = useState<string>("");
+  const [isInitializing, setIsInitializing] = useState(true);
 
-  // Gerar saudação baseada no horário
+  // Gerar saudação baseada no horário (horário de Brasília)
   const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return "Bom dia! ☀️";
-    if (hour >= 12 && hour < 18) return "Boa tarde! 🌤️";
-    return "Boa noite! 🌙";
+    const now = new Date();
+    // Ajustar para horário de Brasília (UTC-3)
+    const brasiliaOffset = -3 * 60;
+    const localOffset = now.getTimezoneOffset();
+    const brasiliaTime = new Date(now.getTime() + (localOffset + brasiliaOffset) * 60000);
+    const hour = brasiliaTime.getHours();
+    
+    if (hour >= 5 && hour < 12) return "Bom dia";
+    if (hour >= 12 && hour < 18) return "Boa tarde";
+    return "Boa noite";
   };
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "assistant",
-      content: `${getGreeting()} Sou o Assistente Flex, seu consultor financeiro pessoal! 💼
+  const getGreetingEmoji = () => {
+    const now = new Date();
+    const brasiliaOffset = -3 * 60;
+    const localOffset = now.getTimezoneOffset();
+    const brasiliaTime = new Date(now.getTime() + (localOffset + brasiliaOffset) * 60000);
+    const hour = brasiliaTime.getHours();
+    
+    if (hour >= 5 && hour < 12) return "☀️";
+    if (hour >= 12 && hour < 18) return "🌤️";
+    return "🌙";
+  };
 
-Estou aqui para ajudar você com:
-
-📊 **Análise Financeira** - Entenda sua saúde financeira
-💰 **Gestão de Gastos** - Identifique onde economizar  
-📈 **Relatórios** - Veja insights e tendências
-⚠️ **Alertas** - Fique atento a vencimentos
-🎯 **Planejamento** - Alcance suas metas
-
-Como posso ajudar você hoje? 😊`
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Buscar nome do usuário ao montar
+  useEffect(() => {
+    const fetchUserName = async () => {
+      if (!user?.id) {
+        setIsInitializing(false);
+        return;
+      }
+
+      try {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("user_id", user.id)
+          .single();
+
+        if (profile?.full_name) {
+          // Pegar primeiro nome
+          const firstName = profile.full_name.split(" ")[0];
+          setUserName(firstName);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar nome:", error);
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+
+    fetchUserName();
+  }, [user?.id]);
+
+  // Definir mensagem inicial após carregar nome
+  useEffect(() => {
+    if (!isInitializing) {
+      const greeting = getGreeting();
+      const emoji = getGreetingEmoji();
+      const nameGreeting = userName ? `, ${userName}` : "";
+      
+      setMessages([
+        {
+          role: "assistant",
+          content: `${greeting}${nameGreeting}! ${emoji} Sou o Assistente Flex, seu consultor financeiro pessoal! 💼
+
+Estou aqui para ajudar você com:
+
+📊 **Cotação do Dia** - Dólar, Euro, Libra e Bitcoin (PTAX)
+💰 **Onde Investir** - Orientações para melhor rentabilidade
+📈 **Saúde Financeira** - Análise completa das suas finanças
+⚠️ **Maiores Gastos** - Identifico onde você gasta mais
+✂️ **Corte de Gastos** - Ajudo a reduzir despesas desnecessárias
+
+Como posso ajudar você hoje? 😊`
+        }
+      ]);
+    }
+  }, [isInitializing, userName]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -54,7 +116,6 @@ Como posso ajudar você hoje? 😊`
     abortControllerRef.current = new AbortController();
 
     try {
-      // Usar sessão do contexto global
       if (!session) {
         console.error("❌ Sessão não encontrada no contexto");
         toast.error("Você precisa estar autenticado", {
@@ -64,7 +125,6 @@ Como posso ajudar você hoje? 😊`
       }
 
       console.log("🚀 Chamando financial-assistant...");
-      console.log("🔑 Sessão válida:", !!session.access_token);
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/financial-assistant`,
@@ -76,6 +136,7 @@ Como posso ajudar você hoje? 😊`
           },
           body: JSON.stringify({
             messages: [...messages, { role: "user", content: userMessage }],
+            userName: userName || undefined,
           }),
           signal: abortControllerRef.current.signal,
         }
@@ -86,7 +147,6 @@ Como posso ajudar você hoje? 😊`
       if (!response.ok) {
         let errorMessage = "Erro ao processar mensagem";
         
-        // Tratar erro 403 especificamente
         if (response.status === 403) {
           errorMessage = "Sessão expirada. Faça login novamente.";
           toast.error(errorMessage);
@@ -165,7 +225,6 @@ Como posso ajudar você hoje? 😊`
       toast.error(error.message || "Erro ao processar mensagem", {
         description: "Verifique sua conexão e tente novamente"
       });
-      // Remover mensagem incompleta se houver erro
       setMessages(prev => {
         const lastMsg = prev[prev.length - 1];
         if (lastMsg?.role === "assistant" && !lastMsg.content) {
@@ -190,6 +249,15 @@ Como posso ajudar você hoje? 😊`
       setIsLoading(false);
     }
   };
+
+  if (isInitializing) {
+    return (
+      <Card className="fixed bottom-4 left-1/2 w-[92vw] max-w-[28rem] -translate-x-1/2 h-[70vh] max-h-[600px] sm:left-auto sm:right-4 sm:translate-x-0 sm:w-96 sm:h-[600px] flex flex-col items-center justify-center shadow-2xl z-50 border-2">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="mt-2 text-sm text-muted-foreground">Carregando...</p>
+      </Card>
+    );
+  }
 
   return (
     <Card className="fixed bottom-4 left-1/2 w-[92vw] max-w-[28rem] -translate-x-1/2 h-[70vh] max-h-[600px] sm:left-auto sm:right-4 sm:translate-x-0 sm:w-96 sm:h-[600px] flex flex-col shadow-2xl z-50 border-2">
