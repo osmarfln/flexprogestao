@@ -279,7 +279,7 @@ const FinancialCenter = () => {
           <Card>
             <CardHeader>
               <CardTitle>Conversor de Moedas</CardTitle>
-              <CardDescription>Dados em tempo real (ECB + CoinGecko)</CardDescription>
+              <CardDescription>Cotação em tempo real (AwesomeAPI)</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
