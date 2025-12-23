@@ -1,13 +1,12 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Send, Sparkles, X, Mic, MicOff } from "lucide-react";
+import { Loader2, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AudioRecorder } from "@/utils/audioRecorder";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,12 +17,6 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
   const { session, user } = useAuth();
   const [userName, setUserName] = useState<string>("");
   const [isInitializing, setIsInitializing] = useState(true);
-
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-
-  const audioRecorderRef = useRef<AudioRecorder | null>(null);
-  const stopTimeoutRef = useRef<number | null>(null);
 
   // Gerar saudação baseada no horário (horário de Brasília)
   const getGreeting = () => {
@@ -105,8 +98,6 @@ Estou aqui para ajudar você com:
 ⚠️ **Maiores Gastos** - Identifico onde você gasta mais
 ✂️ **Corte de Gastos** - Ajudo a reduzir despesas desnecessárias
 
-🎤 **Dica:** Use o botão de microfone para falar comigo!
-
 Como posso ajudar você hoje? 😊`
         }
       ]);
@@ -118,16 +109,6 @@ Como posso ajudar você hoje? 😊`
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
-
-  // Comando de voz instantâneo: grava um trecho curto e envia automaticamente.
-  useEffect(() => {
-    return () => {
-      if (stopTimeoutRef.current) {
-        window.clearTimeout(stopTimeoutRef.current);
-        stopTimeoutRef.current = null;
-      }
-    };
-  }, []);
 
   const streamChat = async (userMessage: string) => {
     abortControllerRef.current = new AbortController();
@@ -252,10 +233,10 @@ Como posso ajudar você hoje? 😊`
     }
   };
 
-  const handleSendWithText = async (text: string) => {
-    if (!text.trim() || isLoading) return;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
 
-    const userMessage = text.trim();
+    const userMessage = input.trim();
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: userMessage }]);
     setIsLoading(true);
@@ -266,91 +247,6 @@ Como posso ajudar você hoje? 😊`
       setIsLoading(false);
     }
   };
-
-  const handleSend = async () => {
-    await handleSendWithText(input);
-  };
-
-  const clearStopTimer = () => {
-    if (stopTimeoutRef.current) {
-      window.clearTimeout(stopTimeoutRef.current);
-      stopTimeoutRef.current = null;
-    }
-  };
-
-  const stopAndSendRecording = useCallback(async () => {
-    if (!audioRecorderRef.current) return;
-
-    clearStopTimer();
-    setIsRecording(false);
-    setIsTranscribing(true);
-
-    try {
-      if (!session?.access_token) {
-        toast.error("Você precisa estar autenticado", { description: "Faça login novamente" });
-        return;
-      }
-
-      const result = await audioRecorderRef.current.stopRecording();
-
-      if (!result.valid) {
-        toast.info("Não detectei sua fala", { description: result.error || "Tente novamente" });
-        return;
-      }
-
-      const { data, error } = await supabase.functions.invoke("voice-to-text", {
-        body: { audio: result.audio, mimeType: result.mimeType },
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      const text = (data as any)?.text as string | undefined;
-      if (!text?.trim()) {
-        toast.info("Não consegui reconhecer", { description: "Tente falar novamente" });
-        return;
-      }
-
-      await handleSendWithText(text);
-    } catch (error: any) {
-      console.error("Erro no comando de voz:", error);
-      toast.error("Erro no comando de voz", {
-        description: error?.message || "Tente novamente",
-      });
-    } finally {
-      setIsTranscribing(false);
-      audioRecorderRef.current = null;
-    }
-  }, [session?.access_token, handleSendWithText]);
-
-  const handleVoiceInput = useCallback(async () => {
-    if (isRecording) {
-      await stopAndSendRecording();
-      return;
-    }
-
-    if (isLoading || isTranscribing) return;
-
-    try {
-      audioRecorderRef.current = new AudioRecorder();
-      await audioRecorderRef.current.startRecording();
-      setIsRecording(true);
-      toast.info("Fale agora", { description: "Vou enviar automaticamente" });
-
-      // Auto-stop para ficar "instantâneo" no celular (não precisa tocar de novo)
-      stopTimeoutRef.current = window.setTimeout(() => {
-        stopAndSendRecording();
-      }, 5500);
-    } catch (error: any) {
-      console.error("Erro ao iniciar gravação:", error);
-      toast.error("Erro ao acessar microfone", {
-        description: error?.message || "Verifique as permissões do navegador",
-      });
-      setIsRecording(false);
-      audioRecorderRef.current = null;
-    }
-  }, [isLoading, isRecording, isTranscribing, stopAndSendRecording]);
 
   if (isInitializing) {
     return (
@@ -407,32 +303,14 @@ Como posso ajudar você hoje? 😊`
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === "Enter" && handleSend()}
-            placeholder={isRecording ? "Ouvindo..." : "Digite ou fale sua pergunta..."}
-            disabled={isLoading || isRecording || isTranscribing}
+            placeholder="Digite sua pergunta..."
+            disabled={isLoading}
             className="flex-1"
           />
-          
-          {/* Botão de Microfone */}
-          <Button
-            onClick={handleVoiceInput}
-            disabled={isLoading || isTranscribing}
-            size="icon"
-            variant={isRecording ? "destructive" : "outline"}
-            className={isRecording ? "animate-pulse" : ""}
-          >
-            {isTranscribing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isRecording ? (
-              <MicOff className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-          </Button>
 
-          {/* Botão de Enviar */}
           <Button 
             onClick={handleSend} 
-            disabled={isLoading || !input.trim() || isRecording || isTranscribing} 
+            disabled={isLoading || !input.trim()} 
             size="icon"
           >
             {isLoading ? (
