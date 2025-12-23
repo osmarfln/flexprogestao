@@ -287,13 +287,22 @@ Como posso ajudar você hoje? 😊`
       if (transcript?.trim()) {
         await handleSendWithText(transcript);
       } else {
-        toast.error("Não entendi", { description: "Tente falar novamente" });
+        toast.info("Não detectei sua fala", { description: "Tente novamente" });
       }
     } catch (error: any) {
       console.error("Erro no comando de voz:", error);
-      toast.error("Erro no comando de voz", {
-        description: error.message || "Tente novamente",
-      });
+      const msg = String(error?.message || "");
+      const isPermission = msg.toLowerCase().includes("permiss") || msg.toLowerCase().includes("not-allowed");
+
+      if (isPermission) {
+        toast.error("Permissão do microfone negada", {
+          description: "Ative o microfone nas permissões do navegador",
+        });
+      } else {
+        toast.info("Não consegui reconhecer", {
+          description: "Fale mais perto do microfone e tente novamente",
+        });
+      }
     } finally {
       setIsListening(false);
       setIsVoiceBusy(false);
