@@ -1,12 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Send, Sparkles, X } from "lucide-react";
+import { Loader2, Send, Sparkles, X, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { AudioRecorder } from "@/utils/audioRecorder";
 
 interface Message {
   role: "user" | "assistant";
@@ -17,11 +18,13 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
   const { session, user } = useAuth();
   const [userName, setUserName] = useState<string>("");
   const [isInitializing, setIsInitializing] = useState(true);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const audioRecorderRef = useRef<AudioRecorder | null>(null);
 
   // Gerar saudação baseada no horário (horário de Brasília)
   const getGreeting = () => {
     const now = new Date();
-    // Ajustar para horário de Brasília (UTC-3)
     const brasiliaOffset = -3 * 60;
     const localOffset = now.getTimezoneOffset();
     const brasiliaTime = new Date(now.getTime() + (localOffset + brasiliaOffset) * 60000);
@@ -66,7 +69,6 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
           .single();
 
         if (profile?.full_name) {
-          // Pegar primeiro nome
           const firstName = profile.full_name.split(" ")[0];
           setUserName(firstName);
         }
@@ -100,6 +102,8 @@ Estou aqui para ajudar você com:
 ⚠️ **Maiores Gastos** - Identifico onde você gasta mais
 ✂️ **Corte de Gastos** - Ajudo a reduzir despesas desnecessárias
 
+🎤 **Dica:** Use o botão de microfone para falar comigo!
+
 Como posso ajudar você hoje? 😊`
         }
       ]);
@@ -111,6 +115,78 @@ Como posso ajudar você hoje? 😊`
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Iniciar gravação de voz
+  const startRecording = useCallback(async () => {
+    try {
+      audioRecorderRef.current = new AudioRecorder();
+      await audioRecorderRef.current.startRecording();
+      setIsRecording(true);
+      toast.info("🎤 Gravando...", { description: "Fale sua pergunta" });
+    } catch (error: any) {
+      console.error("Erro ao iniciar gravação:", error);
+      toast.error("Erro ao acessar microfone", {
+        description: error.message || "Verifique as permissões do navegador"
+      });
+    }
+  }, []);
+
+  // Parar gravação e transcrever
+  const stopRecording = useCallback(async () => {
+    if (!audioRecorderRef.current) return;
+
+    setIsRecording(false);
+    setIsTranscribing(true);
+
+    try {
+      const result = await audioRecorderRef.current.stopRecording();
+      
+      if (!result.valid) {
+        toast.error("Áudio inválido", { description: result.error });
+        setIsTranscribing(false);
+        return;
+      }
+
+      // Enviar para transcrição
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/voice-to-text`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({ audio: result.audio }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erro na transcrição");
+      }
+
+      const data = await response.json();
+      
+      if (data.success && data.text) {
+        // Inserir texto transcrito no input e enviar automaticamente
+        setInput(data.text);
+        toast.success("Transcrição concluída!", { description: data.text });
+        
+        // Enviar mensagem automaticamente
+        setTimeout(() => {
+          handleSendWithText(data.text);
+        }, 300);
+      } else {
+        toast.error("Não foi possível transcrever", { description: "Tente falar novamente" });
+      }
+    } catch (error: any) {
+      console.error("Erro na transcrição:", error);
+      toast.error("Erro na transcrição", { description: error.message });
+    } finally {
+      setIsTranscribing(false);
+      audioRecorderRef.current = null;
+    }
+  }, [session?.access_token]);
 
   const streamChat = async (userMessage: string) => {
     abortControllerRef.current = new AbortController();
@@ -235,10 +311,10 @@ Como posso ajudar você hoje? 😊`
     }
   };
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+  const handleSendWithText = async (text: string) => {
+    if (!text.trim() || isLoading) return;
 
-    const userMessage = input.trim();
+    const userMessage = text.trim();
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: userMessage }]);
     setIsLoading(true);
@@ -248,6 +324,10 @@ Como posso ajudar você hoje? 😊`
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSend = async () => {
+    await handleSendWithText(input);
   };
 
   if (isInitializing) {
@@ -305,11 +385,34 @@ Como posso ajudar você hoje? 😊`
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === "Enter" && handleSend()}
-            placeholder="Digite sua pergunta..."
-            disabled={isLoading}
+            placeholder={isRecording ? "Gravando..." : "Digite ou fale sua pergunta..."}
+            disabled={isLoading || isRecording || isTranscribing}
             className="flex-1"
           />
-          <Button onClick={handleSend} disabled={isLoading || !input.trim()} size="icon">
+          
+          {/* Botão de Microfone */}
+          <Button
+            onClick={isRecording ? stopRecording : startRecording}
+            disabled={isLoading || isTranscribing}
+            size="icon"
+            variant={isRecording ? "destructive" : "outline"}
+            className={isRecording ? "animate-pulse" : ""}
+          >
+            {isTranscribing ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isRecording ? (
+              <MicOff className="h-4 w-4" />
+            ) : (
+              <Mic className="h-4 w-4" />
+            )}
+          </Button>
+
+          {/* Botão de Enviar */}
+          <Button 
+            onClick={handleSend} 
+            disabled={isLoading || !input.trim() || isRecording || isTranscribing} 
+            size="icon"
+          >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
