@@ -11,27 +11,59 @@ serve(async (req) => {
   }
 
   try {
-    console.log("🚀 Currency rates function called - fetching real-time data from AwesomeAPI");
+    console.log("🚀 Currency rates function called - fetching real-time data");
 
-    // AwesomeAPI - Brazilian API with real-time exchange rates
-    const response = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL,GBP-BRL,JPY-BRL,BTC-BRL");
-
-    if (!response.ok) {
-      console.error("❌ AwesomeAPI error:", response.status);
-      throw new Error("Failed to fetch currency rates from AwesomeAPI");
+    // Try primary source: ExchangeRate-API (free, no key required)
+    const exchangeRateResponse = await fetch("https://open.er-api.com/v6/latest/BRL");
+    
+    let rates: Record<string, number> = {};
+    
+    if (exchangeRateResponse.ok) {
+      const exchangeData = await exchangeRateResponse.json();
+      console.log("📊 ExchangeRate-API response:", JSON.stringify(exchangeData, null, 2));
+      
+      if (exchangeData.rates) {
+        // Invert rates: API returns how much 1 BRL buys, we need how much 1 USD costs in BRL
+        rates.USD = exchangeData.rates.USD ? Number((1 / exchangeData.rates.USD).toFixed(4)) : 0;
+        rates.EUR = exchangeData.rates.EUR ? Number((1 / exchangeData.rates.EUR).toFixed(4)) : 0;
+        rates.GBP = exchangeData.rates.GBP ? Number((1 / exchangeData.rates.GBP).toFixed(4)) : 0;
+        rates.JPY = exchangeData.rates.JPY ? Number((1 / exchangeData.rates.JPY).toFixed(4)) : 0;
+      }
+    } else {
+      console.warn("⚠️ ExchangeRate-API failed, trying Frankfurter API");
+      
+      // Fallback: Frankfurter API
+      const frankfurterResponse = await fetch("https://api.frankfurter.app/latest?from=BRL&to=USD,EUR,GBP,JPY");
+      if (frankfurterResponse.ok) {
+        const frankfurterData = await frankfurterResponse.json();
+        console.log("📊 Frankfurter API response:", frankfurterData);
+        
+        if (frankfurterData.rates) {
+          rates.USD = frankfurterData.rates.USD ? Number((1 / frankfurterData.rates.USD).toFixed(4)) : 0;
+          rates.EUR = frankfurterData.rates.EUR ? Number((1 / frankfurterData.rates.EUR).toFixed(4)) : 0;
+          rates.GBP = frankfurterData.rates.GBP ? Number((1 / frankfurterData.rates.GBP).toFixed(4)) : 0;
+          rates.JPY = frankfurterData.rates.JPY ? Number((1 / frankfurterData.rates.JPY).toFixed(4)) : 0;
+        }
+      }
     }
 
-    const data = await response.json();
-    console.log("📊 AwesomeAPI response:", JSON.stringify(data, null, 2));
+    // Get Bitcoin price from CoinGecko
+    try {
+      const btcResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl");
+      if (btcResponse.ok) {
+        const btcData = await btcResponse.json();
+        console.log("₿ CoinGecko BTC response:", btcData);
+        rates.BTC = btcData.bitcoin?.brl || 0;
+      }
+    } catch (btcError) {
+      console.warn("⚠️ CoinGecko BTC error:", btcError);
+      rates.BTC = 0;
+    }
 
-    // Parse rates from AwesomeAPI format
-    const rates: Record<string, number> = {
-      USD: data.USDBRL?.bid ? Number(parseFloat(data.USDBRL.bid).toFixed(4)) : 0,
-      EUR: data.EURBRL?.bid ? Number(parseFloat(data.EURBRL.bid).toFixed(4)) : 0,
-      GBP: data.GBPBRL?.bid ? Number(parseFloat(data.GBPBRL.bid).toFixed(4)) : 0,
-      JPY: data.JPYBRL?.bid ? Number(parseFloat(data.JPYBRL.bid).toFixed(4)) : 0,
-      BTC: data.BTCBRL?.bid ? Number(parseFloat(data.BTCBRL.bid).toFixed(0)) : 0,
-    };
+    // Validate we have rates
+    if (!rates.USD || rates.USD === 0) {
+      throw new Error("Could not fetch valid exchange rates");
+    }
 
     console.log("💱 Final real-time rates:", rates);
 
@@ -39,7 +71,7 @@ serve(async (req) => {
       JSON.stringify({ 
         rates, 
         timestamp: new Date().toISOString(),
-        source: "AwesomeAPI (Cotação em tempo real)"
+        source: "ExchangeRate-API + CoinGecko"
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
