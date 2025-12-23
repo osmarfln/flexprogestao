@@ -7,7 +7,7 @@ import { Loader2, Send, Sparkles, X, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AudioRecorder } from "@/utils/audioRecorder";
+import { SpeechRecognizer } from "@/utils/speechRecognition";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,9 +18,9 @@ export const ChatAssistant = ({ onClose }: { onClose: () => void }) => {
   const { session, user } = useAuth();
   const [userName, setUserName] = useState<string>("");
   const [isInitializing, setIsInitializing] = useState(true);
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const audioRecorderRef = useRef<AudioRecorder | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [isVoiceBusy, setIsVoiceBusy] = useState(false);
+  const speechRecognizerRef = useRef<SpeechRecognizer | null>(null);
 
   // Gerar saudação baseada no horário (horário de Brasília)
   const getGreeting = () => {
@@ -116,77 +116,8 @@ Como posso ajudar você hoje? 😊`
     }
   }, [messages]);
 
-  // Iniciar gravação de voz
-  const startRecording = useCallback(async () => {
-    try {
-      audioRecorderRef.current = new AudioRecorder();
-      await audioRecorderRef.current.startRecording();
-      setIsRecording(true);
-      toast.info("🎤 Gravando...", { description: "Fale sua pergunta" });
-    } catch (error: any) {
-      console.error("Erro ao iniciar gravação:", error);
-      toast.error("Erro ao acessar microfone", {
-        description: error.message || "Verifique as permissões do navegador"
-      });
-    }
-  }, []);
-
-  // Parar gravação e transcrever
-  const stopRecording = useCallback(async () => {
-    if (!audioRecorderRef.current) return;
-
-    setIsRecording(false);
-    setIsTranscribing(true);
-
-    try {
-      const result = await audioRecorderRef.current.stopRecording();
-      
-      if (!result.valid) {
-        toast.error("Áudio inválido", { description: result.error });
-        setIsTranscribing(false);
-        return;
-      }
-
-      // Enviar para transcrição
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/voice-to-text`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session?.access_token}`,
-          },
-          body: JSON.stringify({ audio: result.audio }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Erro na transcrição");
-      }
-
-      const data = await response.json();
-      
-      if (data.success && data.text) {
-        // Inserir texto transcrito no input e enviar automaticamente
-        setInput(data.text);
-        toast.success("Transcrição concluída!", { description: data.text });
-        
-        // Enviar mensagem automaticamente
-        setTimeout(() => {
-          handleSendWithText(data.text);
-        }, 300);
-      } else {
-        toast.error("Não foi possível transcrever", { description: "Tente falar novamente" });
-      }
-    } catch (error: any) {
-      console.error("Erro na transcrição:", error);
-      toast.error("Erro na transcrição", { description: error.message });
-    } finally {
-      setIsTranscribing(false);
-      audioRecorderRef.current = null;
-    }
-  }, [session?.access_token]);
+  // Comando de voz instantâneo (Web Speech API): o usuário fala e o envio acontece automaticamente.
+  // A função que dispara o reconhecimento está mais abaixo, perto do handleSendWithText.
 
   const streamChat = async (userMessage: string) => {
     abortControllerRef.current = new AbortController();
@@ -330,6 +261,45 @@ Como posso ajudar você hoje? 😊`
     await handleSendWithText(input);
   };
 
+  const handleVoiceInput = useCallback(async () => {
+    if (isListening) {
+      try {
+        speechRecognizerRef.current?.stop();
+      } catch (e) {
+        console.error("Erro ao parar reconhecimento:", e);
+      }
+      return;
+    }
+
+    if (isLoading || isVoiceBusy) return;
+
+    try {
+      if (!speechRecognizerRef.current) {
+        speechRecognizerRef.current = new SpeechRecognizer();
+      }
+
+      setIsVoiceBusy(true);
+      setIsListening(true);
+      toast.info("Fale agora", { description: "Ao terminar, envio automaticamente" });
+
+      const transcript = await speechRecognizerRef.current.start();
+
+      if (transcript?.trim()) {
+        await handleSendWithText(transcript);
+      } else {
+        toast.error("Não entendi", { description: "Tente falar novamente" });
+      }
+    } catch (error: any) {
+      console.error("Erro no comando de voz:", error);
+      toast.error("Erro no comando de voz", {
+        description: error.message || "Tente novamente",
+      });
+    } finally {
+      setIsListening(false);
+      setIsVoiceBusy(false);
+    }
+  }, [handleSendWithText, isListening, isLoading, isVoiceBusy]);
+
   if (isInitializing) {
     return (
       <Card className="fixed bottom-4 left-1/2 w-[92vw] max-w-[28rem] -translate-x-1/2 h-[70vh] max-h-[600px] sm:left-auto sm:right-4 sm:translate-x-0 sm:w-96 sm:h-[600px] flex flex-col items-center justify-center shadow-2xl z-50 border-2">
@@ -385,22 +355,22 @@ Como posso ajudar você hoje? 😊`
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === "Enter" && handleSend()}
-            placeholder={isRecording ? "Gravando..." : "Digite ou fale sua pergunta..."}
-            disabled={isLoading || isRecording || isTranscribing}
+            placeholder={isListening ? "Ouvindo..." : "Digite ou fale sua pergunta..."}
+            disabled={isLoading || isListening || isVoiceBusy}
             className="flex-1"
           />
           
           {/* Botão de Microfone */}
           <Button
-            onClick={isRecording ? stopRecording : startRecording}
-            disabled={isLoading || isTranscribing}
+            onClick={handleVoiceInput}
+            disabled={isLoading || isVoiceBusy}
             size="icon"
-            variant={isRecording ? "destructive" : "outline"}
-            className={isRecording ? "animate-pulse" : ""}
+            variant={isListening ? "destructive" : "outline"}
+            className={isListening ? "animate-pulse" : ""}
           >
-            {isTranscribing ? (
+            {isVoiceBusy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isRecording ? (
+            ) : isListening ? (
               <MicOff className="h-4 w-4" />
             ) : (
               <Mic className="h-4 w-4" />
@@ -410,7 +380,7 @@ Como posso ajudar você hoje? 😊`
           {/* Botão de Enviar */}
           <Button 
             onClick={handleSend} 
-            disabled={isLoading || !input.trim() || isRecording || isTranscribing} 
+            disabled={isLoading || !input.trim() || isListening || isVoiceBusy} 
             size="icon"
           >
             {isLoading ? (
