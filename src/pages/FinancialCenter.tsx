@@ -279,7 +279,7 @@ const FinancialCenter = () => {
           <Card>
             <CardHeader>
               <CardTitle>Conversor de Moedas</CardTitle>
-              <CardDescription>Cotação em tempo real</CardDescription>
+              <CardDescription>PTAX - Banco Central do Brasil</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
