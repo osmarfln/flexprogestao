@@ -56,6 +56,7 @@ export class AudioRecorder {
           if (duration < 0.6) {
             resolve({
               audio: '',
+              mimeType: '',
               duration,
               valid: false,
               error: 'Áudio muito curto'
@@ -70,6 +71,7 @@ export class AudioRecorder {
           if (audioBlob.size < 2000) { // menos de 2KB
             resolve({
               audio: '',
+              mimeType: '',
               duration,
               valid: false,
               error: 'Nenhum áudio detectado'
@@ -96,6 +98,7 @@ export class AudioRecorder {
             if (maxVolume < 0.01) {
               resolve({
                 audio: '',
+                mimeType: '',
                 duration,
                 valid: false,
                 error: 'Nenhum som detectado, verifique o microfone'
