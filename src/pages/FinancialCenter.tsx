@@ -279,7 +279,7 @@ const FinancialCenter = () => {
           <Card>
             <CardHeader>
               <CardTitle>Conversor de Moedas</CardTitle>
-              <CardDescription>Powered by Gemini AI</CardDescription>
+              <CardDescription>Dados em tempo real (ECB + CoinGecko)</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
