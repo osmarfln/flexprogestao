@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Transaction } from "@/pages/Dashboard";
-import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval } from "date-fns";
+import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval, startOfYear, endOfYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, TrendingUp, TrendingDown, Download } from "lucide-react";
+import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import jsPDF from "jspdf";
 import flexproLogo from "@/assets/flexpro-logo.png";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ReportsProps {
   transactions: Transaction[];
@@ -20,10 +22,50 @@ const parseLocalDate = (dateString: string): Date => {
 
 export const Reports = ({ transactions }: ReportsProps) => {
   const now = new Date();
-  const monthStart = startOfMonth(now);
-  const monthEnd = endOfMonth(now);
-  const dayStart = startOfDay(now);
-  const dayEnd = endOfDay(now);
+  
+  // Estados para navegação de período
+  const [reportMonth, setReportMonth] = useState<Date>(now);
+  const [reportDay, setReportDay] = useState<Date>(now);
+  const [reportYear, setReportYear] = useState<number>(now.getFullYear());
+  
+  // Período do mês selecionado
+  const monthStart = startOfMonth(reportMonth);
+  const monthEnd = endOfMonth(reportMonth);
+  
+  // Período do dia selecionado
+  const dayStart = startOfDay(reportDay);
+  const dayEnd = endOfDay(reportDay);
+  
+  // Período do ano selecionado
+  const yearStart = startOfYear(new Date(reportYear, 0, 1));
+  const yearEnd = endOfYear(new Date(reportYear, 0, 1));
+
+  // Navegação de mês
+  const goToPreviousMonth = () => {
+    setReportMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+  };
+  
+  const goToNextMonth = () => {
+    setReportMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+  };
+  
+  // Navegação de dia
+  const goToPreviousDay = () => {
+    setReportDay(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() - 1));
+  };
+  
+  const goToNextDay = () => {
+    setReportDay(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1));
+  };
+  
+  // Navegação de ano
+  const goToPreviousYear = () => {
+    setReportYear(prev => prev - 1);
+  };
+  
+  const goToNextYear = () => {
+    setReportYear(prev => prev + 1);
+  };
 
   // Relatório Mensal
   const monthlyTransactions = transactions.filter((t) => {
@@ -56,6 +98,22 @@ export const Reports = ({ transactions }: ReportsProps) => {
     .reduce((acc, t) => acc + Number(t.valor), 0);
 
   const dailySaldo = dailyReceitas - dailyDespesas;
+  
+  // Relatório Anual
+  const yearlyTransactions = transactions.filter((t) => {
+    const transactionDate = parseLocalDate(t.data_vencimento);
+    return isWithinInterval(transactionDate, { start: yearStart, end: yearEnd });
+  });
+
+  const yearlyReceitas = yearlyTransactions
+    .filter((t) => t.tipo === "receita")
+    .reduce((acc, t) => acc + Number(t.valor), 0);
+
+  const yearlyDespesas = yearlyTransactions
+    .filter((t) => t.tipo === "despesa")
+    .reduce((acc, t) => acc + Number(t.valor), 0);
+
+  const yearlySaldo = yearlyReceitas - yearlyDespesas;
 
   // Transações pendentes do mês
   const monthlyPending = monthlyTransactions.filter((t) => t.status === "pendente");
@@ -73,6 +131,20 @@ export const Reports = ({ transactions }: ReportsProps) => {
     }, {} as Record<string, number>);
 
   const topCategories = Object.entries(categoryExpenses)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5);
+    
+  // Despesas por categoria no ano
+  const yearlyCategoryExpenses = yearlyTransactions
+    .filter((t) => t.tipo === "despesa")
+    .reduce((acc, t) => {
+      const categoria = t.categoria;
+      const valor = Number(t.valor);
+      acc[categoria] = (acc[categoria] || 0) + valor;
+      return acc;
+    }, {} as Record<string, number>);
+
+  const yearlyTopCategories = Object.entries(yearlyCategoryExpenses)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 5);
 
@@ -99,7 +171,7 @@ export const Reports = ({ transactions }: ReportsProps) => {
     
     doc.setFontSize(12);
     doc.setTextColor(102, 102, 102);
-    doc.text(format(now, "MMMM yyyy", { locale: ptBR }), pageWidth / 2, 45, { align: "center" });
+    doc.text(format(reportMonth, "MMMM yyyy", { locale: ptBR }), pageWidth / 2, 45, { align: "center" });
     
     // Resumo Financeiro
     doc.setFontSize(14);
@@ -146,7 +218,7 @@ export const Reports = ({ transactions }: ReportsProps) => {
       });
     }
     
-    doc.save(`relatorio-mensal-${format(now, "yyyy-MM")}.pdf`);
+    doc.save(`relatorio-mensal-${format(reportMonth, "yyyy-MM")}.pdf`);
   };
 
   const generateDailyPDF = () => {
@@ -165,7 +237,7 @@ export const Reports = ({ transactions }: ReportsProps) => {
     
     doc.setFontSize(12);
     doc.setTextColor(102, 102, 102);
-    doc.text(format(now, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }), pageWidth / 2, 45, { align: "center" });
+    doc.text(format(reportDay, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }), pageWidth / 2, 45, { align: "center" });
     
     // Resumo Financeiro
     doc.setFontSize(14);
@@ -217,207 +289,394 @@ export const Reports = ({ transactions }: ReportsProps) => {
     } else {
       doc.setFontSize(11);
       doc.setTextColor(102, 102, 102);
-      doc.text("Nenhuma transação registrada para hoje", 20, 115);
+      doc.text("Nenhuma transação registrada para este dia", 20, 115);
     }
     
-    doc.save(`relatorio-diario-${format(now, "yyyy-MM-dd")}.pdf`);
+    doc.save(`relatorio-diario-${format(reportDay, "yyyy-MM-dd")}.pdf`);
+  };
+  
+  const generateYearlyPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Logo
+    const img = new Image();
+    img.src = flexproLogo;
+    doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+    
+    // Título
+    doc.setFontSize(20);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Relatório Anual", pageWidth / 2, 35, { align: "center" });
+    
+    doc.setFontSize(12);
+    doc.setTextColor(102, 102, 102);
+    doc.text(String(reportYear), pageWidth / 2, 45, { align: "center" });
+    
+    // Resumo Financeiro
+    doc.setFontSize(14);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Resumo Financeiro Anual", 20, 60);
+    
+    doc.setFontSize(11);
+    
+    // Receitas em verde
+    doc.setTextColor(22, 163, 74);
+    doc.text(`Receitas: ${formatCurrency(yearlyReceitas)}`, 20, 70);
+    
+    // Despesas em vermelho
+    doc.setTextColor(220, 38, 38);
+    doc.text(`Despesas: ${formatCurrency(yearlyDespesas)}`, 20, 80);
+    
+    // Saldo
+    doc.setTextColor(yearlySaldo >= 0 ? 22 : 220, yearlySaldo >= 0 ? 163 : 38, yearlySaldo >= 0 ? 74 : 38);
+    doc.text(`Saldo: ${formatCurrency(yearlySaldo)}`, 20, 90);
+    
+    // Total de transações
+    doc.setFontSize(14);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Resumo de Transações", 20, 105);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(102, 102, 102);
+    doc.text(`Total de transações: ${yearlyTransactions.length}`, 20, 115);
+    doc.text(`Receitas: ${yearlyTransactions.filter(t => t.tipo === "receita").length}`, 20, 125);
+    doc.text(`Despesas: ${yearlyTransactions.filter(t => t.tipo === "despesa").length}`, 20, 135);
+    
+    // Top Categorias do ano
+    if (yearlyTopCategories.length > 0) {
+      doc.setFontSize(14);
+      doc.setTextColor(51, 51, 51);
+      doc.text("Top 5 Categorias de Despesas do Ano", 20, 155);
+      
+      doc.setFontSize(11);
+      doc.setTextColor(220, 38, 38);
+      let yPos = 165;
+      yearlyTopCategories.forEach(([categoria, valor]) => {
+        doc.text(`${categoria}: ${formatCurrency(valor)}`, 20, yPos);
+        yPos += 10;
+      });
+    }
+    
+    doc.save(`relatorio-anual-${reportYear}.pdf`);
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Relatório Mensal */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
-              Relatório Mensal - {format(now, "MMMM yyyy", { locale: ptBR })}
-            </CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={generateMonthlyPDF}
-              className="flex items-center gap-2"
-            >
-              <Download className="w-4 h-4" />
-              PDF
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <TrendingUp className="w-4 h-4 text-green-500" />
-                Receitas
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Filter className="w-5 h-5" />
+          Relatórios por Período
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="monthly" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-4">
+            <TabsTrigger value="daily">Diário</TabsTrigger>
+            <TabsTrigger value="monthly">Mensal</TabsTrigger>
+            <TabsTrigger value="yearly">Anual</TabsTrigger>
+          </TabsList>
+          
+          {/* Relatório Mensal */}
+          <TabsContent value="monthly" className="space-y-4">
+            {/* Navegação de mês */}
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Button variant="outline" size="icon" onClick={goToPreviousMonth}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-2 min-w-[180px] justify-center">
+                <Calendar className="h-4 w-4 text-primary" />
+                <span className="font-semibold capitalize">
+                  {format(reportMonth, "MMMM yyyy", { locale: ptBR })}
+                </span>
               </div>
-              <p className="text-2xl font-bold text-green-600">
-                {formatCurrency(monthlyReceitas)}
-              </p>
+              <Button variant="outline" size="icon" onClick={goToNextMonth}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={generateMonthlyPDF}>
+                <Download className="w-4 h-4 mr-1" />
+                PDF
+              </Button>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <TrendingDown className="w-4 h-4 text-red-500" />
-                Despesas
-              </div>
-              <p className="text-2xl font-bold text-red-600">
-                {formatCurrency(monthlyDespesas)}
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Saldo do Mês</span>
-              <span
-                className={`text-xl font-bold ${
-                  monthlySaldo >= 0 ? "text-green-600" : "text-red-600"
-                }`}
-              >
-                {formatCurrency(monthlySaldo)}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-3 pt-4 border-t">
-            <h4 className="font-semibold text-sm">Status das Transações</h4>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="text-center p-2 bg-muted rounded-lg">
-                <div className="text-2xl font-bold">{monthlyPaid.length}</div>
-                <div className="text-xs text-muted-foreground">Pagas</div>
-              </div>
-              <div className="text-center p-2 bg-muted rounded-lg">
-                <div className="text-2xl font-bold">{monthlyPending.length}</div>
-                <div className="text-xs text-muted-foreground">Pendentes</div>
-              </div>
-              <div className="text-center p-2 bg-muted rounded-lg">
-                <div className="text-2xl font-bold">{monthlyOverdue.length}</div>
-                <div className="text-xs text-muted-foreground">Atrasadas</div>
-              </div>
-            </div>
-          </div>
-
-          {topCategories.length > 0 && (
-            <div className="space-y-3 pt-4 border-t">
-              <h4 className="font-semibold text-sm">Top 5 Categorias de Despesas</h4>
+            
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                {topCategories.map(([categoria, valor]) => (
-                  <div key={categoria} className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">{categoria}</span>
-                    <span className="font-semibold">{formatCurrency(valor)}</span>
-                  </div>
-                ))}
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TrendingUp className="w-4 h-4 text-green-500" />
+                  Receitas
+                </div>
+                <p className="text-2xl font-bold text-green-600">
+                  {formatCurrency(monthlyReceitas)}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TrendingDown className="w-4 h-4 text-red-500" />
+                  Despesas
+                </div>
+                <p className="text-2xl font-bold text-red-600">
+                  {formatCurrency(monthlyDespesas)}
+                </p>
               </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
 
-      {/* Relatório Diário */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
-              Relatório Diário - {format(now, "dd 'de' MMMM", { locale: ptBR })}
-            </CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={generateDailyPDF}
-              className="flex items-center gap-2"
-            >
-              <Download className="w-4 h-4" />
-              PDF
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <TrendingUp className="w-4 h-4 text-green-500" />
-                Receitas
+            <div className="pt-4 border-t">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Saldo do Mês</span>
+                <span
+                  className={`text-xl font-bold ${
+                    monthlySaldo >= 0 ? "text-green-600" : "text-red-600"
+                  }`}
+                >
+                  {formatCurrency(monthlySaldo)}
+                </span>
               </div>
-              <p className="text-2xl font-bold text-green-600">
-                {formatCurrency(dailyReceitas)}
-              </p>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <TrendingDown className="w-4 h-4 text-red-500" />
-                Despesas
+
+            <div className="space-y-3 pt-4 border-t">
+              <h4 className="font-semibold text-sm">Status das Transações</h4>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="text-center p-2 bg-muted rounded-lg">
+                  <div className="text-2xl font-bold">{monthlyPaid.length}</div>
+                  <div className="text-xs text-muted-foreground">Pagas</div>
+                </div>
+                <div className="text-center p-2 bg-muted rounded-lg">
+                  <div className="text-2xl font-bold">{monthlyPending.length}</div>
+                  <div className="text-xs text-muted-foreground">Pendentes</div>
+                </div>
+                <div className="text-center p-2 bg-muted rounded-lg">
+                  <div className="text-2xl font-bold">{monthlyOverdue.length}</div>
+                  <div className="text-xs text-muted-foreground">Atrasadas</div>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-red-600">
-                {formatCurrency(dailyDespesas)}
-              </p>
             </div>
-          </div>
 
-          <div className="pt-4 border-t">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Saldo do Dia</span>
-              <span
-                className={`text-xl font-bold ${
-                  dailySaldo >= 0 ? "text-green-600" : "text-red-600"
-                }`}
-              >
-                {formatCurrency(dailySaldo)}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-3 pt-4 border-t">
-            <h4 className="font-semibold text-sm">
-              Transações de Hoje ({dailyTransactions.length})
-            </h4>
-            {dailyTransactions.length > 0 ? (
-              <div className="space-y-2 max-h-[300px] overflow-y-auto">
-                {dailyTransactions.map((transaction) => (
-                  <div
-                    key={transaction.id}
-                    className="flex items-center justify-between p-3 border border-border rounded-lg"
-                  >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm">
-                          {transaction.descricao}
-                        </span>
-                        {transaction.tipo === "receita" ? (
-                          <Badge variant="default" className="text-xs">
-                            Receita
-                          </Badge>
-                        ) : (
-                          <Badge variant="destructive" className="text-xs">
-                            Despesa
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {transaction.categoria}
-                      </p>
+            {topCategories.length > 0 && (
+              <div className="space-y-3 pt-4 border-t">
+                <h4 className="font-semibold text-sm">Top 5 Categorias de Despesas</h4>
+                <div className="space-y-2">
+                  {topCategories.map(([categoria, valor]) => (
+                    <div key={categoria} className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">{categoria}</span>
+                      <span className="font-semibold">{formatCurrency(valor)}</span>
                     </div>
-                    <div
-                      className={`text-sm font-semibold ${
-                        transaction.tipo === "receita"
-                          ? "text-green-600"
-                          : "text-red-600"
-                      }`}
-                    >
-                      {transaction.tipo === "receita" ? "+" : "-"}
-                      {formatCurrency(Number(transaction.valor))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground text-sm">
-                Nenhuma transação registrada para hoje
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+            
+            {monthlyTransactions.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                Nenhuma transação registrada neste mês
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Relatório Diário */}
+          <TabsContent value="daily" className="space-y-4">
+            {/* Navegação de dia */}
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Button variant="outline" size="icon" onClick={goToPreviousDay}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-2 min-w-[200px] justify-center">
+                <Calendar className="h-4 w-4 text-primary" />
+                <span className="font-semibold">
+                  {format(reportDay, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                </span>
+              </div>
+              <Button variant="outline" size="icon" onClick={goToNextDay}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={generateDailyPDF}>
+                <Download className="w-4 h-4 mr-1" />
+                PDF
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TrendingUp className="w-4 h-4 text-green-500" />
+                  Receitas
+                </div>
+                <p className="text-2xl font-bold text-green-600">
+                  {formatCurrency(dailyReceitas)}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TrendingDown className="w-4 h-4 text-red-500" />
+                  Despesas
+                </div>
+                <p className="text-2xl font-bold text-red-600">
+                  {formatCurrency(dailyDespesas)}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Saldo do Dia</span>
+                <span
+                  className={`text-xl font-bold ${
+                    dailySaldo >= 0 ? "text-green-600" : "text-red-600"
+                  }`}
+                >
+                  {formatCurrency(dailySaldo)}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-4 border-t">
+              <h4 className="font-semibold text-sm">
+                Transações do Dia ({dailyTransactions.length})
+              </h4>
+              {dailyTransactions.length > 0 ? (
+                <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                  {dailyTransactions.map((transaction) => (
+                    <div
+                      key={transaction.id}
+                      className="flex items-center justify-between p-3 border border-border rounded-lg"
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-sm">
+                            {transaction.descricao}
+                          </span>
+                          {transaction.tipo === "receita" ? (
+                            <Badge variant="default" className="text-xs">
+                              Receita
+                            </Badge>
+                          ) : (
+                            <Badge variant="destructive" className="text-xs">
+                              Despesa
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {transaction.categoria}
+                        </p>
+                      </div>
+                      <div
+                        className={`text-sm font-semibold ${
+                          transaction.tipo === "receita"
+                            ? "text-green-600"
+                            : "text-red-600"
+                        }`}
+                      >
+                        {transaction.tipo === "receita" ? "+" : "-"}
+                        {formatCurrency(Number(transaction.valor))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  Nenhuma transação registrada para este dia
+                </div>
+              )}
+            </div>
+          </TabsContent>
+          
+          {/* Relatório Anual */}
+          <TabsContent value="yearly" className="space-y-4">
+            {/* Navegação de ano */}
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Button variant="outline" size="icon" onClick={goToPreviousYear}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-2 min-w-[120px] justify-center">
+                <Calendar className="h-4 w-4 text-primary" />
+                <span className="font-semibold text-lg">{reportYear}</span>
+              </div>
+              <Button variant="outline" size="icon" onClick={goToNextYear}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={generateYearlyPDF}>
+                <Download className="w-4 h-4 mr-1" />
+                PDF
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TrendingUp className="w-4 h-4 text-green-500" />
+                  Receitas do Ano
+                </div>
+                <p className="text-2xl font-bold text-green-600">
+                  {formatCurrency(yearlyReceitas)}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TrendingDown className="w-4 h-4 text-red-500" />
+                  Despesas do Ano
+                </div>
+                <p className="text-2xl font-bold text-red-600">
+                  {formatCurrency(yearlyDespesas)}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Saldo do Ano</span>
+                <span
+                  className={`text-xl font-bold ${
+                    yearlySaldo >= 0 ? "text-green-600" : "text-red-600"
+                  }`}
+                >
+                  {formatCurrency(yearlySaldo)}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-4 border-t">
+              <h4 className="font-semibold text-sm">Resumo do Ano</h4>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="text-center p-2 bg-muted rounded-lg">
+                  <div className="text-2xl font-bold">{yearlyTransactions.length}</div>
+                  <div className="text-xs text-muted-foreground">Total</div>
+                </div>
+                <div className="text-center p-2 bg-muted rounded-lg">
+                  <div className="text-2xl font-bold text-green-600">
+                    {yearlyTransactions.filter(t => t.tipo === "receita").length}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Receitas</div>
+                </div>
+                <div className="text-center p-2 bg-muted rounded-lg">
+                  <div className="text-2xl font-bold text-red-600">
+                    {yearlyTransactions.filter(t => t.tipo === "despesa").length}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Despesas</div>
+                </div>
+              </div>
+            </div>
+
+            {yearlyTopCategories.length > 0 && (
+              <div className="space-y-3 pt-4 border-t">
+                <h4 className="font-semibold text-sm">Top 5 Categorias de Despesas do Ano</h4>
+                <div className="space-y-2">
+                  {yearlyTopCategories.map(([categoria, valor]) => (
+                    <div key={categoria} className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">{categoria}</span>
+                      <span className="font-semibold">{formatCurrency(valor)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {yearlyTransactions.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                Nenhuma transação registrada neste ano
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
   );
 };

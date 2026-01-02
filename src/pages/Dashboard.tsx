@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
@@ -18,7 +18,10 @@ import { Footer } from "@/components/Footer";
 import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
 import { WelcomeCard } from "@/components/dashboard/WelcomeCard";
 import dollarWatermark from "@/assets/dollar-watermark.png";
-import { differenceInDays } from "date-fns";
+import { differenceInDays, startOfMonth, endOfMonth, format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 // Helper para converter string de data para Date local (evita problemas de fuso horário)
 const parseLocalDate = (dateString: string): Date => {
@@ -54,7 +57,7 @@ const Dashboard = () => {
   console.log("🚀 Dashboard component mounting...");
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
   const [banks, setBanks] = useState<Bank[]>([]);
   const [userName, setUserName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -65,9 +68,43 @@ const Dashboard = () => {
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
   
+  // Estado para controle do mês selecionado
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+  
   // Refs para prevenir múltiplas montagens
   const isInitializingRef = useRef(false);
   const hasLoadedDataRef = useRef(false);
+  
+  // Filtrar transações pelo mês selecionado
+  const transactions = useMemo(() => {
+    const monthStart = startOfMonth(selectedMonth);
+    const monthEnd = endOfMonth(selectedMonth);
+    
+    return allTransactions.filter((t) => {
+      const transactionDate = parseLocalDate(t.data_vencimento);
+      return transactionDate >= monthStart && transactionDate <= monthEnd;
+    });
+  }, [allTransactions, selectedMonth]);
+  
+  // Navegação entre meses
+  const goToPreviousMonth = () => {
+    setSelectedMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+  };
+  
+  const goToNextMonth = () => {
+    setSelectedMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+  };
+  
+  const goToCurrentMonth = () => {
+    setSelectedMonth(new Date());
+  };
+  
+  // Verificar se está no mês atual
+  const isCurrentMonth = useMemo(() => {
+    const now = new Date();
+    return selectedMonth.getMonth() === now.getMonth() && 
+           selectedMonth.getFullYear() === now.getFullYear();
+  }, [selectedMonth]);
 
   // Helper para retry com backoff exponencial
   const retryWithBackoff = async (fn: () => Promise<any>, maxRetries = 3, operation = "operação") => {
@@ -113,7 +150,7 @@ const Dashboard = () => {
           .order("data_vencimento", { ascending: false });
         
         if (data) {
-          setTransactions(data);
+          setAllTransactions(data);
         }
       } catch (error) {
         console.error("Erro ao atualizar status periodicamente:", error);
@@ -367,7 +404,7 @@ const Dashboard = () => {
         toast.error("Erro ao carregar transações");
       } else {
         console.log(`✅ Loaded ${transactionsData?.length || 0} transactions`);
-        setTransactions(transactionsData || []);
+        setAllTransactions(transactionsData || []);
       }
 
       if (banksError) {
@@ -443,7 +480,7 @@ const Dashboard = () => {
       
       // Limpar estados locais primeiro
       setSession(null);
-      setTransactions([]);
+      setAllTransactions([]);
       setBanks([]);
       hasLoadedDataRef.current = false;
       
@@ -543,13 +580,63 @@ const Dashboard = () => {
         {/* Card de Boas-vindas */}
         <WelcomeCard userName={userName} />
         
+        {/* Seletor de Mês */}
+        <div className="flex items-center justify-center gap-2 md:gap-4 bg-card border border-border rounded-lg p-3 md:p-4">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={goToPreviousMonth}
+            className="h-8 w-8 md:h-10 md:w-10"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          
+          <div className="flex items-center gap-2 min-w-[180px] md:min-w-[220px] justify-center">
+            <Calendar className="h-4 w-4 md:h-5 md:w-5 text-primary" />
+            <span className="text-base md:text-lg font-semibold capitalize">
+              {format(selectedMonth, "MMMM yyyy", { locale: ptBR })}
+            </span>
+          </div>
+          
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={goToNextMonth}
+            className="h-8 w-8 md:h-10 md:w-10"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          
+          {!isCurrentMonth && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={goToCurrentMonth}
+              className="ml-2 text-xs md:text-sm"
+            >
+              Mês Atual
+            </Button>
+          )}
+        </div>
+        
+        {/* Indicador de quantidade de transações no mês */}
+        <div className="text-center text-sm text-muted-foreground">
+          {transactions.length === 0 ? (
+            <span>Nenhuma transação neste mês</span>
+          ) : (
+            <span>{transactions.length} {transactions.length === 1 ? 'transação' : 'transações'} em {format(selectedMonth, "MMMM", { locale: ptBR })}</span>
+          )}
+        </div>
+        
         <FinancialSummary transactions={transactions} />
         
-        {/* Notificações de Vencimento */}
-        <DueDateNotifications 
-          transactions={transactions}
-          onPayTransaction={handlePayTransaction}
-        />
+        {/* Notificações de Vencimento - apenas no mês atual */}
+        {isCurrentMonth && (
+          <DueDateNotifications 
+            transactions={transactions}
+            onPayTransaction={handlePayTransaction}
+          />
+        )}
         
         {/* Evolução do Saldo com Tendência e Previsão */}
         <SaldoEvolutionChart transactions={transactions} />
@@ -557,8 +644,8 @@ const Dashboard = () => {
         {/* Gráficos */}
         <Charts transactions={transactions} />
         
-        {/* Relatórios Mensal e Diário */}
-        <Reports transactions={transactions} />
+        {/* Relatórios - recebe todas as transações para consulta histórica */}
+        <Reports transactions={allTransactions} />
         
         {/* Lista de Transações */}
         <TransactionsList
