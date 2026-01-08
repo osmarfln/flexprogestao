@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -21,6 +22,21 @@ interface SubscriptionPaymentModalProps {
   onSuccess: () => void;
 }
 
+type PlanType = "monthly" | "annual";
+
+const PLANS = {
+  monthly: {
+    name: "Mensal",
+    amount: 14.90,
+    days: 30,
+  },
+  annual: {
+    name: "Anual",
+    amount: 149.00,
+    days: 365,
+  },
+};
+
 export const SubscriptionPaymentModal = ({
   open,
   onClose,
@@ -31,9 +47,18 @@ export const SubscriptionPaymentModal = ({
 }: SubscriptionPaymentModalProps) => {
   const [paymentDate, setPaymentDate] = useState<Date>(new Date());
   const [paymentTime, setPaymentTime] = useState(format(new Date(), "HH:mm"));
-  const [amount, setAmount] = useState("14.90");
+  const [planType, setPlanType] = useState<PlanType>("monthly");
+  const [customAmount, setCustomAmount] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const selectedPlan = PLANS[planType];
+  const amount = customAmount ? parseFloat(customAmount) : selectedPlan.amount;
+
+  const handlePlanChange = (value: PlanType) => {
+    setPlanType(value);
+    setCustomAmount("");
+  };
 
   const handleSubmit = async () => {
     setLoading(true);
@@ -42,21 +67,21 @@ export const SubscriptionPaymentModal = ({
       if (!user) throw new Error("Usuário não autenticado");
 
       const expiresAt = new Date(paymentDate);
-      expiresAt.setDate(expiresAt.getDate() + 30);
+      expiresAt.setDate(expiresAt.getDate() + selectedPlan.days);
 
       // Insert subscription payment
       const { error: paymentError } = await supabase
         .from("subscription_payments")
         .insert({
           user_id: userId,
-          amount: parseFloat(amount),
+          amount: amount,
           payment_method: "pix",
           payment_date: format(paymentDate, "yyyy-MM-dd"),
           payment_time: paymentTime,
           expires_at: format(expiresAt, "yyyy-MM-dd"),
           confirmed_by: user.id,
           confirmed_at: new Date().toISOString(),
-          notes: notes || null,
+          notes: notes || `Plano ${selectedPlan.name} - ${userName || userEmail}`,
         });
 
       if (paymentError) throw paymentError;
@@ -69,7 +94,7 @@ export const SubscriptionPaymentModal = ({
 
       if (profileError) throw profileError;
 
-      toast.success("Pagamento confirmado e usuário ativado!");
+      toast.success(`Pagamento do plano ${selectedPlan.name} confirmado!`);
       onSuccess();
       onClose();
     } catch (error) {
@@ -94,6 +119,30 @@ export const SubscriptionPaymentModal = ({
           <div className="p-3 bg-muted rounded-lg">
             <p className="text-sm font-medium">{userName || "Sem nome"}</p>
             <p className="text-xs text-muted-foreground">{userEmail}</p>
+          </div>
+
+          {/* Plan Selection */}
+          <div className="space-y-2">
+            <Label>Tipo de Plano</Label>
+            <Select value={planType} onValueChange={(v) => handlePlanChange(v as PlanType)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="monthly">
+                  <div className="flex items-center justify-between w-full">
+                    <span>Mensal - R$ 14,90</span>
+                    <span className="text-xs text-muted-foreground ml-2">(30 dias)</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="annual">
+                  <div className="flex items-center justify-between w-full">
+                    <span>Anual - R$ 149,00</span>
+                    <span className="text-xs text-green-600 ml-2">(365 dias - 2 meses grátis)</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -138,9 +187,13 @@ export const SubscriptionPaymentModal = ({
             <Input
               type="number"
               step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              placeholder={selectedPlan.amount.toFixed(2)}
+              value={customAmount}
+              onChange={(e) => setCustomAmount(e.target.value)}
             />
+            <p className="text-xs text-muted-foreground">
+              Deixe em branco para usar o valor padrão do plano
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -155,9 +208,9 @@ export const SubscriptionPaymentModal = ({
           <div className="p-3 bg-primary/10 rounded-lg text-sm">
             <p className="text-primary font-medium">Ao confirmar:</p>
             <ul className="text-muted-foreground mt-1 space-y-1">
-              <li>• O pagamento será registrado</li>
+              <li>• O pagamento de <strong>R$ {amount.toFixed(2)}</strong> será registrado</li>
               <li>• O usuário será ativado automaticamente</li>
-              <li>• Assinatura válida por 30 dias</li>
+              <li>• Assinatura válida por <strong>{selectedPlan.days} dias</strong></li>
             </ul>
           </div>
 

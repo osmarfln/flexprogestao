@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer } from "lucide-react";
+import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Copy } from "lucide-react";
 import { format, differenceInDays, isPast, differenceInHours } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ProfileData {
   full_name: string | null;
@@ -41,6 +42,28 @@ interface RenewalRequest {
   requested_at: string;
 }
 
+type PlanType = "monthly" | "annual";
+
+const PLANS = {
+  monthly: {
+    name: "Mensal",
+    price: "R$ 14,90",
+    priceValue: 14.90,
+    period: "/mês",
+    duration: "30 dias",
+  },
+  annual: {
+    name: "Anual",
+    price: "R$ 149,00",
+    priceValue: 149.00,
+    period: "/ano",
+    duration: "365 dias",
+    originalPrice: "R$ 178,80",
+    savings: "Economize R$ 29,80",
+    monthlyEquivalent: "R$ 12,42/mês",
+  },
+};
+
 const UserProfile = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -49,6 +72,9 @@ const UserProfile = () => {
   const [pendingRequest, setPendingRequest] = useState<RenewalRequest | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRequesting, setIsRequesting] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>("monthly");
+
+  const chavePix = "48991090922";
 
   useEffect(() => {
     if (user) {
@@ -102,13 +128,15 @@ const UserProfile = () => {
     if (!user) return;
     setIsRequesting(true);
 
+    const currentPlan = PLANS[selectedPlan];
+
     try {
       const { error } = await supabase
         .from("subscription_renewal_requests")
         .insert({
           user_id: user.id,
           status: "pending",
-          notes: `Solicitação de renovação de assinatura via Pix - ${profile?.full_name || profile?.email}`
+          notes: `Solicitação de renovação - Plano ${currentPlan.name} (${currentPlan.price}) - ${profile?.full_name || profile?.email}`
         });
 
       if (error) throw error;
@@ -121,6 +149,11 @@ const UserProfile = () => {
     } finally {
       setIsRequesting(false);
     }
+  };
+
+  const copyPixKey = () => {
+    navigator.clipboard.writeText(chavePix);
+    toast.success("Chave Pix copiada!");
   };
 
   const getSubscriptionStatus = () => {
@@ -169,6 +202,7 @@ const UserProfile = () => {
 
   const subscriptionStatus = getSubscriptionStatus();
   const StatusIcon = subscriptionStatus.icon;
+  const currentPlan = PLANS[selectedPlan];
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -243,9 +277,47 @@ const UserProfile = () => {
                 </div>
               )}
 
-              <div className="flex items-center justify-between py-2">
-                <span className="text-muted-foreground">Valor Mensal</span>
-                <span className="font-bold text-primary">R$ 14,90</span>
+              {/* Pricing Options */}
+              <div className="space-y-3 pt-2">
+                <Label className="text-sm font-medium">Planos Disponíveis:</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  <div 
+                    className={`p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                      selectedPlan === "monthly" 
+                        ? "border-primary bg-primary/5" 
+                        : "border-border hover:border-primary/50"
+                    }`}
+                    onClick={() => setSelectedPlan("monthly")}
+                  >
+                    <p className="font-semibold text-sm">Mensal</p>
+                    <p className="text-lg font-bold text-primary">R$ 14,90</p>
+                    <p className="text-xs text-muted-foreground">30 dias</p>
+                  </div>
+                  <div 
+                    className={`p-3 rounded-lg border-2 cursor-pointer transition-all relative ${
+                      selectedPlan === "annual" 
+                        ? "border-primary bg-primary/5" 
+                        : "border-border hover:border-primary/50"
+                    }`}
+                    onClick={() => setSelectedPlan("annual")}
+                  >
+                    <div className="absolute -top-2 right-2">
+                      <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-[10px] px-1.5">
+                        <Star className="h-2 w-2 mr-0.5" />
+                        Popular
+                      </Badge>
+                    </div>
+                    <p className="font-semibold text-sm flex items-center gap-1">
+                      <Sparkles className="h-3 w-3 text-amber-500" />
+                      Anual
+                    </p>
+                    <p className="text-lg font-bold text-primary">R$ 149,00</p>
+                    <p className="text-xs text-muted-foreground">365 dias</p>
+                    <Badge className="mt-1 bg-green-500/10 text-green-600 border-green-500/20 text-[10px]">
+                      2 meses grátis
+                    </Badge>
+                  </div>
+                </div>
               </div>
 
               {/* Renewal Request Status */}
@@ -275,14 +347,35 @@ const UserProfile = () => {
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Renovar Assinatura</AlertDialogTitle>
+                      <AlertDialogTitle>Renovar Assinatura - Plano {currentPlan.name}</AlertDialogTitle>
                       <AlertDialogDescription className="space-y-4">
                         <p>Para renovar sua assinatura, realize o pagamento via Pix:</p>
-                        <div className="bg-muted p-4 rounded-lg text-center">
-                          <p className="text-sm text-muted-foreground mb-1">Chave Pix</p>
-                          <p className="font-mono font-bold text-lg">48991090922</p>
-                          <p className="text-sm text-muted-foreground mt-2">Valor: <span className="font-bold">R$ 14,90</span></p>
+                        
+                        <div className="bg-muted p-4 rounded-lg text-center space-y-3">
+                          <p className="text-sm text-muted-foreground">Chave Pix</p>
+                          <div className="flex items-center justify-center gap-2">
+                            <p className="font-mono font-bold text-lg">{chavePix}</p>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={copyPixKey}>
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <div className="pt-2 border-t border-border">
+                            <p className="text-sm text-muted-foreground">
+                              Plano: <span className="font-semibold">{currentPlan.name}</span>
+                            </p>
+                            <p className="text-lg font-bold text-primary">{currentPlan.price}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Válido por {currentPlan.duration}
+                            </p>
+                          </div>
+                          {selectedPlan === "annual" && (
+                            <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                              <Sparkles className="h-3 w-3 mr-1" />
+                              2 meses grátis inclusos!
+                            </Badge>
+                          )}
                         </div>
+                        
                         <p className="text-sm">
                           Após o pagamento, clique em "Confirmar" para enviar a solicitação ao administrador. 
                           Sua assinatura será ativada após confirmação.
@@ -315,5 +408,10 @@ const UserProfile = () => {
     </div>
   );
 };
+
+// Add missing Label import
+const Label = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <label className={className}>{children}</label>
+);
 
 export default UserProfile;
