@@ -255,7 +255,7 @@ const AdminPanel = () => {
         .from("subscription_payments")
         .insert({
           user_id: request.user_id,
-          amount: 7.90,
+          amount: 14.90,
           payment_method: "pix",
           confirmed_by: user.id,
           confirmed_at: new Date().toISOString(),
