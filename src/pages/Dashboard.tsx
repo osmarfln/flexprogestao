@@ -16,6 +16,7 @@ import { ChatAssistant } from "@/components/ChatAssistant";
 import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
 import { Footer } from "@/components/Footer";
 import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
+import { SubscriptionExpiryNotification } from "@/components/dashboard/SubscriptionExpiryNotification";
 import { WelcomeCard } from "@/components/dashboard/WelcomeCard";
 import dollarWatermark from "@/assets/dollar-watermark.png";
 import { differenceInDays, startOfMonth, endOfMonth, format } from "date-fns";
@@ -577,6 +578,9 @@ const Dashboard = () => {
       />
 
       <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
+        {/* Notificação de Assinatura */}
+        <SubscriptionExpiryNotification />
+        
         {/* Card de Boas-vindas */}
         <WelcomeCard userName={userName} />
         
