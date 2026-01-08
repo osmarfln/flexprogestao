@@ -1,14 +1,40 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Copy } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, Star, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+type PlanType = "monthly" | "annual";
 
 export default function PagarMensalidade() {
   const navigate = useNavigate();
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>("monthly");
   const chavePix = "48991090922";
-  const valorMensalidade = "R$ 14,90";
+
+  const plans = {
+    monthly: {
+      name: "Plano Mensal",
+      price: "R$ 14,90",
+      priceValue: 14.90,
+      period: "/mês",
+      description: "Ideal para quem quer testar",
+      duration: "30 dias de acesso",
+    },
+    annual: {
+      name: "Plano Anual",
+      price: "R$ 149,00",
+      priceValue: 149.00,
+      period: "/ano",
+      description: "Melhor custo-benefício",
+      duration: "365 dias de acesso",
+      originalPrice: "R$ 178,80",
+      savings: "Economize R$ 29,80",
+      monthlyEquivalent: "R$ 12,42/mês",
+    },
+  };
 
   const beneficios = [
     "Controle completo de receitas e despesas",
@@ -30,6 +56,8 @@ export default function PagarMensalidade() {
     toast.success("Chave Pix copiada!");
   };
 
+  const currentPlan = plans[selectedPlan];
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -45,25 +73,98 @@ export default function PagarMensalidade() {
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-4">
             <h1 className="text-4xl font-bold text-foreground">
-              Pagar Mensalidade
+              Escolha seu Plano
             </h1>
             <p className="text-muted-foreground text-lg">
               Continue aproveitando todos os recursos do Flex Pro Gestão
             </p>
           </div>
 
-          <Card className="border-2">
+          {/* Plan Selection */}
+          <div className="grid md:grid-cols-2 gap-4">
+            {/* Monthly Plan */}
+            <Card 
+              className={cn(
+                "cursor-pointer transition-all hover:shadow-lg border-2",
+                selectedPlan === "monthly" ? "border-primary bg-primary/5" : "border-border"
+              )}
+              onClick={() => setSelectedPlan("monthly")}
+            >
+              <CardHeader className="text-center pb-2">
+                <CardTitle className="text-xl">{plans.monthly.name}</CardTitle>
+                <CardDescription>{plans.monthly.description}</CardDescription>
+              </CardHeader>
+              <CardContent className="text-center space-y-2">
+                <div>
+                  <span className="text-4xl font-bold text-foreground">{plans.monthly.price}</span>
+                  <span className="text-muted-foreground">{plans.monthly.period}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">{plans.monthly.duration}</p>
+              </CardContent>
+            </Card>
+
+            {/* Annual Plan */}
+            <Card 
+              className={cn(
+                "cursor-pointer transition-all hover:shadow-lg border-2 relative",
+                selectedPlan === "annual" ? "border-primary bg-primary/5" : "border-border"
+              )}
+              onClick={() => setSelectedPlan("annual")}
+            >
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0">
+                  <Star className="h-3 w-3 mr-1" />
+                  Mais Popular
+                </Badge>
+              </div>
+              <CardHeader className="text-center pb-2 pt-6">
+                <CardTitle className="text-xl flex items-center justify-center gap-2">
+                  <Sparkles className="h-5 w-5 text-amber-500" />
+                  {plans.annual.name}
+                </CardTitle>
+                <CardDescription>{plans.annual.description}</CardDescription>
+              </CardHeader>
+              <CardContent className="text-center space-y-2">
+                <div>
+                  <span className="text-sm text-muted-foreground line-through mr-2">
+                    {plans.annual.originalPrice}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-4xl font-bold text-primary">{plans.annual.price}</span>
+                  <span className="text-muted-foreground">{plans.annual.period}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">{plans.annual.duration}</p>
+                <div className="flex flex-col gap-1">
+                  <Badge variant="secondary" className="text-xs">
+                    {plans.annual.monthlyEquivalent}
+                  </Badge>
+                  <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                    {plans.annual.savings}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Payment Card */}
+          <Card className="border-2 border-primary">
             <CardHeader className="text-center">
-              <CardTitle className="text-2xl">Plano Mensal</CardTitle>
+              <CardTitle className="text-2xl">{currentPlan.name}</CardTitle>
               <CardDescription>
                 Acesso completo a todas as funcionalidades
               </CardDescription>
               <div className="pt-4">
                 <span className="text-5xl font-bold text-primary">
-                  {valorMensalidade}
+                  {currentPlan.price}
                 </span>
-                <span className="text-muted-foreground">/mês</span>
+                <span className="text-muted-foreground">{currentPlan.period}</span>
               </div>
+              {selectedPlan === "annual" && (
+                <Badge className="mt-2 bg-green-500/10 text-green-600 border-green-500/20">
+                  2 meses grátis inclusos!
+                </Badge>
+              )}
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="bg-muted/50 p-6 rounded-lg space-y-4">
@@ -85,15 +186,11 @@ export default function PagarMensalidade() {
                 <p className="text-sm text-muted-foreground text-center">
                   Clique no ícone para copiar a chave Pix
                 </p>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="font-semibold text-lg text-center">
-                  Por que vale a pena?
-                </h3>
-                <p className="text-muted-foreground text-center">
-                  Com apenas {valorMensalidade} por mês, você tem acesso a uma plataforma completa de gestão financeira que vai transformar o controle das suas finanças pessoais ou do seu negócio.
-                </p>
+                <div className="text-center pt-2">
+                  <p className="text-lg font-bold text-primary">
+                    Valor a pagar: {currentPlan.price}
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -108,12 +205,27 @@ export default function PagarMensalidade() {
                 </div>
               </div>
 
+              {selectedPlan === "annual" && (
+                <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 p-6 rounded-lg text-center space-y-3 border border-amber-500/20">
+                  <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0">
+                    <Sparkles className="h-3 w-3 mr-1" />
+                    Oferta Especial
+                  </Badge>
+                  <p className="text-sm text-foreground">
+                    Com o plano anual você paga apenas <strong>R$ 12,42/mês</strong> e ainda ganha <strong>2 meses grátis</strong>!
+                  </p>
+                </div>
+              )}
+
               <div className="bg-primary/10 p-6 rounded-lg text-center space-y-3">
                 <Badge variant="secondary" className="text-sm">
                   Investimento Inteligente
                 </Badge>
                 <p className="text-sm text-muted-foreground">
-                  Menos de 50 centavos por dia para ter o controle total das suas finanças
+                  {selectedPlan === "monthly" 
+                    ? "Menos de 50 centavos por dia para ter o controle total das suas finanças"
+                    : "Menos de 41 centavos por dia para ter o controle total das suas finanças"
+                  }
                 </p>
               </div>
 

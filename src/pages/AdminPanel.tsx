@@ -250,16 +250,25 @@ const AdminPanel = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      // Detect plan type from notes
+      const isAnnual = request.notes?.toLowerCase().includes("anual");
+      const amount = isAnnual ? 149.00 : 14.90;
+      const days = isAnnual ? 365 : 30;
+
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + days);
+
       // Create subscription payment
       const { error: paymentError } = await supabase
         .from("subscription_payments")
         .insert({
           user_id: request.user_id,
-          amount: 14.90,
+          amount: amount,
           payment_method: "pix",
+          expires_at: format(expiresAt, "yyyy-MM-dd"),
           confirmed_by: user.id,
           confirmed_at: new Date().toISOString(),
-          notes: `Renovação aprovada via solicitação - ${request.profiles?.full_name || request.profiles?.email}`,
+          notes: `Renovação aprovada (${isAnnual ? 'Anual' : 'Mensal'}) - ${request.profiles?.full_name || request.profiles?.email}`,
         });
 
       if (paymentError) throw paymentError;
@@ -282,7 +291,7 @@ const AdminPanel = () => {
         .update({ authorized: true })
         .eq("user_id", request.user_id);
 
-      toast.success("Renovação aprovada com sucesso!");
+      toast.success(`Renovação ${isAnnual ? 'Anual' : 'Mensal'} aprovada com sucesso!`);
       await Promise.all([loadData(), loadSubscriptionPayments(), loadRenewalRequests()]);
     } catch (error) {
       console.error("Error approving renewal:", error);
