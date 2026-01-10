@@ -1,17 +1,34 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Copy, Star, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, Star, Sparkles, Upload, FileImage, X, Paperclip, Send } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type PlanType = "monthly" | "annual";
 
 export default function PagarMensalidade() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [selectedPlan, setSelectedPlan] = useState<PlanType>("monthly");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const chavePix = "48991090922";
 
   const plans = {
@@ -54,6 +71,86 @@ export default function PagarMensalidade() {
   const copyPixKey = () => {
     navigator.clipboard.writeText(chavePix);
     toast.success("Chave Pix copiada!");
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+      if (!allowedTypes.includes(file.type)) {
+        toast.error("Formato inválido. Use JPG, PNG, WebP ou PDF.");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Arquivo muito grande. Máximo 5MB.");
+        return;
+      }
+      setReceiptFile(file);
+    }
+  };
+
+  const removeFile = () => {
+    setReceiptFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleSubmitReceipt = async () => {
+    if (!user) {
+      toast.error("Você precisa estar logado para enviar o comprovante.");
+      navigate("/auth");
+      return;
+    }
+
+    if (!receiptFile) {
+      toast.error("Por favor, anexe o comprovante de pagamento.");
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      // Upload receipt file
+      const fileExt = receiptFile.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from("subscription-receipts")
+        .upload(fileName, receiptFile);
+
+      if (uploadError) throw uploadError;
+
+      // Get user profile
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("full_name, email")
+        .eq("user_id", user.id)
+        .single();
+
+      // Create renewal request with attachment path
+      const { error } = await supabase
+        .from("subscription_renewal_requests")
+        .insert({
+          user_id: user.id,
+          status: "pending",
+          notes: `Solicitação de pagamento - Plano ${currentPlan.name} (${currentPlan.price}) - ${profileData?.full_name || profileData?.email}`,
+          attachment_path: fileName
+        });
+
+      if (error) throw error;
+
+      toast.success("Comprovante enviado! Aguardando aprovação do administrador.");
+      setReceiptFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (error: any) {
+      console.error("Error submitting receipt:", error);
+      toast.error("Erro ao enviar comprovante");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const currentPlan = plans[selectedPlan];
@@ -229,6 +326,95 @@ export default function PagarMensalidade() {
                 </p>
               </div>
 
+              {/* Upload Receipt Section */}
+              <div className="bg-muted/50 p-6 rounded-lg space-y-4 border-2 border-dashed border-primary/30">
+                <h3 className="font-semibold text-lg text-center flex items-center justify-center gap-2">
+                  <Paperclip className="h-5 w-5 text-primary" />
+                  Anexar Comprovante de Pagamento
+                </h3>
+                <p className="text-sm text-muted-foreground text-center">
+                  Após realizar o pagamento via Pix, anexe o comprovante abaixo para liberar seu acesso.
+                </p>
+                
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                
+                {!receiptFile ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-24 border-dashed border-2"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <div className="flex flex-col items-center gap-2">
+                      <Upload className="h-8 w-8 text-muted-foreground" />
+                      <span className="text-muted-foreground">
+                        Clique para anexar o comprovante
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        JPG, PNG, WebP ou PDF (máx. 5MB)
+                      </span>
+                    </div>
+                  </Button>
+                ) : (
+                  <div className="flex items-center justify-between p-4 bg-background rounded-lg border">
+                    <div className="flex items-center gap-3">
+                      <FileImage className="h-8 w-8 text-primary" />
+                      <div>
+                        <p className="font-medium truncate max-w-[200px]">
+                          {receiptFile.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {(receiptFile.size / 1024).toFixed(1)} KB
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={removeFile}
+                    >
+                      <X className="h-5 w-5" />
+                    </Button>
+                  </div>
+                )}
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button 
+                      className="w-full" 
+                      size="lg"
+                      disabled={!receiptFile || isUploading}
+                    >
+                      <Send className="h-4 w-4 mr-2" />
+                      {isUploading ? "Enviando..." : "Enviar Comprovante para Aprovação"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Confirmar Envio</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Você está enviando o comprovante de pagamento do <strong>Plano {currentPlan.name}</strong> ({currentPlan.price}).
+                        <br /><br />
+                        Após o envio, o administrador irá analisar e aprovar seu acesso.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleSubmitReceipt} disabled={isUploading}>
+                        {isUploading ? "Enviando..." : "Confirmar Envio"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+
               <div className="text-center pt-4 space-y-2">
                 <p className="text-sm font-semibold text-foreground">
                   Sistema desenvolvido por
@@ -247,7 +433,7 @@ export default function PagarMensalidade() {
             <CardContent className="pt-6">
               <div className="text-center space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Após realizar o pagamento, seu acesso continuará ativo automaticamente.
+                  Após enviar o comprovante, seu acesso será liberado em até 24 horas.
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Em caso de dúvidas, entre em contato com o suporte.

@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle } from "lucide-react";
+import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle, Download, Paperclip, FileImage } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -64,6 +64,7 @@ interface RenewalRequest {
   requested_at: string;
   status: string;
   notes: string | null;
+  attachment_path: string | null;
   profiles?: {
     email: string;
     full_name: string | null;
@@ -224,7 +225,7 @@ const AdminPanel = () => {
     try {
       const { data: requestsData, error } = await supabase
         .from("subscription_renewal_requests")
-        .select("*")
+        .select("id, user_id, requested_at, status, notes, attachment_path")
         .eq("status", "pending")
         .order("requested_at", { ascending: false });
 
@@ -242,6 +243,48 @@ const AdminPanel = () => {
       setRenewalRequests(enrichedRequests);
     } catch (error) {
       console.error("Error loading renewal requests:", error);
+    }
+  };
+
+  const viewReceipt = async (attachmentPath: string) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from("subscription-receipts")
+        .createSignedUrl(attachmentPath, 3600); // 1 hour expiry
+
+      if (error) throw error;
+      
+      if (data?.signedUrl) {
+        window.open(data.signedUrl, "_blank");
+      }
+    } catch (error) {
+      console.error("Error viewing receipt:", error);
+      toast.error("Erro ao visualizar comprovante");
+    }
+  };
+
+  const downloadReceipt = async (attachmentPath: string, userName: string) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from("subscription-receipts")
+        .download(attachmentPath);
+
+      if (error) throw error;
+      
+      if (data) {
+        const url = URL.createObjectURL(data);
+        const a = document.createElement("a");
+        a.href = url;
+        const ext = attachmentPath.split('.').pop();
+        a.download = `comprovante_${userName.replace(/\s+/g, '_')}_${Date.now()}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    } catch (error) {
+      console.error("Error downloading receipt:", error);
+      toast.error("Erro ao baixar comprovante");
     }
   };
 
@@ -790,6 +833,35 @@ const AdminPanel = () => {
                             <p className="text-xs text-muted-foreground mt-1 italic">
                               {request.notes}
                             </p>
+                          )}
+                          {request.attachment_path && (
+                            <div className="flex items-center gap-2 mt-2 flex-wrap">
+                              <Badge variant="secondary" className="flex items-center gap-1">
+                                <Paperclip className="h-3 w-3" />
+                                Comprovante anexado
+                              </Badge>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 gap-1"
+                                onClick={() => viewReceipt(request.attachment_path!)}
+                              >
+                                <FileImage className="h-3 w-3" />
+                                Ver
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 gap-1"
+                                onClick={() => downloadReceipt(
+                                  request.attachment_path!, 
+                                  request.profiles?.full_name || request.profiles?.email || "usuario"
+                                )}
+                              >
+                                <Download className="h-3 w-3" />
+                                Baixar
+                              </Button>
+                            </div>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
