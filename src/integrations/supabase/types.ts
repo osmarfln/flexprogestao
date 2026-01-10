@@ -169,6 +169,7 @@ export type Database = {
       }
       subscription_renewal_requests: {
         Row: {
+          attachment_path: string | null
           id: string
           notes: string | null
           processed_at: string | null
@@ -178,6 +179,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          attachment_path?: string | null
           id?: string
           notes?: string | null
           processed_at?: string | null
@@ -187,6 +189,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          attachment_path?: string | null
           id?: string
           notes?: string | null
           processed_at?: string | null

@@ -1,13 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Copy } from "lucide-react";
+import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Copy, Upload, Paperclip, FileImage, X } from "lucide-react";
 import { format, differenceInDays, isPast, differenceInHours } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -73,6 +74,9 @@ const UserProfile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRequesting, setIsRequesting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanType>("monthly");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const chavePix = "48991090922";
 
@@ -124,30 +128,79 @@ const UserProfile = () => {
     }
   };
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+      if (!allowedTypes.includes(file.type)) {
+        toast.error("Formato inválido. Use JPG, PNG, WebP ou PDF.");
+        return;
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Arquivo muito grande. Máximo 5MB.");
+        return;
+      }
+      setReceiptFile(file);
+    }
+  };
+
+  const removeFile = () => {
+    setReceiptFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleRenewalRequest = async () => {
     if (!user) return;
+    
+    if (!receiptFile) {
+      toast.error("Por favor, anexe o comprovante de pagamento.");
+      return;
+    }
+
     setIsRequesting(true);
+    setIsUploading(true);
 
     const currentPlan = PLANS[selectedPlan];
 
     try {
+      // Upload receipt file
+      const fileExt = receiptFile.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from("subscription-receipts")
+        .upload(fileName, receiptFile);
+
+      if (uploadError) throw uploadError;
+
+      // Create renewal request with attachment path
       const { error } = await supabase
         .from("subscription_renewal_requests")
         .insert({
           user_id: user.id,
           status: "pending",
-          notes: `Solicitação de renovação - Plano ${currentPlan.name} (${currentPlan.price}) - ${profile?.full_name || profile?.email}`
+          notes: `Solicitação de renovação - Plano ${currentPlan.name} (${currentPlan.price}) - ${profile?.full_name || profile?.email}`,
+          attachment_path: fileName
         });
 
       if (error) throw error;
 
-      toast.success("Solicitação de renovação enviada! O administrador será notificado.");
+      toast.success("Comprovante enviado! Aguardando aprovação do administrador.");
+      setReceiptFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       await loadProfileData();
     } catch (error: any) {
       console.error("Error requesting renewal:", error);
       toast.error("Erro ao enviar solicitação");
     } finally {
       setIsRequesting(false);
+      setIsUploading(false);
     }
   };
 
@@ -376,16 +429,75 @@ const UserProfile = () => {
                           )}
                         </div>
                         
-                        <p className="text-sm">
-                          Após o pagamento, clique em "Confirmar" para enviar a solicitação ao administrador. 
-                          Sua assinatura será ativada após confirmação.
+                        {/* File Upload Section */}
+                        <div className="space-y-3 pt-2 border-t border-border">
+                          <p className="text-sm font-medium text-foreground">
+                            Anexar Comprovante de Pagamento:
+                          </p>
+                          
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            onChange={handleFileSelect}
+                            className="hidden"
+                          />
+                          
+                          {!receiptFile ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="w-full h-20 border-dashed"
+                              onClick={() => fileInputRef.current?.click()}
+                            >
+                              <div className="flex flex-col items-center gap-2">
+                                <Upload className="h-6 w-6 text-muted-foreground" />
+                                <span className="text-sm text-muted-foreground">
+                                  Clique para anexar o comprovante
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  JPG, PNG, WebP ou PDF (máx. 5MB)
+                                </span>
+                              </div>
+                            </Button>
+                          ) : (
+                            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                              <div className="flex items-center gap-2">
+                                <FileImage className="h-5 w-5 text-primary" />
+                                <div>
+                                  <p className="text-sm font-medium truncate max-w-[200px]">
+                                    {receiptFile.name}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {(receiptFile.size / 1024).toFixed(1)} KB
+                                  </p>
+                                </div>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={removeFile}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <p className="text-sm text-muted-foreground">
+                          Após anexar o comprovante, clique em "Enviar" para que o administrador aprove sua renovação.
                         </p>
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleRenewalRequest} disabled={isRequesting}>
-                        {isRequesting ? "Enviando..." : "Confirmar Pagamento"}
+                      <AlertDialogCancel onClick={removeFile}>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction 
+                        onClick={handleRenewalRequest} 
+                        disabled={isRequesting || !receiptFile}
+                      >
+                        {isUploading ? "Enviando..." : isRequesting ? "Processando..." : "Enviar Comprovante"}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
