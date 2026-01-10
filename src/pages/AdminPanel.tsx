@@ -8,7 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle, Download, Paperclip, FileImage } from "lucide-react";
+import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle, Download, Paperclip, FileImage, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -82,6 +83,7 @@ const AdminPanel = () => {
   const [renewalRequests, setRenewalRequests] = useState<RenewalRequest[]>([]);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedUserForPayment, setSelectedUserForPayment] = useState<{ id: string; email: string; name: string | null } | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [stats, setStats] = useState<Stats>({
     totalUsers: 0,
     authorizedUsers: 0,
@@ -596,15 +598,43 @@ const AdminPanel = () => {
             </TabsTrigger>
           </TabsList>
 
-          {/* Users Tab */}
           <TabsContent value="users">
             <Card>
               <CardHeader>
-                <CardTitle>Gerenciar Usuários</CardTitle>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <CardTitle>Gerenciar Usuários</CardTitle>
+                  <div className="relative w-full md:w-72">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Buscar por nome ou email..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-9 pr-9"
+                    />
+                    {searchQuery && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                        onClick={() => setSearchQuery("")}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {profiles.map((profile) => (
+                  {profiles
+                    .filter((profile) => {
+                      if (!searchQuery.trim()) return true;
+                      const query = searchQuery.toLowerCase().trim();
+                      const name = (profile.full_name || "").toLowerCase();
+                      const email = profile.email.toLowerCase();
+                      return name.includes(query) || email.includes(query);
+                    })
+                    .map((profile) => (
                     <div
                       key={profile.id}
                       className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4"
@@ -768,6 +798,18 @@ const AdminPanel = () => {
                       </div>
                     </div>
                   ))}
+                  {profiles.filter((profile) => {
+                    if (!searchQuery.trim()) return true;
+                    const query = searchQuery.toLowerCase().trim();
+                    const name = (profile.full_name || "").toLowerCase();
+                    const email = profile.email.toLowerCase();
+                    return name.includes(query) || email.includes(query);
+                  }).length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Search className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>Nenhum usuário encontrado para "{searchQuery}"</p>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
