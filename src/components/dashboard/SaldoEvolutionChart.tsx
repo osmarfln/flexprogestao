@@ -1,8 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Transaction } from "@/pages/Dashboard";
 import {
-  LineChart,
-  Line,
+  ComposedChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -10,6 +10,7 @@ import {
   Legend,
   ResponsiveContainer,
   ReferenceLine,
+  Cell,
 } from "recharts";
 import { TrendingUp } from "lucide-react";
 
@@ -20,6 +21,8 @@ interface SaldoEvolutionChartProps {
 interface MonthData {
   month: string;
   saldo: number;
+  saldoPositivo: number;
+  saldoNegativo: number;
   tendencia?: number;
   previsao?: number;
   tipo: "historico" | "previsao";
@@ -88,6 +91,8 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
     return {
       month: data.month,
       saldo: saldoAcumulado,
+      saldoPositivo: saldoAcumulado >= 0 ? saldoAcumulado : 0,
+      saldoNegativo: saldoAcumulado < 0 ? saldoAcumulado : 0,
       tipo: "historico" as const,
     };
   });
@@ -121,7 +126,9 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
       
       evolutionData.push({
         month: monthYear,
-        saldo: lastSaldo, // Manter o último saldo histórico para conexão visual
+        saldo: 0,
+        saldoPositivo: 0,
+        saldoNegativo: 0,
         previsao: previsaoSaldo,
         tendencia: previsaoSaldo,
         tipo: "previsao",
@@ -158,22 +165,24 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
-      const isPrevisao = payload[0].payload.tipo === "previsao";
+      const data = payload[0].payload;
+      const isPrevisao = data.tipo === "previsao";
+      const valorPrincipal = isPrevisao ? data.previsao : data.saldo;
+      
       return (
         <div className="bg-background border border-border rounded-lg p-3 shadow-lg">
           <p className="font-semibold mb-2">
             {formatMonth(label)}
             {isPrevisao && " (Previsão)"}
           </p>
-          {payload.map((entry: any, index: number) => (
-            <p
-              key={index}
-              className="text-sm"
-              style={{ color: entry.color }}
-            >
-              {entry.name}: {formatCurrency(entry.value)}
+          <p className={`text-sm font-bold ${valorPrincipal >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            Saldo: {formatCurrency(valorPrincipal)}
+          </p>
+          {data.tendencia !== undefined && (
+            <p className="text-sm text-muted-foreground">
+              Tendência: {formatCurrency(data.tendencia)}
             </p>
-          ))}
+          )}
         </div>
       );
     }
@@ -207,7 +216,7 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
         {evolutionData.length > 0 ? (
           <>
             <ResponsiveContainer width="100%" height={400}>
-              <LineChart data={evolutionData}>
+              <ComposedChart data={evolutionData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis
                   dataKey="month"
@@ -223,46 +232,45 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend />
-                <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" />
+                <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeWidth={2} />
                 
-                {/* Linha de Saldo Histórico */}
-                <Line
-                  type="monotone"
-                  dataKey="saldo"
-                  name="Saldo Real"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={3}
-                  dot={{ fill: "hsl(var(--primary))", r: 5 }}
-                  activeDot={{ r: 7 }}
-                  connectNulls
+                {/* Barras Verticais para Saldo Positivo (Verde) */}
+                <Bar
+                  dataKey="saldoPositivo"
+                  name="Saldo Positivo"
+                  fill="hsl(142, 76%, 36%)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={40}
                 />
                 
-                {/* Linha de Tendência */}
-                {evolutionData.some(d => d.tendencia) && (
-                  <Line
-                    type="monotone"
-                    dataKey="tendencia"
-                    name="Tendência"
-                    stroke="hsl(var(--chart-3))"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={false}
-                  />
-                )}
+                {/* Barras Verticais para Saldo Negativo (Vermelho) */}
+                <Bar
+                  dataKey="saldoNegativo"
+                  name="Saldo Negativo"
+                  fill="hsl(0, 84%, 60%)"
+                  radius={[0, 0, 4, 4]}
+                  maxBarSize={40}
+                />
                 
-                {/* Linha de Previsão */}
-                {evolutionData.some(d => d.previsao) && (
-                  <Line
-                    type="monotone"
-                    dataKey="previsao"
-                    name="Previsão"
-                    stroke="hsl(var(--chart-2))"
-                    strokeWidth={2}
-                    strokeDasharray="3 3"
-                    dot={{ fill: "hsl(var(--chart-2))", r: 4 }}
-                  />
-                )}
-              </LineChart>
+                {/* Barras de Previsão (com padrão diferente) */}
+                <Bar
+                  dataKey="previsao"
+                  name="Previsão"
+                  fill="hsl(var(--chart-2))"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={40}
+                  opacity={0.6}
+                >
+                  {evolutionData.map((entry, index) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={entry.previsao && entry.previsao >= 0 ? "hsl(142, 76%, 36%)" : "hsl(0, 84%, 60%)"}
+                      opacity={0.5}
+                      strokeDasharray="5 5"
+                    />
+                  ))}
+                </Bar>
+              </ComposedChart>
             </ResponsiveContainer>
             
             <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -291,9 +299,8 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
 
             <div className="mt-4 p-4 bg-muted/50 rounded-lg">
               <p className="text-sm text-muted-foreground">
-                <strong>📊 Análise:</strong> A linha azul sólida mostra o saldo real acumulado. 
-                A linha tracejada laranja indica a tendência baseada no histórico. 
-                A linha tracejada verde projeta o saldo para os próximos 3 meses.
+                <strong>📊 Análise:</strong> As barras verdes mostram saldos positivos e as vermelhas saldos negativos. 
+                As barras mais transparentes indicam a previsão para os próximos 3 meses.
                 {tendenciaPercent > 0 
                   ? " Sua tendência é positiva! Continue assim para aumentar seu patrimônio."
                   : tendenciaPercent < -5
