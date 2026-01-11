@@ -24,6 +24,7 @@ const parseLocalDate = (dateString: string): Date => {
 
 interface TransactionsListProps {
   transactions: Transaction[];
+  allTransactions?: Transaction[];
   banks: Bank[];
   onPayTransaction: (transaction: Transaction) => void;
   onRefresh: () => void;
@@ -31,6 +32,7 @@ interface TransactionsListProps {
 
 export const TransactionsList = ({
   transactions,
+  allTransactions,
   banks,
   onPayTransaction,
   onRefresh,
@@ -111,13 +113,16 @@ export const TransactionsList = ({
   }, [selectedTransaction?.bank_account_id, selectedTransaction?.attachment_path]);
 
   const filterTransactions = (status: string) => {
-    let filtered = status === "todos" ? transactions : transactions.filter((t) => t.status === status);
+    // Se houver termo de busca, buscar em TODAS as transações
+    const sourceTransactions = searchTerm.trim() && allTransactions ? allTransactions : transactions;
+    
+    let filtered = status === "todos" ? sourceTransactions : sourceTransactions.filter((t) => t.status === status);
     
     // Aplicar busca se houver termo de pesquisa
     if (searchTerm.trim()) {
       const search = searchTerm.toLowerCase().trim();
       filtered = filtered.filter((t) => {
-        // Buscar em descrição
+        // Buscar em descrição (nome do lançamento)
         const matchDescription = t.descricao.toLowerCase().includes(search);
         
         // Buscar em categoria
@@ -810,7 +815,7 @@ export const TransactionsList = ({
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nome, valor ou categoria..."
+              placeholder="Buscar em todos os meses..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 pr-9 h-9"
