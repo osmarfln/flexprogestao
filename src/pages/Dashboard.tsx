@@ -654,6 +654,7 @@ const Dashboard = () => {
         {/* Lista de Transações */}
         <TransactionsList
           transactions={transactions}
+          allTransactions={allTransactions}
           banks={banks}
           onPayTransaction={handlePayTransaction}
           onRefresh={refreshData}
