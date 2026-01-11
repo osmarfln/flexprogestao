@@ -121,19 +121,31 @@ export const TransactionsList = ({
     // Aplicar busca se houver termo de pesquisa
     if (searchTerm.trim()) {
       const search = searchTerm.toLowerCase().trim();
+      console.log('🔍 Buscando por:', search);
+      console.log('📊 Total de transações para buscar:', sourceTransactions.length);
+      
       filtered = filtered.filter((t) => {
         // Buscar em descrição (nome do lançamento)
-        const matchDescription = t.descricao.toLowerCase().includes(search);
+        const descricaoLower = (t.descricao || '').toLowerCase();
+        const matchDescription = descricaoLower.includes(search);
         
         // Buscar em categoria
-        const matchCategory = t.categoria.toLowerCase().includes(search);
+        const categoriaLower = (t.categoria || '').toLowerCase();
+        const matchCategory = categoriaLower.includes(search);
         
         // Buscar em valor (permitir busca por números parciais)
-        const valorString = t.valor.toString();
-        const matchValue = valorString.includes(search.replace(/[^\d]/g, ''));
+        const valorString = (t.valor || 0).toString();
+        const searchDigits = search.replace(/[^\d]/g, '');
+        const matchValue = searchDigits.length > 0 && valorString.includes(searchDigits);
+        
+        if (matchDescription) {
+          console.log('✅ Match encontrado em descrição:', t.descricao);
+        }
         
         return matchDescription || matchCategory || matchValue;
       });
+      
+      console.log('📋 Resultados encontrados:', filtered.length);
     }
     
     return filtered;
