@@ -270,14 +270,31 @@ export default function PagarMensalidade() {
                   Pagamento via Pix
                 </h3>
                 <div className="flex flex-col items-center gap-4">
-                  <img
-                    src={pixQrCode}
-                    alt="QR Code Pix"
-                    className="w-48 h-48 rounded-lg border-4 border-primary/20 shadow-md"
-                  />
-                  <p className="text-sm text-muted-foreground text-center">
-                    Escaneie o QR Code com o app do seu banco para pagar
-                  </p>
+                  <button
+                    type="button"
+                    onClick={copyPixKey}
+                    className="relative group cursor-pointer focus:outline-none"
+                    title="Clique para copiar a chave Pix"
+                  >
+                    <img
+                      src={pixQrCode}
+                      alt="QR Code Pix"
+                      className="w-48 h-48 rounded-lg border-4 border-primary/20 shadow-md transition-opacity group-hover:opacity-80"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="bg-background/90 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow">
+                        Copiar chave Pix
+                      </span>
+                    </div>
+                  </button>
+                  <div className="text-center space-y-0.5">
+                    <p className="text-[11px] text-muted-foreground font-medium">
+                      Chave Pix: telefone
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      Copia ou aponte sua câmera
+                    </p>
+                  </div>
                 </div>
                 <div className="text-center pt-2 border-t border-border">
                   <p className="text-lg font-bold text-primary">
