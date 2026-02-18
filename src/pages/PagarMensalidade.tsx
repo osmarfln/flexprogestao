@@ -411,16 +411,21 @@ export default function PagarMensalidade() {
                 </AlertDialog>
               </div>
 
-              <div className="text-center pt-4 space-y-2">
+              <div className="text-center pt-4 space-y-1">
                 <p className="text-sm font-semibold text-foreground">
                   Sistema desenvolvido por
                 </p>
                 <p className="text-lg font-bold text-primary">
                   OSMARJR Sistemas®
                 </p>
-                <p className="text-sm text-muted-foreground">
-                  Agradecemos pela sua confiança!
-                </p>
+                <a
+                  href="https://osmarjrsistemas.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-primary underline underline-offset-2 hover:opacity-80 transition-opacity"
+                >
+                  suporte clica aqui
+                </a>
               </div>
             </CardContent>
           </Card>

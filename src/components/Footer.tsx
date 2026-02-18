@@ -27,9 +27,19 @@ export const Footer = () => {
               Copyright Todos os Direitos Reservados
             </p>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>Desenvolvimento</span>
-            <span className="font-semibold text-foreground">OSMARJR Sistemas®</span>
+          <div className="flex flex-col items-center gap-0.5 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <span>Desenvolvimento</span>
+              <span className="font-semibold text-foreground">OSMARJR Sistemas®</span>
+            </div>
+            <a
+              href="https://osmarjrsistemas.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[10px] text-primary underline underline-offset-2 hover:opacity-80 transition-opacity"
+            >
+              suporte clica aqui
+            </a>
           </div>
         </div>
       </div>
