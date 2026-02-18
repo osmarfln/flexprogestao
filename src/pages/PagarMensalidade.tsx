@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Copy, Star, Sparkles, Upload, FileImage, X, Paperclip, Send } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Star, Sparkles, Upload, FileImage, X, Paperclip, Send } from "lucide-react";
+import pixQrCode from "@/assets/pix-qrcode.jpg";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -268,22 +269,17 @@ export default function PagarMensalidade() {
                 <h3 className="font-semibold text-lg text-center">
                   Pagamento via Pix
                 </h3>
-                <div className="flex items-center justify-center gap-3">
-                  <code className="bg-background px-4 py-2 rounded border text-lg font-mono">
-                    {chavePix}
-                  </code>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={copyPixKey}
-                  >
-                    <Copy className="h-4 w-4" />
-                  </Button>
+                <div className="flex flex-col items-center gap-4">
+                  <img
+                    src={pixQrCode}
+                    alt="QR Code Pix"
+                    className="w-48 h-48 rounded-lg border-4 border-primary/20 shadow-md"
+                  />
+                  <p className="text-sm text-muted-foreground text-center">
+                    Escaneie o QR Code com o app do seu banco para pagar
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground text-center">
-                  Clique no ícone para copiar a chave Pix
-                </p>
-                <div className="text-center pt-2">
+                <div className="text-center pt-2 border-t border-border">
                   <p className="text-lg font-bold text-primary">
                     Valor a pagar: {currentPlan.price}
                   </p>

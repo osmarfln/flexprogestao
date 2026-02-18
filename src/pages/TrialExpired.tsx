@@ -5,6 +5,7 @@ import { ShieldX, CreditCard, Sparkles, LogOut } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import flexproLogo from "@/assets/flexpro-logo.png";
+import pixQrCode from "@/assets/pix-qrcode.jpg";
 
 const TrialExpired = () => {
   const navigate = useNavigate();
@@ -75,10 +76,16 @@ const TrialExpired = () => {
               <p className="text-xs text-muted-foreground mt-1">por mês</p>
             </div>
 
-            {/* Pix Info */}
-            <div className="text-center p-4 bg-muted rounded-lg">
-              <p className="text-sm font-medium mb-2">Chave Pix para pagamento:</p>
-              <p className="font-mono font-bold text-lg">48991090922</p>
+            {/* QR Code Pix */}
+            <div className="text-center p-4 bg-muted rounded-lg space-y-3">
+              <p className="text-sm font-medium">Escaneie o QR Code para pagar via Pix:</p>
+              <div className="flex justify-center">
+                <img
+                  src={pixQrCode}
+                  alt="QR Code Pix"
+                  className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md"
+                />
+              </div>
             </div>
 
             {/* Actions */}
