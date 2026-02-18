@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Copy, Upload, Paperclip, FileImage, X } from "lucide-react";
+import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Upload, Paperclip, FileImage, X } from "lucide-react";
+import pixQrCode from "@/assets/pix-qrcode.jpg";
 import { format, differenceInDays, isPast, differenceInHours } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -78,7 +79,7 @@ const UserProfile = () => {
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const chavePix = "48991090922";
+  
 
   useEffect(() => {
     if (user) {
@@ -204,10 +205,6 @@ const UserProfile = () => {
     }
   };
 
-  const copyPixKey = () => {
-    navigator.clipboard.writeText(chavePix);
-    toast.success("Chave Pix copiada!");
-  };
 
   const getSubscriptionStatus = () => {
     // Check if user has an active subscription
@@ -405,12 +402,13 @@ const UserProfile = () => {
                         <p>Para renovar sua assinatura, realize o pagamento via Pix:</p>
                         
                         <div className="bg-muted p-4 rounded-lg text-center space-y-3">
-                          <p className="text-sm text-muted-foreground">Chave Pix</p>
-                          <div className="flex items-center justify-center gap-2">
-                            <p className="font-mono font-bold text-lg">{chavePix}</p>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={copyPixKey}>
-                              <Copy className="h-4 w-4" />
-                            </Button>
+                          <p className="text-sm font-medium text-foreground">Escaneie o QR Code para pagar:</p>
+                          <div className="flex justify-center">
+                            <img
+                              src={pixQrCode}
+                              alt="QR Code Pix"
+                              className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md"
+                            />
                           </div>
                           <div className="pt-2 border-t border-border">
                             <p className="text-sm text-muted-foreground">
