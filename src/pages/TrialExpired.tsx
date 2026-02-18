@@ -69,16 +69,26 @@ const TrialExpired = () => {
               </div>
             </div>
 
-            {/* Price */}
-            <div className="text-center p-4 bg-primary/10 rounded-lg">
-              <p className="text-sm text-muted-foreground mb-1">Plano Mensal</p>
-              <p className="text-3xl font-bold text-primary">R$ 7,90</p>
-              <p className="text-xs text-muted-foreground mt-1">por mês</p>
+            {/* Pricing */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="text-center p-3 bg-primary/10 rounded-lg">
+                <p className="text-xs text-muted-foreground mb-1">Plano Mensal</p>
+                <p className="text-2xl font-bold text-primary">R$ 14,90</p>
+                <p className="text-xs text-muted-foreground mt-1">30 dias</p>
+              </div>
+              <div className="text-center p-3 bg-primary/10 rounded-lg relative">
+                <div className="absolute -top-2 left-1/2 -translate-x-1/2">
+                  <span className="bg-secondary text-secondary-foreground text-[10px] px-2 py-0.5 rounded-full font-medium">Popular</span>
+                </div>
+                <p className="text-xs text-muted-foreground mb-1">Plano Anual</p>
+                <p className="text-2xl font-bold text-primary">R$ 149,00</p>
+                <p className="text-xs text-muted-foreground mt-1">365 dias</p>
+              </div>
             </div>
 
             {/* QR Code Pix */}
             <div className="text-center p-4 bg-muted rounded-lg space-y-3">
-              <p className="text-sm font-medium">Escaneie o QR Code para pagar via Pix:</p>
+              <p className="text-sm font-medium">📱 Passo 1: Escaneie o QR Code para pagar via Pix</p>
               <div className="flex justify-center">
                 <img
                   src={pixQrCode}
@@ -86,6 +96,19 @@ const TrialExpired = () => {
                   className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md"
                 />
               </div>
+              <p className="text-xs text-muted-foreground">
+                Abra o app do seu banco → Pix → Ler QR Code
+              </p>
+            </div>
+
+            {/* Step 2 */}
+            <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+              <p className="text-sm font-medium text-foreground">
+                📎 Passo 2: Envie o comprovante
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Após pagar, acesse seu perfil, selecione o plano desejado, anexe o comprovante e aguarde a confirmação do administrador.
+              </p>
             </div>
 
             {/* Actions */}
@@ -96,11 +119,10 @@ const TrialExpired = () => {
                 onClick={() => navigate("/perfil")}
               >
                 <CreditCard className="h-4 w-4" />
-                Assinar Agora
+                Ir para Meu Perfil → Enviar Comprovante
               </Button>
               <p className="text-xs text-center text-muted-foreground">
-                Após realizar o pagamento via Pix, acesse seu perfil e clique em "Renovar Assinatura" 
-                para enviar a confirmação ao administrador. Seu acesso será liberado após a aprovação.
+                🔒 Seu acesso será liberado <strong>somente após o administrador confirmar</strong> o recebimento do pagamento.
               </p>
               <Button 
                 variant="outline"

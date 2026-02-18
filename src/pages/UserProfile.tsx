@@ -372,16 +372,16 @@ const UserProfile = () => {
 
               {/* Renewal Request Status */}
               {pendingRequest && (
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mt-4">
-                  <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                    <Clock className="h-4 w-4" />
-                    <span className="font-medium">Solicitação de Renovação Pendente</span>
+                <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mt-4 space-y-2">
+                  <div className="flex items-center gap-2 text-primary">
+                    <Clock className="h-4 w-4 shrink-0" />
+                    <span className="font-medium">Comprovante enviado — Aguardando Admin</span>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Enviada em {format(new Date(pendingRequest.requested_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                  <p className="text-xs text-muted-foreground">
+                    Enviado em {format(new Date(pendingRequest.requested_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    Aguardando confirmação do administrador.
+                  <p className="text-xs text-muted-foreground">
+                    🔒 Seu acesso será liberado <strong>somente após o administrador confirmar</strong> o recebimento do pagamento Pix.
                   </p>
                 </div>
               )}
