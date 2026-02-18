@@ -5,82 +5,93 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Calculator, TrendingUp, Loader2, RefreshCw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 
 interface CurrencyRates {
-  USD: number;
-  EUR: number;
-  GBP: number;
-  JPY: number;
-  BTC: number;
+  USD: number; EUR: number; GBP: number; JPY: number;
+  CAD: number; AUD: number; CHF: number; ARS: number;
+  MXN: number; CNY: number; BTC: number; ETH: number;
+  [key: string]: number;
 }
+
+interface IndexData { value: number; change: number; }
+
+const CURRENCIES = [
+  { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
+  { code: "USD", name: "Dólar Americano", flag: "🇺🇸" },
+  { code: "EUR", name: "Euro", flag: "🇪🇺" },
+  { code: "GBP", name: "Libra Esterlina", flag: "🇬🇧" },
+  { code: "JPY", name: "Iene Japonês", flag: "🇯🇵" },
+  { code: "CAD", name: "Dólar Canadense", flag: "🇨🇦" },
+  { code: "AUD", name: "Dólar Australiano", flag: "🇦🇺" },
+  { code: "CHF", name: "Franco Suíço", flag: "🇨🇭" },
+  { code: "ARS", name: "Peso Argentino", flag: "🇦🇷" },
+  { code: "MXN", name: "Peso Mexicano", flag: "🇲🇽" },
+  { code: "CNY", name: "Yuan Chinês", flag: "🇨🇳" },
+  { code: "BTC", name: "Bitcoin", flag: "₿" },
+  { code: "ETH", name: "Ethereum", flag: "Ξ" },
+];
+
+const RATE_CARDS = [
+  { code: "USD", label: "Dólar", flag: "🇺🇸", color: "from-green-500/10 to-green-500/5", border: "border-green-500/30" },
+  { code: "EUR", label: "Euro", flag: "🇪🇺", color: "from-blue-500/10 to-blue-500/5", border: "border-blue-500/30" },
+  { code: "GBP", label: "Libra", flag: "🇬🇧", color: "from-indigo-500/10 to-indigo-500/5", border: "border-indigo-500/30" },
+  { code: "JPY", label: "Iene", flag: "🇯🇵", color: "from-red-500/10 to-red-500/5", border: "border-red-500/30" },
+  { code: "CAD", label: "Dólar CA", flag: "🇨🇦", color: "from-rose-500/10 to-rose-500/5", border: "border-rose-500/30" },
+  { code: "AUD", label: "Dólar AU", flag: "🇦🇺", color: "from-yellow-500/10 to-yellow-500/5", border: "border-yellow-500/30" },
+  { code: "CHF", label: "Franco CH", flag: "🇨🇭", color: "from-orange-500/10 to-orange-500/5", border: "border-orange-500/30" },
+  { code: "ARS", label: "Peso AR", flag: "🇦🇷", color: "from-sky-500/10 to-sky-500/5", border: "border-sky-500/30" },
+  { code: "MXN", label: "Peso MX", flag: "🇲🇽", color: "from-emerald-500/10 to-emerald-500/5", border: "border-emerald-500/30" },
+  { code: "CNY", label: "Yuan CN", flag: "🇨🇳", color: "from-amber-500/10 to-amber-500/5", border: "border-amber-500/30" },
+  { code: "BTC", label: "Bitcoin", flag: "₿", color: "from-orange-400/10 to-orange-400/5", border: "border-orange-400/30", crypto: true },
+  { code: "ETH", label: "Ethereum", flag: "Ξ", color: "from-purple-500/10 to-purple-500/5", border: "border-purple-500/30", crypto: true },
+];
 
 const FinancialCenter = () => {
   const navigate = useNavigate();
   const [rates, setRates] = useState<CurrencyRates | null>(null);
+  const [indices, setIndices] = useState<Record<string, IndexData>>({});
   const [isLoadingRates, setIsLoadingRates] = useState(true);
-  const [lastUpdate, setLastUpdate] = useState<string>("");
+  const [lastUpdate, setLastUpdate] = useState("");
+  const [referenceDate, setReferenceDate] = useState("");
+  const [source, setSource] = useState("");
 
-  // Calculator states
+  // Calculator
   const [calcDisplay, setCalcDisplay] = useState("0");
   const [calcPrevValue, setCalcPrevValue] = useState<number | null>(null);
   const [calcOperation, setCalcOperation] = useState<string | null>(null);
+  const [calcHasDecimal, setCalcHasDecimal] = useState(false);
 
-  // Converter states
+  // Converter
   const [amount, setAmount] = useState("1");
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("BRL");
   const [convertedValue, setConvertedValue] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadCurrencyRates();
-  }, []);
+  useEffect(() => { loadCurrencyRates(); }, []);
 
   useEffect(() => {
-    if (rates && amount) {
-      convertCurrency();
-    }
+    if (rates && amount) convertCurrency();
   }, [amount, fromCurrency, toCurrency, rates]);
 
   const loadCurrencyRates = async () => {
     setIsLoadingRates(true);
     try {
-      console.log("📞 Chamando currency-rates edge function...");
-      
       const { data, error } = await supabase.functions.invoke("currency-rates");
-      
-      console.log("📥 Resposta recebida:", { data, error });
-      
-      if (error) {
-        console.error("❌ Erro da edge function:", error);
-        
-        // Treat specific errors
-        if (error.message?.includes("429")) {
-          toast.error("Limite de requisições excedido. Tente novamente mais tarde.");
-        } else if (error.message?.includes("402")) {
-          toast.error("Créditos insuficientes para buscar cotações.");
-        } else {
-          toast.error(`Erro ao carregar cotações: ${error.message}`);
-        }
-        return;
-      }
-      
-      if (!data?.rates) {
-        console.error("❌ Resposta sem dados de cotação:", data);
-        toast.error("Resposta inválida do servidor");
-        return;
-      }
-      
-      console.log("✅ Cotações carregadas:", data.rates);
+      if (error) { toast.error(`Erro ao carregar cotações: ${error.message}`); return; }
+      if (!data?.rates) { toast.error("Resposta inválida do servidor"); return; }
       setRates(data.rates);
+      setIndices(data.indices || {});
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
-      toast.success("Cotações atualizadas com sucesso!");
-      
-    } catch (error: any) {
-      console.error("💥 Erro inesperado:", error);
+      setReferenceDate(data.referenceDate || "");
+      setSource(data.source || "");
+      toast.success("Cotações atualizadas!");
+    } catch {
       toast.error("Erro ao carregar cotações");
     } finally {
       setIsLoadingRates(false);
@@ -89,254 +100,301 @@ const FinancialCenter = () => {
 
   const convertCurrency = () => {
     if (!rates || !amount) return;
-
     const amountNum = parseFloat(amount);
     if (isNaN(amountNum)) return;
-
     let result = amountNum;
-
-    // Convert from source currency to BRL
-    if (fromCurrency !== "BRL") {
-      result = result * rates[fromCurrency as keyof CurrencyRates];
-    }
-
-    // Convert from BRL to target currency
-    if (toCurrency !== "BRL") {
-      result = result / rates[toCurrency as keyof CurrencyRates];
-    }
-
+    if (fromCurrency !== "BRL") result = result * rates[fromCurrency];
+    if (toCurrency !== "BRL") result = result / rates[toCurrency];
     setConvertedValue(result);
   };
 
-  // Calculator functions
+  const swapCurrencies = () => {
+    setFromCurrency(toCurrency);
+    setToCurrency(fromCurrency);
+  };
+
+  // Calculator
   const handleCalcNumber = (num: string) => {
-    if (calcDisplay === "0") {
-      setCalcDisplay(num);
-    } else {
-      setCalcDisplay(calcDisplay + num);
-    }
+    if (num === "." && calcHasDecimal) return;
+    if (num === ".") setCalcHasDecimal(true);
+    setCalcDisplay(prev => prev === "0" && num !== "." ? num : prev + num);
   };
 
   const handleCalcOperation = (op: string) => {
     setCalcPrevValue(parseFloat(calcDisplay));
     setCalcOperation(op);
     setCalcDisplay("0");
+    setCalcHasDecimal(false);
   };
 
   const handleCalcEquals = () => {
     if (calcPrevValue === null || calcOperation === null) return;
-
     const current = parseFloat(calcDisplay);
-    let result = 0;
-
-    switch (calcOperation) {
-      case "+":
-        result = calcPrevValue + current;
-        break;
-      case "-":
-        result = calcPrevValue - current;
-        break;
-      case "×":
-        result = calcPrevValue * current;
-        break;
-      case "÷":
-        result = calcPrevValue / current;
-        break;
-    }
-
-    setCalcDisplay(result.toString());
+    const ops: Record<string, number> = {
+      "+": calcPrevValue + current,
+      "-": calcPrevValue - current,
+      "×": calcPrevValue * current,
+      "÷": current !== 0 ? calcPrevValue / current : 0,
+    };
+    const result = ops[calcOperation] ?? 0;
+    setCalcDisplay(Number(result.toFixed(8)).toString());
     setCalcPrevValue(null);
     setCalcOperation(null);
+    setCalcHasDecimal(false);
   };
 
   const handleCalcClear = () => {
     setCalcDisplay("0");
     setCalcPrevValue(null);
     setCalcOperation(null);
+    setCalcHasDecimal(false);
   };
+
+  const formatRate = (code: string, value: number) => {
+    if (!value) return "—";
+    if (code === "BTC" || code === "ETH") return `R$ ${value.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+    if (code === "JPY" || code === "ARS" || code === "MXN") return `R$ ${value.toFixed(4)}`;
+    return `R$ ${value.toFixed(2)}`;
+  };
+
+  const getIndexDisplay = (symbol: string) => {
+    const data = indices[symbol];
+    if (!data) return null;
+    return data;
+  };
+
+  const ibov = getIndexDisplay("^BVSP");
+  const bova = getIndexDisplay("BOVA11.SA");
+  const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
+  const xfix = getIndexDisplay("XFIX11.SA");
+
+  const IndexCard = ({ name, symbol, data, desc }: { name: string; symbol: string; data: IndexData | null; desc: string }) => (
+    <div className={`p-4 rounded-lg border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30" : "from-red-500/10 to-red-500/5 border-red-500/30"}`}>
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xs text-muted-foreground">{desc}</p>
+          <p className="font-bold text-sm mt-0.5">{name}</p>
+        </div>
+        {data ? (
+          <Badge variant={data.change >= 0 ? "default" : "destructive"} className="text-xs gap-1">
+            {data.change >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+            {data.change >= 0 ? "+" : ""}{data.change.toFixed(2)}%
+          </Badge>
+        ) : <Badge variant="secondary" className="text-xs">—</Badge>}
+      </div>
+      <p className="text-xl font-bold mt-2">
+        {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
+      </p>
+      <p className="text-xs text-muted-foreground mt-1">{symbol}</p>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b border-border bg-card sticky top-0 z-40">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
+        <div className="container mx-auto px-4 py-3 md:py-4">
+          <div className="flex items-center gap-3">
             <Button onClick={() => navigate("/")} variant="ghost" size="sm">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Centro Financeiro</h1>
-              <p className="text-sm text-muted-foreground">Calculadora e conversão de moedas</p>
+              <h1 className="text-xl md:text-2xl font-bold text-foreground">Centro Financeiro</h1>
+              <p className="text-xs text-muted-foreground">Cotações em tempo real · Bolsas · Conversão de moedas</p>
             </div>
+            <Button onClick={loadCurrencyRates} disabled={isLoadingRates} size="sm" variant="outline" className="ml-auto">
+              <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
+              Atualizar
+            </Button>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 space-y-8 flex-1">
-        {/* Currency Rates */}
+      <main className="container mx-auto px-4 py-6 space-y-6 flex-1">
+
+        {/* Cotações */}
         <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
-                  Cotações do Dia
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <DollarSign className="h-5 w-5 text-primary" />
+                  Cotações em Tempo Real
                 </CardTitle>
-                <CardDescription>
-                  {lastUpdate ? `Última atualização: ${lastUpdate}` : "Carregando..."}
+                <CardDescription className="text-xs mt-0.5">
+                  {lastUpdate ? `Atualizado: ${lastUpdate}` : "Carregando..."}{referenceDate ? ` · Ref: ${referenceDate}` : ""}
+                  {source ? ` · ${source}` : ""}
                 </CardDescription>
               </div>
-              <Button onClick={loadCurrencyRates} disabled={isLoadingRates} size="sm" variant="outline">
-                <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
-                Atualizar
-              </Button>
             </div>
           </CardHeader>
           <CardContent>
             {isLoadingRates ? (
-              <div className="flex justify-center py-8">
+              <div className="flex justify-center py-10">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : rates ? (
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div className="p-4 border rounded-lg">
-                  <p className="text-sm text-muted-foreground">USD (Dólar)</p>
-                  <p className="text-2xl font-bold">R$ {rates.USD.toFixed(2)}</p>
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <p className="text-sm text-muted-foreground">EUR (Euro)</p>
-                  <p className="text-2xl font-bold">R$ {rates.EUR.toFixed(2)}</p>
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <p className="text-sm text-muted-foreground">GBP (Libra)</p>
-                  <p className="text-2xl font-bold">R$ {rates.GBP.toFixed(2)}</p>
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <p className="text-sm text-muted-foreground">JPY (Iene)</p>
-                  <p className="text-2xl font-bold">R$ {rates.JPY.toFixed(4)}</p>
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <p className="text-sm text-muted-foreground">BTC (Bitcoin)</p>
-                  <p className="text-2xl font-bold">R$ {rates.BTC.toLocaleString('pt-BR')}</p>
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
+                {RATE_CARDS.map(({ code, label, flag, color, border, crypto }) => (
+                  <div key={code} className={`p-3 rounded-lg border bg-gradient-to-br ${color} ${border} flex flex-col gap-1`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg">{flag}</span>
+                      {crypto && <Badge variant="secondary" className="text-xs px-1 py-0">Crypto</Badge>}
+                    </div>
+                    <p className="text-xs text-muted-foreground font-medium">{label}</p>
+                    <p className="text-base font-bold text-foreground leading-tight">
+                      {formatRate(code, rates[code])}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{code}/BRL</p>
+                  </div>
+                ))}
               </div>
-            ) : null}
+            ) : (
+              <p className="text-center text-muted-foreground py-6">Nenhuma cotação disponível</p>
+            )}
           </CardContent>
         </Card>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Calculator */}
+        {/* Bolsas Brasileiras */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <BarChart2 className="h-5 w-5 text-primary" />
+              Bolsas do Brasil
+            </CardTitle>
+            <CardDescription className="text-xs">Índices e ETFs da B3 — dados em tempo real</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingRates ? (
+              <div className="flex justify-center py-6">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice da B3" />
+                <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
+                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps" />
+                <IndexCard name="XFIX11" symbol="XFIX11.SA" data={xfix} desc="FIIs — Fundos Imobiliários" />
+              </div>
+            )}
+            {!isLoadingRates && Object.keys(indices).length === 0 && (
+              <p className="text-center text-muted-foreground text-sm py-4">
+                Dados de bolsa podem estar indisponíveis fora do horário de mercado (seg–sex 10h–18h)
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Calculadora + Conversor */}
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Calculadora */}
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calculator className="h-5 w-5" />
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Calculator className="h-5 w-5 text-primary" />
                 Calculadora
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="bg-muted p-4 rounded-lg text-right text-3xl font-bold min-h-[60px] flex items-center justify-end">
-                  {calcDisplay}
+              <div className="space-y-3">
+                <div className="bg-muted p-4 rounded-lg text-right min-h-[64px] flex flex-col items-end justify-center">
+                  {calcPrevValue !== null && (
+                    <p className="text-xs text-muted-foreground">{calcPrevValue} {calcOperation}</p>
+                  )}
+                  <p className="text-3xl font-bold font-mono truncate max-w-full">{calcDisplay}</p>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
-                  {["7", "8", "9", "÷"].map((btn) => (
-                    <Button
-                      key={btn}
-                      onClick={() => ["÷", "×", "-", "+"].includes(btn) ? handleCalcOperation(btn) : handleCalcNumber(btn)}
-                      variant={["÷", "×", "-", "+"].includes(btn) ? "secondary" : "outline"}
-                    >
+                  {["7","8","9","÷","4","5","6","×","1","2","3","-"].map(btn => (
+                    <Button key={btn} onClick={() => ["÷","×","-","+"].includes(btn) ? handleCalcOperation(btn) : handleCalcNumber(btn)}
+                      variant={["÷","×","-","+"].includes(btn) ? "secondary" : "outline"} className="h-12 text-lg font-semibold">
                       {btn}
                     </Button>
                   ))}
-                  {["4", "5", "6", "×"].map((btn) => (
-                    <Button
-                      key={btn}
-                      onClick={() => ["÷", "×", "-", "+"].includes(btn) ? handleCalcOperation(btn) : handleCalcNumber(btn)}
-                      variant={["÷", "×", "-", "+"].includes(btn) ? "secondary" : "outline"}
-                    >
-                      {btn}
-                    </Button>
-                  ))}
-                  {["1", "2", "3", "-"].map((btn) => (
-                    <Button
-                      key={btn}
-                      onClick={() => ["÷", "×", "-", "+"].includes(btn) ? handleCalcOperation(btn) : handleCalcNumber(btn)}
-                      variant={["÷", "×", "-", "+"].includes(btn) ? "secondary" : "outline"}
-                    >
-                      {btn}
-                    </Button>
-                  ))}
-                  <Button onClick={handleCalcClear} variant="destructive">C</Button>
-                  <Button onClick={() => handleCalcNumber("0")} variant="outline">0</Button>
-                  <Button onClick={handleCalcEquals} variant="default">=</Button>
-                  <Button onClick={() => handleCalcOperation("+")} variant="secondary">+</Button>
+                  <Button onClick={handleCalcClear} variant="destructive" className="h-12 text-lg font-semibold">C</Button>
+                  <Button onClick={() => handleCalcNumber("0")} variant="outline" className="h-12 text-lg font-semibold">0</Button>
+                  <Button onClick={() => handleCalcNumber(".")} variant="outline" className="h-12 text-lg font-semibold">.</Button>
+                  <Button onClick={() => handleCalcOperation("+")} variant="secondary" className="h-12 text-lg font-semibold">+</Button>
+                  <Button onClick={handleCalcEquals} variant="default" className="col-span-4 h-12 text-lg font-semibold">=</Button>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Currency Converter */}
+          {/* Conversor */}
           <Card>
-            <CardHeader>
-              <CardTitle>Conversor de Moedas</CardTitle>
-              <CardDescription>PTAX - Banco Central do Brasil</CardDescription>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <ArrowRightLeft className="h-5 w-5 text-primary" />
+                Conversor de Moedas
+              </CardTitle>
+              <CardDescription className="text-xs">10 moedas + criptomoedas · PTAX Banco Central</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <Label>Valor</Label>
-                  <Input
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="Digite o valor"
-                  />
+                  <Label className="text-sm">Valor</Label>
+                  <Input type="number" value={amount} onChange={e => setAmount(e.target.value)}
+                    placeholder="Digite o valor" className="mt-1 text-lg font-semibold" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+
+                <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
                   <div>
-                    <Label>De</Label>
+                    <Label className="text-sm">De</Label>
                     <Select value={fromCurrency} onValueChange={setFromCurrency}>
-                      <SelectTrigger>
+                      <SelectTrigger className="mt-1">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="BRL">BRL (Real)</SelectItem>
-                        <SelectItem value="USD">USD (Dólar)</SelectItem>
-                        <SelectItem value="EUR">EUR (Euro)</SelectItem>
-                        <SelectItem value="GBP">GBP (Libra)</SelectItem>
-                        <SelectItem value="JPY">JPY (Iene)</SelectItem>
-                        <SelectItem value="BTC">BTC (Bitcoin)</SelectItem>
+                        {CURRENCIES.map(c => (
+                          <SelectItem key={c.code} value={c.code}>
+                            <span className="mr-2">{c.flag}</span>{c.code} — {c.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
+                  <Button variant="ghost" size="icon" onClick={swapCurrencies} className="mb-0.5 shrink-0">
+                    <ArrowRightLeft className="h-4 w-4" />
+                  </Button>
                   <div>
-                    <Label>Para</Label>
+                    <Label className="text-sm">Para</Label>
                     <Select value={toCurrency} onValueChange={setToCurrency}>
-                      <SelectTrigger>
+                      <SelectTrigger className="mt-1">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="BRL">BRL (Real)</SelectItem>
-                        <SelectItem value="USD">USD (Dólar)</SelectItem>
-                        <SelectItem value="EUR">EUR (Euro)</SelectItem>
-                        <SelectItem value="GBP">GBP (Libra)</SelectItem>
-                        <SelectItem value="JPY">JPY (Iene)</SelectItem>
-                        <SelectItem value="BTC">BTC (Bitcoin)</SelectItem>
+                        {CURRENCIES.map(c => (
+                          <SelectItem key={c.code} value={c.code}>
+                            <span className="mr-2">{c.flag}</span>{c.code} — {c.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
-                {convertedValue !== null && (
-                  <div className="bg-primary/10 p-4 rounded-lg text-center">
-                    <p className="text-sm text-muted-foreground">Resultado</p>
+
+                {convertedValue !== null && rates && (
+                  <div className="bg-primary/10 border border-primary/20 p-4 rounded-lg text-center space-y-1">
+                    <p className="text-xs text-muted-foreground">
+                      {amount} {fromCurrency} =
+                    </p>
                     <p className="text-3xl font-bold text-primary">
                       {convertedValue.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: toCurrency === 'BTC' ? 8 : 2
+                        minimumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 6 : 2,
+                        maximumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 8 : toCurrency === 'JPY' || toCurrency === 'ARS' ? 4 : 2,
                       })}
                     </p>
-                    <p className="text-sm text-muted-foreground mt-1">{toCurrency}</p>
+                    <p className="text-sm font-medium text-muted-foreground">{toCurrency}</p>
+                    {rates[fromCurrency] && rates[toCurrency] && (
+                      <p className="text-xs text-muted-foreground pt-1 border-t border-border mt-2">
+                        1 {fromCurrency} = {(fromCurrency === "BRL" ? 1 / rates[toCurrency] : toCurrency === "BRL" ? rates[fromCurrency] : rates[fromCurrency] / rates[toCurrency]).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {toCurrency}
+                      </p>
+                    )}
                   </div>
+                )}
+
+                {!rates && !isLoadingRates && (
+                  <p className="text-center text-muted-foreground text-sm py-2">Aguardando cotações...</p>
                 )}
               </div>
             </CardContent>
