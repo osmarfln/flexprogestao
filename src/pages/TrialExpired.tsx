@@ -6,9 +6,17 @@ import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import flexproLogo from "@/assets/flexpro-logo.png";
 import pixQrCode from "@/assets/pix-qrcode.jpg";
+import { toast } from "sonner";
+
+const chavePix = "48991090922";
 
 const TrialExpired = () => {
   const navigate = useNavigate();
+
+  const copyPixKey = () => {
+    navigator.clipboard.writeText(chavePix);
+    toast.success("Chave Pix copiada!");
+  };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -84,15 +92,32 @@ const TrialExpired = () => {
             <div className="text-center p-4 bg-muted rounded-lg space-y-3">
               <p className="text-sm font-medium">📱 Passo 1: Escaneie o QR Code para pagar via Pix</p>
               <div className="flex justify-center">
-                <img
-                  src={pixQrCode}
-                  alt="QR Code Pix"
-                  className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md"
-                />
+                <button
+                  type="button"
+                  onClick={copyPixKey}
+                  className="relative group cursor-pointer focus:outline-none"
+                  title="Clique para copiar a chave Pix"
+                >
+                  <img
+                    src={pixQrCode}
+                    alt="QR Code Pix"
+                    className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md transition-opacity group-hover:opacity-80"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="bg-background/90 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow">
+                      Copiar chave Pix
+                    </span>
+                  </div>
+                </button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Abra o app do seu banco → Pix → Ler QR Code
-              </p>
+              <div className="space-y-1">
+                <p className="text-[11px] text-muted-foreground font-semibold">
+                  Chave Pix: telefone · {chavePix}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  📷 Aponte sua câmera ou clique para copiar
+                </p>
+              </div>
             </div>
 
             {/* Step 2 */}
