@@ -23,6 +23,8 @@ import {
 
 type PlanType = "monthly" | "annual";
 
+const chavePix = "48991090922";
+
 export default function PagarMensalidade() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -30,7 +32,11 @@ export default function PagarMensalidade() {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const chavePix = "48991090922";
+
+  const copyPixKey = () => {
+    navigator.clipboard.writeText(chavePix);
+    toast.success("Chave Pix copiada!");
+  };
 
   const plans = {
     monthly: {
@@ -68,11 +74,6 @@ export default function PagarMensalidade() {
     "Atualizações constantes e novas funcionalidades",
     "Interface moderna e intuitiva"
   ];
-
-  const copyPixKey = () => {
-    navigator.clipboard.writeText(chavePix);
-    toast.success("Chave Pix copiada!");
-  };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -112,7 +113,6 @@ export default function PagarMensalidade() {
     setIsUploading(true);
 
     try {
-      // Upload receipt file
       const fileExt = receiptFile.name.split('.').pop();
       const fileName = `${user.id}/${Date.now()}.${fileExt}`;
       
@@ -122,14 +122,12 @@ export default function PagarMensalidade() {
 
       if (uploadError) throw uploadError;
 
-      // Get user profile
       const { data: profileData } = await supabase
         .from("profiles")
         .select("full_name, email")
         .eq("user_id", user.id)
         .single();
 
-      // Create renewal request with attachment path
       const { error } = await supabase
         .from("subscription_renewal_requests")
         .insert({
@@ -265,11 +263,12 @@ export default function PagarMensalidade() {
               )}
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* QR Code Pix */}
               <div className="bg-muted/50 p-6 rounded-lg space-y-4">
                 <h3 className="font-semibold text-lg text-center">
                   Pagamento via Pix
                 </h3>
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-3">
                   <button
                     type="button"
                     onClick={copyPixKey}
@@ -279,15 +278,15 @@ export default function PagarMensalidade() {
                     <img
                       src={pixQrCode}
                       alt="QR Code Pix"
-                      className="w-48 h-48 rounded-lg border-4 border-primary/20 shadow-md transition-opacity group-hover:opacity-80"
+                      className="w-48 h-48 rounded-lg border-4 border-primary/20 shadow-md transition-opacity group-hover:opacity-75"
                     />
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="bg-background/90 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow">
-                        Copiar chave Pix
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                      <span className="bg-background/90 text-foreground text-xs font-semibold px-3 py-1.5 rounded-md shadow">
+                        📋 Copiar chave Pix
                       </span>
                     </div>
                   </button>
-                  <div className="text-center space-y-1">
+                  <div className="text-center space-y-0.5">
                     <p className="text-[11px] text-muted-foreground font-semibold">
                       Chave Pix: telefone · {chavePix}
                     </p>
