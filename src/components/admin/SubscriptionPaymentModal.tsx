@@ -27,12 +27,12 @@ type PlanType = "monthly" | "annual";
 const PLANS = {
   monthly: {
     name: "Mensal",
-    amount: 14.90,
+    amount: 11.90,
     days: 30,
   },
   annual: {
     name: "Anual",
-    amount: 149.00,
+    amount: 119.00,
     days: 365,
   },
 };
@@ -131,13 +131,13 @@ export const SubscriptionPaymentModal = ({
               <SelectContent>
                 <SelectItem value="monthly">
                   <div className="flex items-center justify-between w-full">
-                    <span>Mensal - R$ 14,90</span>
+                    <span>Mensal - R$ 11,90</span>
                     <span className="text-xs text-muted-foreground ml-2">(30 dias)</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="annual">
                   <div className="flex items-center justify-between w-full">
-                    <span>Anual - R$ 149,00</span>
+                    <span>Anual - R$ 119,00</span>
                     <span className="text-xs text-green-600 ml-2">(365 dias - 2 meses grátis)</span>
                   </div>
                 </SelectItem>

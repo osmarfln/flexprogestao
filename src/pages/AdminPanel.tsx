@@ -297,7 +297,7 @@ const AdminPanel = () => {
 
       // Detect plan type from notes
       const isAnnual = request.notes?.toLowerCase().includes("anual");
-      const amount = isAnnual ? 149.00 : 14.90;
+      const amount = isAnnual ? 119.00 : 11.90;
       const days = isAnnual ? 365 : 30;
 
       const expiresAt = new Date();

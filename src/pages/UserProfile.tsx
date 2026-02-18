@@ -49,20 +49,20 @@ type PlanType = "monthly" | "annual";
 const PLANS = {
   monthly: {
     name: "Mensal",
-    price: "R$ 14,90",
-    priceValue: 14.90,
+    price: "R$ 11,90",
+    priceValue: 11.90,
     period: "/mês",
     duration: "30 dias",
   },
   annual: {
     name: "Anual",
-    price: "R$ 149,00",
-    priceValue: 149.00,
+    price: "R$ 119,00",
+    priceValue: 119.00,
     period: "/ano",
     duration: "365 dias",
-    originalPrice: "R$ 178,80",
-    savings: "Economize R$ 29,80",
-    monthlyEquivalent: "R$ 12,42/mês",
+    originalPrice: "R$ 142,80",
+    savings: "Economize R$ 23,80",
+    monthlyEquivalent: "R$ 9,92/mês",
   },
 };
 
@@ -340,7 +340,7 @@ const UserProfile = () => {
                     onClick={() => setSelectedPlan("monthly")}
                   >
                     <p className="font-semibold text-sm">Mensal</p>
-                    <p className="text-lg font-bold text-primary">R$ 14,90</p>
+                    <p className="text-lg font-bold text-primary">R$ 11,90</p>
                     <p className="text-xs text-muted-foreground">30 dias</p>
                   </div>
                   <div 
@@ -352,18 +352,17 @@ const UserProfile = () => {
                     onClick={() => setSelectedPlan("annual")}
                   >
                     <div className="absolute -top-2 right-2">
-                      <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-[10px] px-1.5">
-                        <Star className="h-2 w-2 mr-0.5" />
+                      <Badge className="bg-secondary text-secondary-foreground border-0 text-[10px] px-1.5">
                         Popular
                       </Badge>
                     </div>
                     <p className="font-semibold text-sm flex items-center gap-1">
-                      <Sparkles className="h-3 w-3 text-amber-500" />
+                      <Sparkles className="h-3 w-3 text-primary" />
                       Anual
                     </p>
-                    <p className="text-lg font-bold text-primary">R$ 149,00</p>
+                    <p className="text-lg font-bold text-primary">R$ 119,00</p>
                     <p className="text-xs text-muted-foreground">365 dias</p>
-                    <Badge className="mt-1 bg-green-500/10 text-green-600 border-green-500/20 text-[10px]">
+                    <Badge className="mt-1 bg-primary/10 text-primary border-primary/20 text-[10px]">
                       2 meses grátis
                     </Badge>
                   </div>

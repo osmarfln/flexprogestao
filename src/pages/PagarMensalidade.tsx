@@ -35,22 +35,22 @@ export default function PagarMensalidade() {
   const plans = {
     monthly: {
       name: "Plano Mensal",
-      price: "R$ 14,90",
-      priceValue: 14.90,
+      price: "R$ 11,90",
+      priceValue: 11.90,
       period: "/mês",
       description: "Ideal para quem quer testar",
       duration: "30 dias de acesso",
     },
     annual: {
       name: "Plano Anual",
-      price: "R$ 149,00",
-      priceValue: 149.00,
+      price: "R$ 119,00",
+      priceValue: 119.00,
       period: "/ano",
       description: "Melhor custo-benefício",
       duration: "365 dias de acesso",
-      originalPrice: "R$ 178,80",
-      savings: "Economize R$ 29,80",
-      monthlyEquivalent: "R$ 12,42/mês",
+      originalPrice: "R$ 142,80",
+      savings: "Economize R$ 23,80",
+      monthlyEquivalent: "R$ 9,92/mês",
     },
   };
 
