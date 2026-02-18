@@ -78,8 +78,13 @@ const UserProfile = () => {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const chavePix = "48991090922";
 
-  
+  const copyPixKey = () => {
+    navigator.clipboard.writeText(chavePix);
+    toast.success("Chave Pix copiada!");
+  };
+
 
   useEffect(() => {
     if (user) {
@@ -403,11 +408,31 @@ const UserProfile = () => {
                         <div className="bg-muted p-4 rounded-lg text-center space-y-3">
                           <p className="text-sm font-medium text-foreground">Escaneie o QR Code para pagar:</p>
                           <div className="flex justify-center">
-                            <img
-                              src={pixQrCode}
-                              alt="QR Code Pix"
-                              className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md"
-                            />
+                            <button
+                              type="button"
+                              onClick={copyPixKey}
+                              className="relative group cursor-pointer focus:outline-none"
+                              title="Clique para copiar a chave Pix"
+                            >
+                              <img
+                                src={pixQrCode}
+                                alt="QR Code Pix"
+                                className="w-44 h-44 rounded-lg border-4 border-primary/20 shadow-md transition-opacity group-hover:opacity-80"
+                              />
+                              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <span className="bg-background/90 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow">
+                                  Copiar chave Pix
+                                </span>
+                              </div>
+                            </button>
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-[11px] text-muted-foreground font-semibold text-center">
+                              Chave Pix: telefone · {chavePix}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground text-center">
+                              📷 Aponte sua câmera ou clique para copiar
+                            </p>
                           </div>
                           <div className="pt-2 border-t border-border">
                             <p className="text-sm text-muted-foreground">
