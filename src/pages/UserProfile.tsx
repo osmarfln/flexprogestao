@@ -505,10 +505,18 @@ const UserProfile = () => {
 
           {/* Info Card */}
           <Card className="bg-primary/5 border-primary/20">
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground text-center">
+            <CardContent className="pt-6 text-center">
+              <p className="text-sm text-muted-foreground">
                 <strong>OSMARJR Sistemas®</strong> - Gestão Financeira Inteligente
               </p>
+              <a
+                href="https://osmarjrsistemas.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-primary underline underline-offset-2 hover:opacity-80 transition-opacity"
+              >
+                suporte clica aqui
+              </a>
             </CardContent>
           </Card>
         </div>

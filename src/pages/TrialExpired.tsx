@@ -133,9 +133,14 @@ const TrialExpired = () => {
               <p className="text-xs text-muted-foreground">
                 <strong>OSMARJR Sistemas®</strong>
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Dúvidas? Entre em contato com o suporte.
-              </p>
+              <a
+                href="https://osmarjrsistemas.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-primary underline underline-offset-2 hover:opacity-80 transition-opacity"
+              >
+                suporte clica aqui
+              </a>
             </div>
           </CardContent>
         </Card>
