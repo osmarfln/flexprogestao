@@ -39,12 +39,12 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
 
   return (
     <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-primary/20 overflow-hidden relative">
-      {/* Logo marca d'água */}
+      {/* Logo marca d'água — mais visível */}
       <img
         src={flexproLogo}
         alt=""
         aria-hidden="true"
-        className="absolute right-4 top-1/2 -translate-y-1/2 h-20 w-20 md:h-28 md:w-28 object-contain opacity-[0.07] pointer-events-none select-none"
+        className="absolute right-3 top-1/2 -translate-y-1/2 h-24 w-24 md:h-32 md:w-32 object-contain opacity-[0.12] pointer-events-none select-none"
       />
 
       <CardContent className="p-4 md:p-6 relative z-10">
