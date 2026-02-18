@@ -73,15 +73,9 @@ const TrialExpired = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="text-center p-3 bg-primary/10 rounded-lg">
                 <p className="text-xs text-muted-foreground mb-1">Plano Mensal</p>
-                <p className="text-2xl font-bold text-primary">R$ 14,90</p>
-                <p className="text-xs text-muted-foreground mt-1">30 dias</p>
-              </div>
-              <div className="text-center p-3 bg-primary/10 rounded-lg relative">
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2">
-                  <span className="bg-secondary text-secondary-foreground text-[10px] px-2 py-0.5 rounded-full font-medium">Popular</span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-1">Plano Anual</p>
-                <p className="text-2xl font-bold text-primary">R$ 149,00</p>
+                <p className="text-2xl font-bold text-primary">R$ 11,90</p>
+...
+                <p className="text-2xl font-bold text-primary">R$ 119,00</p>
                 <p className="text-xs text-muted-foreground mt-1">365 dias</p>
               </div>
             </div>
