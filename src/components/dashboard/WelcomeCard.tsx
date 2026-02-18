@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import flexproLogo from "@/assets/flexpro-logo.png";
 
 interface WelcomeCardProps {
   userName?: string | null;
@@ -37,8 +38,16 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
   const displayName = userName || "Usuário";
 
   return (
-    <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-primary/20">
-      <CardContent className="p-4 md:p-6">
+    <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-primary/20 overflow-hidden relative">
+      {/* Logo marca d'água */}
+      <img
+        src={flexproLogo}
+        alt=""
+        aria-hidden="true"
+        className="absolute right-4 top-1/2 -translate-y-1/2 h-20 w-20 md:h-28 md:w-28 object-contain opacity-[0.07] pointer-events-none select-none"
+      />
+
+      <CardContent className="p-4 md:p-6 relative z-10">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Saudação */}
           <div className="flex items-center gap-3">
