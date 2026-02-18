@@ -191,20 +191,19 @@ export const DashboardHeader = ({
     <header className="border-b border-border bg-card sticky top-0 z-40 shadow-sm">
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
-            <img src={flexproLogo} alt="FlexPro" className="h-7 w-7 md:h-9 md:w-9 object-contain flex-shrink-0" />
-            <div className="flex flex-col leading-none min-w-0">
-              <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
+            <img src={flexproLogo} alt="FlexPro" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
+            <div className="flex flex-col leading-tight min-w-0">
+              <div className="flex items-center gap-0.5">
                 <DollarSign className="h-3 w-3 text-secondary flex-shrink-0" />
-                <span className="font-bold text-foreground text-[11px] sm:text-sm md:text-base leading-tight truncate">
+                <span className="font-bold text-foreground text-xs sm:text-sm md:text-base whitespace-nowrap">
                   Flex Pro Gestão
                 </span>
               </div>
               {getStatusBadge() && (
-                <div className="mt-0.5">{getStatusBadge()}</div>
+                <div className="mt-0.5 scale-90 origin-left">{getStatusBadge()}</div>
               )}
             </div>
-            {!getStatusBadge() && null}
           </div>
 
           {/* Desktop buttons */}
