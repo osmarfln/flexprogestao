@@ -112,7 +112,7 @@ const TrialExpired = () => {
               </div>
               <div className="space-y-1">
                 <p className="text-[11px] text-muted-foreground font-semibold">
-                  Chave Pix: telefone · {chavePix}
+                  Chave Pix: telefone
                 </p>
                 <p className="text-[10px] text-muted-foreground">
                   📷 Aponte sua câmera ou clique para copiar

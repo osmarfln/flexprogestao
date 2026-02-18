@@ -428,7 +428,7 @@ const UserProfile = () => {
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-[11px] text-muted-foreground font-semibold text-center">
-                              Chave Pix: telefone · {chavePix}
+                              Chave Pix: telefone
                             </p>
                             <p className="text-[10px] text-muted-foreground text-center">
                               📷 Aponte sua câmera ou clique para copiar
