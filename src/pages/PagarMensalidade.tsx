@@ -287,12 +287,12 @@ export default function PagarMensalidade() {
                       </span>
                     </div>
                   </button>
-                  <div className="text-center space-y-0.5">
-                    <p className="text-[11px] text-muted-foreground font-medium">
-                      Chave Pix: telefone
+                  <div className="text-center space-y-1">
+                    <p className="text-[11px] text-muted-foreground font-semibold">
+                      Chave Pix: telefone · {chavePix}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
-                      Copia ou aponte sua câmera
+                      📷 Aponte sua câmera ou clique para copiar
                     </p>
                   </div>
                 </div>
