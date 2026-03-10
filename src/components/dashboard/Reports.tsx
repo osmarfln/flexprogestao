@@ -9,6 +9,7 @@ import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight
 import jsPDF from "jspdf";
 import flexproLogo from "@/assets/flexpro-logo.png";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ReportsProps {
   transactions: Transaction[];
