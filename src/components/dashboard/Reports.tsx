@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Transaction } from "@/pages/Dashboard";
 import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval, startOfYear, endOfYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter, DatabaseBackup } from "lucide-react";
+import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter, DatabaseBackup, FileSpreadsheet } from "lucide-react";
 import jsPDF from "jspdf";
 import flexproLogo from "@/assets/flexpro-logo.png";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -123,13 +123,43 @@ const BackupTab = ({ transactions, formatCurrency }: { transactions: Transaction
     doc.save(`backup-dez-jan-fev-${currentYear}.pdf`);
   };
 
+  const generateBackupCSV = () => {
+    const BOM = '\uFEFF';
+    const headers = ['Mês', 'Data', 'Descrição', 'Categoria', 'Tipo', 'Valor', 'Status'];
+    const rows: string[][] = [];
+
+    backupMonths.forEach((bm) => {
+      const monthTx = getMonthTransactions(bm.month, bm.year);
+      monthTx.forEach((t) => {
+        rows.push([
+          bm.label,
+          t.data_vencimento,
+          `"${t.descricao.replace(/"/g, '""')}"`,
+          t.categoria,
+          t.tipo === 'receita' ? 'Receita' : 'Despesa',
+          Number(t.valor).toFixed(2).replace('.', ','),
+          t.status === 'pago' ? 'Pago' : t.status === 'atrasado' ? 'Atrasado' : 'Pendente',
+        ]);
+      });
+    });
+
+    const csvContent = BOM + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `backup-dez-jan-fev-${currentYear}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-4">
       <div className="text-center space-y-2">
         <DatabaseBackup className="h-10 w-10 text-primary mx-auto" />
         <h3 className="font-semibold text-lg">Backup de Lançamentos</h3>
         <p className="text-sm text-muted-foreground">
-          Gere um PDF com todos os lançamentos de Dezembro, Janeiro e Fevereiro
+          Gere um backup com todos os lançamentos de Dezembro, Janeiro e Fevereiro
         </p>
       </div>
 
@@ -160,10 +190,16 @@ const BackupTab = ({ transactions, formatCurrency }: { transactions: Transaction
         })}
       </div>
 
-      <Button onClick={generateBackupPDF} className="w-full" size="lg">
-        <Download className="w-4 h-4 mr-2" />
-        Gerar Backup PDF (Dez/Jan/Fev)
-      </Button>
+      <div className="grid grid-cols-2 gap-3">
+        <Button onClick={generateBackupPDF} variant="outline" size="lg">
+          <Download className="w-4 h-4 mr-2" />
+          Baixar PDF
+        </Button>
+        <Button onClick={generateBackupCSV} variant="outline" size="lg">
+          <FileSpreadsheet className="w-4 h-4 mr-2" />
+          Baixar CSV
+        </Button>
+      </div>
     </div>
   );
 };
