@@ -23,7 +23,7 @@ const parseLocalDate = (dateString: string): Date => {
 };
 
 // Componente BackupTab para gerar backup de Dezembro, Janeiro e Fevereiro
-const BackupTab = ({ transactions, formatCurrency }: { transactions: Transaction[]; formatCurrency: (v: number) => string }) => {
+const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transactions: Transaction[]; banks: Bank[]; userName: string | null; formatCurrency: (v: number) => string }) => {
   const now = new Date();
   const currentYear = now.getFullYear();
   
