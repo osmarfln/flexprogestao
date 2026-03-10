@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ReportsProps {
   transactions: Transaction[];
+  banks?: Bank[];
+  userName?: string | null;
 }
 
 // Helper para converter string de data para Date local (evita problemas de fuso horário)
