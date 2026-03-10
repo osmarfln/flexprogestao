@@ -371,10 +371,11 @@ export const Reports = ({ transactions }: ReportsProps) => {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="monthly" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsList className="grid w-full grid-cols-4 mb-4">
             <TabsTrigger value="daily">Diário</TabsTrigger>
             <TabsTrigger value="monthly">Mensal</TabsTrigger>
             <TabsTrigger value="yearly">Anual</TabsTrigger>
+            <TabsTrigger value="backup">Backup</TabsTrigger>
           </TabsList>
           
           {/* Relatório Mensal */}
