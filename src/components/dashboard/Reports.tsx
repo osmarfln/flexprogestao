@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Transaction } from "@/pages/Dashboard";
+import { Transaction, Bank } from "@/pages/Dashboard";
 import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval, startOfYear, endOfYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter, DatabaseBackup, FileSpreadsheet } from "lucide-react";
@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ReportsProps {
   transactions: Transaction[];
+  banks?: Bank[];
+  userName?: string | null;
 }
 
 // Helper para converter string de data para Date local (evita problemas de fuso horário)
@@ -21,7 +23,7 @@ const parseLocalDate = (dateString: string): Date => {
 };
 
 // Componente BackupTab para gerar backup de Dezembro, Janeiro e Fevereiro
-const BackupTab = ({ transactions, formatCurrency }: { transactions: Transaction[]; formatCurrency: (v: number) => string }) => {
+const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transactions: Transaction[]; banks: Bank[]; userName: string | null; formatCurrency: (v: number) => string }) => {
   const now = new Date();
   const currentYear = now.getFullYear();
   

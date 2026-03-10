@@ -649,7 +649,7 @@ const Dashboard = () => {
         <Charts transactions={transactions} />
         
         {/* Relatórios - recebe todas as transações para consulta histórica */}
-        <Reports transactions={allTransactions} />
+        <Reports transactions={allTransactions} banks={banks} userName={userName} />
         
         {/* Lista de Transações */}
         <TransactionsList
