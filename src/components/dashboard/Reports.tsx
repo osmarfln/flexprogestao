@@ -20,6 +20,153 @@ const parseLocalDate = (dateString: string): Date => {
   return new Date(year, month - 1, day);
 };
 
+// Componente BackupTab para gerar backup de Dezembro, Janeiro e Fevereiro
+const BackupTab = ({ transactions, formatCurrency }: { transactions: Transaction[]; formatCurrency: (v: number) => string }) => {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  
+  // Definir os 3 meses de backup: Dez do ano anterior, Jan e Fev do ano atual
+  const backupMonths = [
+    { label: `Dezembro ${currentYear - 1}`, month: 11, year: currentYear - 1 },
+    { label: `Janeiro ${currentYear}`, month: 0, year: currentYear },
+    { label: `Fevereiro ${currentYear}`, month: 1, year: currentYear },
+  ];
+
+  const getMonthTransactions = (month: number, year: number) => {
+    const mStart = startOfMonth(new Date(year, month, 1));
+    const mEnd = endOfMonth(new Date(year, month, 1));
+    return transactions.filter((t) => {
+      const d = parseLocalDate(t.data_vencimento);
+      return d >= mStart && d <= mEnd;
+    });
+  };
+
+  const generateBackupPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    const img = new Image();
+    img.src = flexproLogo;
+    doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+    
+    doc.setFontSize(18);
+    doc.setTextColor(51, 51, 51);
+    doc.text("Backup de Lançamentos", pageWidth / 2, 35, { align: "center" });
+    
+    doc.setFontSize(10);
+    doc.setTextColor(102, 102, 102);
+    doc.text(`Gerado em: ${format(now, "dd/MM/yyyy 'às' HH:mm")}`, pageWidth / 2, 43, { align: "center" });
+    
+    let yPos = 55;
+
+    backupMonths.forEach((bm, idx) => {
+      const monthTx = getMonthTransactions(bm.month, bm.year);
+      const receitas = monthTx.filter(t => t.tipo === "receita").reduce((a, t) => a + Number(t.valor), 0);
+      const despesas = monthTx.filter(t => t.tipo === "despesa").reduce((a, t) => a + Number(t.valor), 0);
+      const saldo = receitas - despesas;
+
+      // Verificar se precisa nova página
+      if (yPos > 240) {
+        doc.addPage();
+        doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+        yPos = 35;
+      }
+
+      // Título do mês
+      doc.setFontSize(14);
+      doc.setTextColor(51, 51, 51);
+      doc.text(bm.label, 20, yPos);
+      yPos += 8;
+
+      // Resumo
+      doc.setFontSize(10);
+      doc.setTextColor(22, 163, 74);
+      doc.text(`Receitas: ${formatCurrency(receitas)}`, 20, yPos);
+      doc.setTextColor(220, 38, 38);
+      doc.text(`Despesas: ${formatCurrency(despesas)}`, 100, yPos);
+      yPos += 7;
+      doc.setTextColor(saldo >= 0 ? 22 : 220, saldo >= 0 ? 163 : 38, saldo >= 0 ? 74 : 38);
+      doc.text(`Saldo: ${formatCurrency(saldo)}`, 20, yPos);
+      yPos += 8;
+
+      // Listar transações
+      if (monthTx.length === 0) {
+        doc.setTextColor(150, 150, 150);
+        doc.text("Nenhuma transação", 20, yPos);
+        yPos += 10;
+      } else {
+        doc.setFontSize(9);
+        monthTx.forEach((t) => {
+          if (yPos > 275) {
+            doc.addPage();
+            doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+            yPos = 35;
+          }
+          const tipo = t.tipo === "receita" ? "+" : "-";
+          doc.setTextColor(t.tipo === "receita" ? 22 : 220, t.tipo === "receita" ? 163 : 38, t.tipo === "receita" ? 74 : 38);
+          const statusLabel = t.status === "pago" ? "✓" : t.status === "atrasado" ? "!" : "○";
+          const line = `${statusLabel} ${t.data_vencimento} | ${t.descricao} | ${t.categoria} | ${tipo}${formatCurrency(Number(t.valor))}`;
+          doc.text(line, 20, yPos);
+          yPos += 6;
+        });
+        yPos += 4;
+      }
+
+      // Separador entre meses
+      if (idx < backupMonths.length - 1) {
+        doc.setDrawColor(200, 200, 200);
+        doc.line(20, yPos, pageWidth - 20, yPos);
+        yPos += 8;
+      }
+    });
+    
+    doc.save(`backup-dez-jan-fev-${currentYear}.pdf`);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="text-center space-y-2">
+        <DatabaseBackup className="h-10 w-10 text-primary mx-auto" />
+        <h3 className="font-semibold text-lg">Backup de Lançamentos</h3>
+        <p className="text-sm text-muted-foreground">
+          Gere um PDF com todos os lançamentos de Dezembro, Janeiro e Fevereiro
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        {backupMonths.map((bm) => {
+          const monthTx = getMonthTransactions(bm.month, bm.year);
+          const receitas = monthTx.filter(t => t.tipo === "receita").reduce((a, t) => a + Number(t.valor), 0);
+          const despesas = monthTx.filter(t => t.tipo === "despesa").reduce((a, t) => a + Number(t.valor), 0);
+          const saldo = receitas - despesas;
+
+          return (
+            <div key={bm.label} className="p-3 border border-border rounded-lg space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-sm capitalize">{bm.label}</span>
+                <Badge variant={monthTx.length > 0 ? "default" : "secondary"}>
+                  {monthTx.length} lançamentos
+                </Badge>
+              </div>
+              <div className="flex gap-4 text-xs">
+                <span className="text-green-600">Rec: {formatCurrency(receitas)}</span>
+                <span className="text-red-600">Desp: {formatCurrency(despesas)}</span>
+                <span className={saldo >= 0 ? "text-green-600" : "text-red-600"}>
+                  Saldo: {formatCurrency(saldo)}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <Button onClick={generateBackupPDF} className="w-full" size="lg">
+        <Download className="w-4 h-4 mr-2" />
+        Gerar Backup PDF (Dez/Jan/Fev)
+      </Button>
+    </div>
+  );
+
 export const Reports = ({ transactions }: ReportsProps) => {
   const now = new Date();
   
