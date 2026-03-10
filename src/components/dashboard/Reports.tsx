@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Transaction } from "@/pages/Dashboard";
 import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval, startOfYear, endOfYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter } from "lucide-react";
+import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter, DatabaseBackup } from "lucide-react";
 import jsPDF from "jspdf";
 import flexproLogo from "@/assets/flexpro-logo.png";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
