@@ -676,6 +676,11 @@ export const Reports = ({ transactions }: ReportsProps) => {
               </div>
             )}
           </TabsContent>
+
+          {/* Aba Backup - Dezembro, Janeiro e Fevereiro */}
+          <TabsContent value="backup" className="space-y-4">
+            <BackupTab transactions={transactions} formatCurrency={formatCurrency} />
+          </TabsContent>
         </Tabs>
       </CardContent>
     </Card>
