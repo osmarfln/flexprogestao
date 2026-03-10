@@ -27,12 +27,17 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
   const now = new Date();
   const currentYear = now.getFullYear();
   
-  // Definir os 3 meses de backup: Dez do ano anterior, Jan e Fev do ano atual
   const backupMonths = [
     { label: `Dezembro ${currentYear - 1}`, month: 11, year: currentYear - 1 },
     { label: `Janeiro ${currentYear}`, month: 0, year: currentYear },
     { label: `Fevereiro ${currentYear}`, month: 1, year: currentYear },
   ];
+
+  const getBankName = (bankId?: string) => {
+    if (!bankId) return "—";
+    const bank = banks.find(b => b.id === bankId);
+    return bank ? bank.name : bankId;
+  };
 
   const getMonthTransactions = (month: number, year: number) => {
     const mStart = startOfMonth(new Date(year, month, 1));
@@ -43,23 +48,39 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     });
   };
 
+  const formatDateBR = (dateStr?: string) => {
+    if (!dateStr) return "—";
+    try {
+      const d = parseLocalDate(dateStr);
+      return format(d, "dd/MM/yyyy");
+    } catch { return dateStr; }
+  };
+
   const generateBackupPDF = () => {
-    const doc = new jsPDF();
+    const doc = new jsPDF({ orientation: 'landscape' });
     const pageWidth = doc.internal.pageSize.getWidth();
     
     const img = new Image();
     img.src = flexproLogo;
-    doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
+    doc.addImage(img, "PNG", pageWidth / 2 - 15, 8, 30, 15);
     
-    doc.setFontSize(18);
+    doc.setFontSize(16);
     doc.setTextColor(51, 51, 51);
-    doc.text("Backup de Lançamentos", pageWidth / 2, 35, { align: "center" });
+    doc.text("Backup Detalhado de Lancamentos", pageWidth / 2, 30, { align: "center" });
     
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setTextColor(102, 102, 102);
-    doc.text(`Gerado em: ${format(now, "dd/MM/yyyy 'às' HH:mm")}`, pageWidth / 2, 43, { align: "center" });
+    doc.text(`Usuario: ${userName || "Nao identificado"}  |  Gerado em: ${format(now, "dd/MM/yyyy 'as' HH:mm")}`, pageWidth / 2, 37, { align: "center" });
     
-    let yPos = 55;
+    let yPos = 45;
+
+    const addNewPageIfNeeded = () => {
+      if (yPos > 185) {
+        doc.addPage();
+        doc.addImage(img, "PNG", pageWidth / 2 - 15, 8, 30, 15);
+        yPos = 30;
+      }
+    };
 
     backupMonths.forEach((bm, idx) => {
       const monthTx = getMonthTransactions(bm.month, bm.year);
@@ -67,80 +88,118 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
       const despesas = monthTx.filter(t => t.tipo === "despesa").reduce((a, t) => a + Number(t.valor), 0);
       const saldo = receitas - despesas;
 
-      // Verificar se precisa nova página
-      if (yPos > 240) {
-        doc.addPage();
-        doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
-        yPos = 35;
-      }
+      addNewPageIfNeeded();
 
-      // Título do mês
-      doc.setFontSize(14);
+      doc.setFontSize(12);
       doc.setTextColor(51, 51, 51);
-      doc.text(bm.label, 20, yPos);
-      yPos += 8;
+      doc.text(bm.label.toUpperCase(), 14, yPos);
+      yPos += 6;
 
-      // Resumo
-      doc.setFontSize(10);
+      doc.setFontSize(8);
       doc.setTextColor(22, 163, 74);
-      doc.text(`Receitas: ${formatCurrency(receitas)}`, 20, yPos);
+      doc.text(`Receitas: ${formatCurrency(receitas)}`, 14, yPos);
       doc.setTextColor(220, 38, 38);
-      doc.text(`Despesas: ${formatCurrency(despesas)}`, 100, yPos);
-      yPos += 7;
+      doc.text(`Despesas: ${formatCurrency(despesas)}`, 80, yPos);
       doc.setTextColor(saldo >= 0 ? 22 : 220, saldo >= 0 ? 163 : 38, saldo >= 0 ? 74 : 38);
-      doc.text(`Saldo: ${formatCurrency(saldo)}`, 20, yPos);
-      yPos += 8;
+      doc.text(`Saldo: ${formatCurrency(saldo)}`, 150, yPos);
+      yPos += 6;
 
-      // Listar transações
       if (monthTx.length === 0) {
         doc.setTextColor(150, 150, 150);
-        doc.text("Nenhuma transação", 20, yPos);
-        yPos += 10;
+        doc.text("Nenhuma transacao neste mes", 14, yPos);
+        yPos += 8;
       } else {
-        doc.setFontSize(9);
+        doc.setFontSize(7);
+        doc.setTextColor(255, 255, 255);
+        doc.setFillColor(60, 60, 60);
+        doc.rect(14, yPos - 3, pageWidth - 28, 5, 'F');
+        doc.text("Dt.Vencimento", 16, yPos);
+        doc.text("Descricao", 46, yPos);
+        doc.text("Categoria", 105, yPos);
+        doc.text("Tipo", 140, yPos);
+        doc.text("Valor", 158, yPos);
+        doc.text("Status", 185, yPos);
+        doc.text("Forma Pgto", 205, yPos);
+        doc.text("Banco", 230, yPos);
+        doc.text("Dt.Pagamento", 262, yPos);
+        yPos += 5;
+
         monthTx.forEach((t) => {
-          if (yPos > 275) {
-            doc.addPage();
-            doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
-            yPos = 35;
-          }
-          const tipo = t.tipo === "receita" ? "+" : "-";
+          addNewPageIfNeeded();
+          
+          doc.setFontSize(7);
+          doc.setTextColor(60, 60, 60);
+          doc.text(formatDateBR(t.data_vencimento), 16, yPos);
+          
+          const desc = t.descricao.length > 30 ? t.descricao.substring(0, 30) + "..." : t.descricao;
+          doc.text(desc, 46, yPos);
+          
+          const cat = t.categoria.length > 18 ? t.categoria.substring(0, 18) + "..." : t.categoria;
+          doc.text(cat, 105, yPos);
+          
           doc.setTextColor(t.tipo === "receita" ? 22 : 220, t.tipo === "receita" ? 163 : 38, t.tipo === "receita" ? 74 : 38);
-          const statusLabel = t.status === "pago" ? "✓" : t.status === "atrasado" ? "!" : "○";
-          const line = `${statusLabel} ${t.data_vencimento} | ${t.descricao} | ${t.categoria} | ${tipo}${formatCurrency(Number(t.valor))}`;
-          doc.text(line, 20, yPos);
-          yPos += 6;
+          doc.text(t.tipo === "receita" ? "Receita" : "Despesa", 140, yPos);
+          
+          const sinal = t.tipo === "receita" ? "+" : "-";
+          doc.text(`${sinal}${formatCurrency(Number(t.valor))}`, 158, yPos);
+          
+          doc.setTextColor(
+            t.status === "pago" ? 22 : t.status === "atrasado" ? 220 : 150,
+            t.status === "pago" ? 163 : t.status === "atrasado" ? 38 : 150,
+            t.status === "pago" ? 74 : t.status === "atrasado" ? 38 : 150
+          );
+          doc.text(t.status === "pago" ? "Pago" : t.status === "atrasado" ? "Atrasado" : "Pendente", 185, yPos);
+          
+          doc.setTextColor(60, 60, 60);
+          doc.text(t.method || "—", 205, yPos);
+          
+          const bankName = getBankName(t.bank_account_id);
+          const shortBank = bankName.length > 16 ? bankName.substring(0, 16) + "..." : bankName;
+          doc.text(shortBank, 230, yPos);
+          
+          doc.text(t.payment_date ? formatDateBR(t.payment_date) : "—", 262, yPos);
+          
+          yPos += 5;
         });
-        yPos += 4;
+        yPos += 3;
       }
 
-      // Separador entre meses
       if (idx < backupMonths.length - 1) {
         doc.setDrawColor(200, 200, 200);
-        doc.line(20, yPos, pageWidth - 20, yPos);
-        yPos += 8;
+        doc.line(14, yPos, pageWidth - 14, yPos);
+        yPos += 6;
       }
     });
     
-    doc.save(`backup-dez-jan-fev-${currentYear}.pdf`);
+    doc.save(`backup-detalhado-dez-jan-fev-${currentYear}.pdf`);
   };
 
   const generateBackupCSV = () => {
     const BOM = '\uFEFF';
-    const headers = ['Mês', 'Data', 'Descrição', 'Categoria', 'Tipo', 'Valor', 'Status'];
+    const headers = [
+      'Usuario', 'Mes Referencia', 'Data Vencimento', 'Data Pagamento', 
+      'Descricao', 'Categoria', 'Tipo', 'Valor', 'Status', 
+      'Forma Pagamento', 'Banco', 'Agencia', 'Conta'
+    ];
     const rows: string[][] = [];
 
     backupMonths.forEach((bm) => {
       const monthTx = getMonthTransactions(bm.month, bm.year);
       monthTx.forEach((t) => {
         rows.push([
+          `"${userName || 'Nao identificado'}"`,
           bm.label,
-          t.data_vencimento,
+          formatDateBR(t.data_vencimento),
+          t.payment_date ? formatDateBR(t.payment_date) : '',
           `"${t.descricao.replace(/"/g, '""')}"`,
           t.categoria,
           t.tipo === 'receita' ? 'Receita' : 'Despesa',
           Number(t.valor).toFixed(2).replace('.', ','),
           t.status === 'pago' ? 'Pago' : t.status === 'atrasado' ? 'Atrasado' : 'Pendente',
+          t.method || '',
+          `"${getBankName(t.bank_account_id)}"`,
+          t.agency || '',
+          t.account_number || '',
         ]);
       });
     });
@@ -150,7 +209,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `backup-dez-jan-fev-${currentYear}.csv`;
+    link.download = `backup-detalhado-dez-jan-fev-${currentYear}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -159,10 +218,13 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     <div className="space-y-4">
       <div className="text-center space-y-2">
         <DatabaseBackup className="h-10 w-10 text-primary mx-auto" />
-        <h3 className="font-semibold text-lg">Backup de Lançamentos</h3>
+        <h3 className="font-semibold text-lg">Backup Detalhado</h3>
         <p className="text-sm text-muted-foreground">
-          Gere um backup com todos os lançamentos de Dezembro, Janeiro e Fevereiro
+          Backup completo com nome, valor, forma de pagamento, banco e datas
         </p>
+        {userName && (
+          <p className="text-xs text-muted-foreground">Usuário: <strong>{userName}</strong></p>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -171,6 +233,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
           const receitas = monthTx.filter(t => t.tipo === "receita").reduce((a, t) => a + Number(t.valor), 0);
           const despesas = monthTx.filter(t => t.tipo === "despesa").reduce((a, t) => a + Number(t.valor), 0);
           const saldo = receitas - despesas;
+          const pagos = monthTx.filter(t => t.status === "pago").length;
 
           return (
             <div key={bm.label} className="p-3 border border-border rounded-lg space-y-1">
@@ -186,6 +249,9 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
                 <span className={saldo >= 0 ? "text-green-600" : "text-red-600"}>
                   Saldo: {formatCurrency(saldo)}
                 </span>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {pagos} pagos • {monthTx.length - pagos} pendentes/atrasados
               </div>
             </div>
           );
@@ -206,7 +272,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
   );
 };
 
-export const Reports = ({ transactions }: ReportsProps) => {
+export const Reports = ({ transactions, banks = [], userName = null }: ReportsProps) => {
   const now = new Date();
   
   // Estados para navegação de período
@@ -865,7 +931,7 @@ export const Reports = ({ transactions }: ReportsProps) => {
 
           {/* Aba Backup - Dezembro, Janeiro e Fevereiro */}
           <TabsContent value="backup" className="space-y-4">
-            <BackupTab transactions={transactions} formatCurrency={formatCurrency} />
+            <BackupTab transactions={transactions} banks={banks} userName={userName} formatCurrency={formatCurrency} />
           </TabsContent>
         </Tabs>
       </CardContent>
