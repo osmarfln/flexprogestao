@@ -206,7 +206,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
   );
 };
 
-export const Reports = ({ transactions }: ReportsProps) => {
+export const Reports = ({ transactions, banks = [], userName = null }: ReportsProps) => {
   const now = new Date();
   
   // Estados para navegação de período
