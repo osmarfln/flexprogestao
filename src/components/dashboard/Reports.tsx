@@ -166,6 +166,7 @@ const BackupTab = ({ transactions, formatCurrency }: { transactions: Transaction
       </Button>
     </div>
   );
+};
 
 export const Reports = ({ transactions }: ReportsProps) => {
   const now = new Date();
