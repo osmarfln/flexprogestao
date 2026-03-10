@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight
 import jsPDF from "jspdf";
 import flexproLogo from "@/assets/flexpro-logo.png";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ReportsProps {
   transactions: Transaction[];
@@ -26,6 +27,22 @@ const parseLocalDate = (dateString: string): Date => {
 const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transactions: Transaction[]; banks: Bank[]; userName: string | null; formatCurrency: (v: number) => string }) => {
   const now = new Date();
   const currentYear = now.getFullYear();
+  const [brazilianBanks, setBrazilianBanks] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const fetchBrazilianBanks = async () => {
+      const { data } = await supabase.from('brazilian_banks').select('id, name, ispb');
+      if (data) {
+        const map: Record<string, string> = {};
+        data.forEach((b: any) => {
+          map[b.id] = b.name;
+          map[b.ispb] = b.name;
+        });
+        setBrazilianBanks(map);
+      }
+    };
+    fetchBrazilianBanks();
+  }, []);
   
   const backupMonths = [
     { label: `Dezembro ${currentYear - 1}`, month: 11, year: currentYear - 1 },
@@ -35,6 +52,8 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
 
   const getBankName = (bankId?: string) => {
     if (!bankId) return "—";
+    // Check brazilian_banks first (by id or ispb), then user banks
+    if (brazilianBanks[bankId]) return brazilianBanks[bankId];
     const bank = banks.find(b => b.id === bankId);
     return bank ? bank.name : bankId;
   };
