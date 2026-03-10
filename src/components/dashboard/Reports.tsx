@@ -865,7 +865,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
 
           {/* Aba Backup - Dezembro, Janeiro e Fevereiro */}
           <TabsContent value="backup" className="space-y-4">
-            <BackupTab transactions={transactions} formatCurrency={formatCurrency} />
+            <BackupTab transactions={transactions} banks={banks} userName={userName} formatCurrency={formatCurrency} />
           </TabsContent>
         </Tabs>
       </CardContent>
