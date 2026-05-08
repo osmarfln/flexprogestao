@@ -249,7 +249,7 @@ const FinancialCenter = () => {
                       {crypto && <Badge variant="secondary" className="text-xs px-1 py-0">Crypto</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                    <p className="text-base font-bold text-foreground leading-tight">
+                    <p className="text-lg font-black text-white leading-tight tracking-tighter">
                       {formatRate(code, rates[code])}
                     </p>
                     <p className="text-xs text-muted-foreground">{code}/BRL</p>
