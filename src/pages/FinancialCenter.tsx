@@ -224,9 +224,9 @@ const FinancialCenter = () => {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <DollarSign className="h-5 w-5 text-primary" />
-                  Cotações em Tempo Real
+                <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                  <DollarSign className="h-6 w-6 text-primary animate-pulse" />
+                  Cotações Globais
                 </CardTitle>
                 <CardDescription className="text-xs mt-0.5">
                   {lastUpdate ? `Atualizado: ${lastUpdate}` : "Carregando..."}{referenceDate ? ` · Ref: ${referenceDate}` : ""}
@@ -265,9 +265,9 @@ const FinancialCenter = () => {
         {/* Bolsas Brasileiras */}
         <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <BarChart2 className="h-5 w-5 text-primary" />
-              Bolsas e Índices Globais
+            <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+              <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
+              Bolsas e Índices
             </CardTitle>
             <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
           </CardHeader>
@@ -299,10 +299,10 @@ const FinancialCenter = () => {
           {/* Calculadora */}
           <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Calculator className="h-5 w-5 text-primary" />
-                Calculadora
-              </CardTitle>
+                <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                  <Calculator className="h-6 w-6 text-primary" />
+                  Calculadora Pro
+                </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -332,10 +332,10 @@ const FinancialCenter = () => {
           {/* Conversor */}
           <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <ArrowRightLeft className="h-5 w-5 text-primary" />
-                Conversor de Moedas
-              </CardTitle>
+                <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                  <ArrowRightLeft className="h-6 w-6 text-primary" />
+                  Conversor de Moedas
+                </CardTitle>
               <CardDescription className="text-xs">10 moedas + criptomoedas · PTAX Banco Central</CardDescription>
             </CardHeader>
             <CardContent>
