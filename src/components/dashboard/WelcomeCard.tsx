@@ -44,7 +44,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none select-none overflow-hidden"
         style={{
-          backgroundImage: `url(${flexproLogo})`,
+          backgroundImage: `url(/pwa-512x512.png)`,
           backgroundRepeat: "no-repeat",
           backgroundSize: "100% 100%",
           opacity: 0.07,
