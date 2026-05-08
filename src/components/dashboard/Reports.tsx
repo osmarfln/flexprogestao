@@ -432,7 +432,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
@@ -498,7 +498,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
@@ -572,7 +572,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
