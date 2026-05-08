@@ -317,7 +317,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     fetchProfile();
   }, []);
 
-  const businessLogo = profile?.custom_logo_url || "/pwa-192x192.png";
+  const businessLogo = profile?.custom_logo_url || flexproLogo;
 
   const now = new Date();
   
