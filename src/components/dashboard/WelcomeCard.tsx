@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
@@ -14,25 +14,38 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [profile, setProfile] = useState<any>(null);
 
+  const fetchProfile = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase.from('profiles').select('custom_logo_url').eq('user_id', user.id).maybeSingle();
+      setProfile(data);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data } = await supabase.from('profiles').select('custom_logo_url').eq('user_id', user.id).maybeSingle();
-        setProfile(data);
-      }
-    };
     fetchProfile();
     
+    // Inscrição para mudanças em tempo real na tabela profiles
+    const channel = supabase
+      .channel('profile_welcome_changes')
+      .on('postgres_changes', 
+        { event: 'UPDATE', schema: 'public', table: 'profiles' }, 
+        () => fetchProfile()
+      )
+      .subscribe();
+
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, []);
+    return () => {
+      clearInterval(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [fetchProfile]);
 
   const businessLogo = useMemo(() => {
-    return profile?.custom_logo_url || `/pwa-512x512.png?v=${Date.now()}`;
+    return profile?.custom_logo_url || flexproLogo;
   }, [profile]);
 
   const getGreeting = () => {
@@ -90,6 +103,17 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
             </div>
           </div>
         </div>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none select-none overflow-hidden"
+        style={{
+          backgroundImage: `url(${flexproLogo})`,
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "center",
+          backgroundSize: "contain",
+          opacity: 0.05,
+        }}
+      />
       </CardContent>
     </Card>
   );

@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import flexproLogo from "@/assets/flexpro-logo.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,7 +12,6 @@ import {
 import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import flexproLogo from "@/assets/flexpro-logo.png";
 
 interface DashboardHeaderProps {
   onSignOut: () => void;
@@ -36,22 +36,36 @@ export const DashboardHeader = ({
   const [trialInfo, setTrialInfo] = useState<{ daysRemaining: number; hoursRemaining: number; isInTrial: boolean; isSubscriber: boolean } | null>(null);
   const [profile, setProfile] = useState<any>(null);
 
+  const fetchProfile = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+      setProfile(data);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
-        setProfile(data);
-      }
-    };
     fetchProfile();
     checkAdminStatus();
     checkTrialStatus();
-  }, []);
+
+    // Inscrição para mudanças em tempo real na tabela profiles
+    const channel = supabase
+      .channel('profile_changes')
+      .on('postgres_changes', 
+        { event: 'UPDATE', schema: 'public', table: 'profiles' }, 
+        () => fetchProfile()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchProfile]);
 
   const businessLogo = useMemo(() => {
-    return profile?.custom_logo_url || `/pwa-192x192.png?v=${Date.now()}`;
-  }, [profile]);
+    return profile?.custom_logo_url || flexproLogo;
+  }, [profile, flexproLogo]);
 
   const checkTrialStatus = async () => {
     try {
@@ -205,6 +219,7 @@ export const DashboardHeader = ({
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-shrink-0 ml-1">
+            <img src={businessLogo} alt="Logo" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
             <div className="flex flex-col leading-tight min-w-0">
               <div className="flex items-center gap-0.5">
                 <DollarSign className="h-4 w-4 text-primary flex-shrink-0" />
