@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
 import { ptBR } from "date-fns/locale";
 import flexproLogo from "@/assets/flexpro-logo.png";
 
@@ -11,14 +12,28 @@ interface WelcomeCardProps {
 
 export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [profile, setProfile] = useState<any>(null);
 
   useEffect(() => {
+    const fetchProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase.from('profiles').select('custom_logo_url').eq('user_id', user.id).maybeSingle();
+        setProfile(data);
+      }
+    };
+    fetchProfile();
+    
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
 
     return () => clearInterval(timer);
   }, []);
+
+  const businessLogo = useMemo(() => {
+    return profile?.custom_logo_url || "/pwa-512x512.png";
+  }, [profile]);
 
   const getGreeting = () => {
     const hour = currentTime.getHours();
@@ -44,7 +59,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none select-none overflow-hidden"
         style={{
-          backgroundImage: `url(/pwa-512x512.png)`,
+          backgroundImage: `url(${businessLogo})`,
           backgroundRepeat: "no-repeat",
           backgroundSize: "100% 100%",
           opacity: 0.07,

@@ -30,7 +30,7 @@ const TrialExpired = () => {
           <CardHeader className="text-center space-y-4">
             <div className="flex justify-center">
               <img 
-                src="/pwa-512x512.png" 
+                src={flexproLogo} 
                 alt="FlexPro Logo" 
                 className="h-20 w-20 object-contain"
               />

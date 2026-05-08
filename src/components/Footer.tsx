@@ -6,7 +6,7 @@ export const Footer = () => {
         <div className="flex flex-col items-center justify-center gap-4 text-center">
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
-              © 2025 Flex Pro Gestão
+              © 2026 Flex Pro Gestão
             </p>
             <p className="text-xs text-muted-foreground">
               Copyright Todos os Direitos Reservados

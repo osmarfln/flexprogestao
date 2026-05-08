@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Upload, Paperclip, FileImage, X } from "lucide-react";
+import { ArrowLeft, User, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Send, Timer, Star, Sparkles, Upload, Paperclip, FileImage, X, Building2, Save, Trash2, Loader2 } from "lucide-react";
 import pixQrCode from "@/assets/pix-qrcode.jpg";
 import { format, differenceInDays, isPast, differenceInHours } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -31,6 +32,7 @@ interface ProfileData {
   created_at: string;
   trial_ends_at: string | null;
   authorized: boolean;
+  custom_logo_url: string | null;
 }
 
 interface SubscriptionData {
@@ -78,6 +80,10 @@ const UserProfile = () => {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const chavePix = "48991090922";
 
   const copyPixKey = () => {
@@ -97,12 +103,15 @@ const UserProfile = () => {
       // Fetch profile
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
-        .select("full_name, email, created_at, trial_ends_at, authorized")
+        .select("full_name, email, created_at, trial_ends_at, authorized, custom_logo_url")
         .eq("user_id", user?.id)
         .single();
 
       if (profileError) throw profileError;
       setProfile(profileData);
+      if (profileData.custom_logo_url) {
+        setLogoPreview(profileData.custom_logo_url);
+      }
 
       // Fetch latest subscription
       const { data: subData } = await supabase
@@ -149,6 +158,87 @@ const UserProfile = () => {
         return;
       }
       setReceiptFile(file);
+    }
+  };
+
+  const handleLogoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        toast.error("Formato inválido. Use JPG, PNG ou WebP.");
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error("Arquivo muito grande. Máximo 2MB.");
+        return;
+      }
+      setLogoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSaveLogo = async () => {
+    if (!user || !logoFile) return;
+
+    try {
+      setIsUploadingLogo(true);
+      const fileExt = logoFile.name.split('.').pop();
+      const fileName = `${user.id}/logo-${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from("business-logos")
+        .upload(fileName, logoFile, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("business-logos")
+        .getPublicUrl(fileName);
+
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ custom_logo_url: publicUrl })
+        .eq("user_id", user.id);
+
+      if (updateError) throw updateError;
+
+      toast.success("Logo do negócio atualizada com sucesso!");
+      setLogoFile(null);
+      await loadProfileData();
+    } catch (error: any) {
+      console.error("Error uploading logo:", error);
+      toast.error("Erro ao salvar logo");
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
+  const handleRemoveLogo = async () => {
+    if (!user || !profile?.custom_logo_url) return;
+
+    try {
+      setIsUploadingLogo(true);
+      
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ custom_logo_url: null })
+        .eq("user_id", user.id);
+
+      if (updateError) throw updateError;
+
+      toast.success("Logo removida!");
+      setLogoPreview(null);
+      setLogoFile(null);
+      await loadProfileData();
+    } catch (error: any) {
+      console.error("Error removing logo:", error);
+      toast.error("Erro ao remover logo");
+    } finally {
+      setIsUploadingLogo(false);
     }
   };
 
@@ -299,6 +389,80 @@ const UserProfile = () => {
                     : "-"
                   }
                 </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Business Logo Card */}
+          <Card className="bg-card/50 backdrop-blur-sm border-border shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" />
+                Logo do seu Negócio
+              </CardTitle>
+              <CardDescription>
+                Personalize a plataforma com a logo da sua empresa
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex flex-col items-center justify-center gap-4">
+                <div className="relative group">
+                  <div className="w-32 h-32 rounded-2xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30">
+                    {logoPreview ? (
+                      <img src={logoPreview} alt="Logo Preview" className="w-full h-full object-contain p-2" />
+                    ) : (
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <Upload className="h-8 w-8" />
+                        <span className="text-[10px] font-medium uppercase">Carregar Logo</span>
+                      </div>
+                    )}
+                  </div>
+                  {logoPreview && (
+                    <button
+                      onClick={handleRemoveLogo}
+                      className="absolute -top-2 -right-2 bg-destructive text-white rounded-full p-1 shadow-lg hover:scale-110 transition-transform"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="w-full flex gap-2">
+                  <input
+                    type="file"
+                    ref={logoInputRef}
+                    onChange={handleLogoSelect}
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                  />
+                  <Button 
+                    variant="outline" 
+                    className="flex-1 h-10 text-xs uppercase font-bold tracking-wider" 
+                    onClick={() => logoInputRef.current?.click()}
+                    disabled={isUploadingLogo}
+                  >
+                    {logoFile ? "Trocar Seleção" : "Selecionar Logo"}
+                  </Button>
+                  {logoFile && (
+                    <Button 
+                      className="flex-1 h-10 text-xs uppercase font-bold tracking-wider" 
+                      onClick={handleSaveLogo}
+                      disabled={isUploadingLogo}
+                    >
+                      {isUploadingLogo ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Save className="h-4 w-4 mr-2" />
+                          Salvar Logo
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+                <p className="text-[10px] text-muted-foreground text-center italic">
+                  Recomendado: 512x512px (PNG, JPG ou WebP). Máximo 2MB.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -551,9 +715,5 @@ const UserProfile = () => {
   );
 };
 
-// Add missing Label import
-const Label = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <label className={className}>{children}</label>
-);
 
 export default UserProfile;

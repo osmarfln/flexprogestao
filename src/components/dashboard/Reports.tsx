@@ -25,6 +25,18 @@ const parseLocalDate = (dateString: string): Date => {
 
 // Componente BackupTab para gerar backup de Dezembro, Janeiro e Fevereiro
 const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transactions: Transaction[]; banks: Bank[]; userName: string | null; formatCurrency: (v: number) => string }) => {
+  const [profile, setProfile] = useState<any>(null);
+  
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase.from('profiles').select('custom_logo_url').eq('user_id', user.id).maybeSingle();
+        setProfile(data);
+      }
+    };
+    fetchProfile();
+  }, []);
   const now = new Date();
   const currentYear = now.getFullYear();
   const [brazilianBanks, setBrazilianBanks] = useState<Record<string, string>>({});
@@ -80,7 +92,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     const pageWidth = doc.internal.pageSize.getWidth();
     
     const img = new Image();
-    img.src = "/pwa-192x192.png";
+    img.src = profile?.custom_logo_url || "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 8, 30, 15);
     
     doc.setFontSize(16);
@@ -292,6 +304,21 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
 };
 
 export const Reports = ({ transactions, banks = [], userName = null }: ReportsProps) => {
+  const [profile, setProfile] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase.from('profiles').select('custom_logo_url').eq('user_id', user.id).maybeSingle();
+        setProfile(data);
+      }
+    };
+    fetchProfile();
+  }, []);
+
+  const businessLogo = profile?.custom_logo_url || "/pwa-192x192.png";
+
   const now = new Date();
   
   // Estados para navegação de período
@@ -432,7 +459,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = "/pwa-192x192.png";
+    img.src = businessLogo;
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
@@ -498,7 +525,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = "/pwa-192x192.png";
+    img.src = businessLogo;
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
@@ -572,7 +599,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = "/pwa-192x192.png";
+    img.src = businessLogo;
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
