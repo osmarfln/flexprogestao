@@ -4,7 +4,7 @@ import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { ptBR } from "date-fns/locale";
-import flexproLogo from "@/assets/flexpro-logo.png";
+
 
 interface WelcomeCardProps {
   userName?: string | null;
@@ -48,7 +48,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
     if (profile?.custom_logo_url) {
       return `${profile.custom_logo_url}?v=${new Date(profile.updated_at || Date.now()).getTime()}`;
     }
-    return flexproLogo;
+    return null;
   }, [profile]);
 
   const getGreeting = () => {
