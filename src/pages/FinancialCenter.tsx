@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft } from "lucide-react";
+import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft, Clock, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
@@ -217,7 +217,7 @@ const FinancialCenter = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 space-y-6 flex-1">
+      <main className="container mx-auto px-4 py-6 space-y-8 flex-1 pb-12">
 
         {/* Cotações */}
         <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
@@ -262,7 +262,12 @@ const FinancialCenter = () => {
           </CardContent>
         </Card>
 
-        {/* Bolsas Brasileiras */}
+        {/* Bolsas e Índices */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-1 h-6 bg-primary rounded-full" />
+            <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Destaques B3 & Global</h2>
+          </div>
         <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
@@ -292,6 +297,44 @@ const FinancialCenter = () => {
               </p>
             )}
           </CardContent>
+        </section>
+
+        {/* Seção de Fontes */}
+        <section className="bg-muted/20 border border-border/30 rounded-2xl p-6 backdrop-blur-sm">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-primary uppercase tracking-widest flex items-center gap-2">
+                <RefreshCw className="h-4 w-4" />
+                Fontes & Fornecedores de Dados
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <a href="https://www.bcb.gov.br/estabilidadefinanceira/cotacaomoedas" target="_blank" rel="noopener noreferrer" 
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
+                  Banco Central (PTAX)
+                </a>
+                <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
+                  CoinGecko (Crypto)
+                </a>
+                <a href="https://brapi.dev" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
+                  brapi.dev (Bolsas)
+                </a>
+              </div>
+            </div>
+            <div className="text-left md:text-right space-y-1">
+              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Sincronização</p>
+              <div className="flex items-center md:justify-end gap-2 text-white font-mono text-sm">
+                <Clock className="h-4 w-4 text-primary" />
+                {lastUpdate || "Sincronizando..."}
+              </div>
+              <p className="text-[10px] text-muted-foreground italic">Atualizado diariamente via API oficial</p>
+            </div>
+          </div>
+        </section>
         </Card>
 
         {/* Calculadora + Conversor */}
