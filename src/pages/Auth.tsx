@@ -317,14 +317,7 @@ const Auth = () => {
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <div className="flex-1 flex items-center justify-center p-6">
         <Card className="w-full max-w-[380px] shadow-2xl border-border bg-card/50 backdrop-blur-sm overflow-hidden">
-          <CardHeader className="space-y-1 text-center pb-2 pt-6">
-            <div className="flex justify-center mb-4">
-              <img 
-                src={flexproLogo} 
-                alt="FlexPro Logo" 
-                className="h-20 w-20 object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]"
-              />
-            </div>
+          <CardHeader className="space-y-1 text-center pb-2 pt-10">
             <CardTitle className="text-xl font-bold tracking-tight">Flex Pro</CardTitle>
             <CardDescription className="text-muted-foreground text-sm">Gestão Financeira Inteligente</CardDescription>
           </CardHeader>
