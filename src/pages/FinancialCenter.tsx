@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft } from "lucide-react";
+import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft, Clock, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
@@ -175,24 +175,29 @@ const FinancialCenter = () => {
   const bova = getIndexDisplay("BOVA11.SA");
   const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
 
-  const IndexCard = ({ name, symbol, data, desc }: { name: string; symbol: string; data: IndexData | null; desc: string }) => (
-    <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30 shadow-green-500/5" : "from-red-500/10 to-red-500/5 border-red-500/30 shadow-red-500/5"} shadow-lg transition-all hover:scale-[1.03]`}>
-      <div className="flex items-start justify-between">
+  const IndexCard = ({ name, symbol, data, desc, highlight }: { name: string; symbol: string; data: IndexData | null; desc: string; highlight?: boolean }) => (
+    <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/15 to-green-600/5 border-green-500/40 shadow-green-500/10" : "from-red-500/15 to-red-600/5 border-red-500/40 shadow-red-500/10"} shadow-xl transition-all hover:scale-[1.03] relative overflow-hidden ${highlight ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
+      {highlight && (
+        <div className="absolute top-0 right-0 bg-primary text-[8px] font-black text-white px-2 py-0.5 rounded-bl-lg uppercase tracking-widest shadow-sm z-10">
+          Destaque B3
+        </div>
+      )}
+      <div className="flex items-start justify-between relative z-10">
         <div>
-          <p className="text-xs text-muted-foreground">{desc}</p>
-          <p className="font-bold text-sm mt-0.5">{name}</p>
+          <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest opacity-80">{desc}</p>
+          <p className="font-black text-sm mt-0.5 text-white">{name}</p>
         </div>
         {data ? (
-          <Badge variant={data.change >= 0 ? "default" : "destructive"} className="text-xs gap-1">
-            {data.change >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+          <Badge variant={data.change >= 0 ? "success" : "destructive"} className="text-[10px] gap-1 px-1.5 h-5 font-black shadow-sm">
+            {data.change >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
             {data.change >= 0 ? "+" : ""}{data.change.toFixed(2)}%
           </Badge>
-        ) : <Badge variant="secondary" className="text-xs">—</Badge>}
+        ) : <Badge variant="outline" className="text-[10px] h-5 opacity-50">—</Badge>}
       </div>
-      <p className="text-2xl font-black mt-2 text-white tracking-tighter">
+      <p className="text-3xl font-black mt-3 text-white tracking-tighter drop-shadow-md relative z-10">
         {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
       </p>
-      <p className="text-xs text-muted-foreground mt-1">{symbol}</p>
+      <p className="text-[9px] text-muted-foreground mt-1 font-mono font-bold uppercase tracking-tighter opacity-70 relative z-10">{symbol}</p>
     </div>
   );
 
@@ -217,7 +222,7 @@ const FinancialCenter = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 space-y-6 flex-1">
+      <main className="container mx-auto px-4 py-6 space-y-8 flex-1 pb-12">
 
         {/* Cotações */}
         <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
@@ -262,37 +267,80 @@ const FinancialCenter = () => {
           </CardContent>
         </Card>
 
-        {/* Bolsas Brasileiras */}
-        <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
-              <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
-              Bolsas e Índices
-            </CardTitle>
-            <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoadingRates ? (
-              <div className="flex justify-center py-6">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        {/* Bolsas e Índices */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-1 h-6 bg-primary rounded-full" />
+            <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Destaques B3 & Global</h2>
+          </div>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
+                Bolsas e Índices
+              </CardTitle>
+              <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingRates ? (
+                <div className="flex justify-center py-6">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                  <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" highlight />
+                  <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários B3" highlight />
+                  <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
+                  <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
+                  <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
+                  <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
+                </div>
+              )}
+              {!isLoadingRates && Object.keys(indices).length === 0 && (
+                <p className="text-center text-muted-foreground text-sm py-4">
+                  Dados de bolsa podem estar indisponíveis fora do horário de mercado.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Seção de Fontes */}
+        <section className="bg-muted/20 border border-border/30 rounded-2xl p-6 backdrop-blur-sm">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-primary uppercase tracking-widest flex items-center gap-2">
+                <RefreshCw className="h-4 w-4" />
+                Fontes & Fornecedores de Dados
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <a href="https://www.bcb.gov.br/estabilidadefinanceira/cotacaomoedas" target="_blank" rel="noopener noreferrer" 
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
+                  Banco Central (PTAX)
+                </a>
+                <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
+                  CoinGecko (Crypto)
+                </a>
+                <a href="https://brapi.dev" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
+                  brapi.dev (Bolsas)
+                </a>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" />
-                <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
-                <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
-                <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" />
-                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
+            </div>
+            <div className="text-left md:text-right space-y-1">
+              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Sincronização</p>
+              <div className="flex items-center md:justify-end gap-2 text-white font-mono text-sm">
+                <Clock className="h-4 w-4 text-primary" />
+                {lastUpdate || "Sincronizando..."}
               </div>
-            )}
-            {!isLoadingRates && Object.keys(indices).length === 0 && (
-              <p className="text-center text-muted-foreground text-sm py-4">
-                Dados de bolsa podem estar indisponíveis fora do horário de mercado.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+              <p className="text-[10px] text-muted-foreground italic">Atualizado diariamente via API oficial</p>
+            </div>
+          </div>
+        </section>
 
         {/* Calculadora + Conversor */}
         <div className="grid md:grid-cols-2 gap-6">
