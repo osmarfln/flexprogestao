@@ -310,7 +310,7 @@ const Auth = () => {
               <img 
                 src={flexproLogo} 
                 alt="FlexPro Logo" 
-                className="h-16 w-16 object-contain"
+                className="h-16 w-16 object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]"
               />
             </div>
             <CardTitle className="text-xl font-bold tracking-tight">Flex Pro</CardTitle>
