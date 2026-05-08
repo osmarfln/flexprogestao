@@ -298,7 +298,6 @@ const FinancialCenter = () => {
               )}
             </CardContent>
           </Card>
-          </CardHeader>
         </section>
 
         {/* Seção de Fontes */}
@@ -336,6 +335,7 @@ const FinancialCenter = () => {
               <p className="text-[10px] text-muted-foreground italic">Atualizado diariamente via API oficial</p>
             </div>
           </div>
+        </section>
 
         {/* Calculadora + Conversor */}
         <div className="grid md:grid-cols-2 gap-6">
