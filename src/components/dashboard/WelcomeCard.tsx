@@ -106,17 +106,19 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
             </div>
           </div>
         </div>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none select-none overflow-hidden"
-        style={{
-          backgroundImage: `url(${flexproLogo})`,
-          backgroundRepeat: "no-repeat",
-          backgroundPosition: "center",
-          backgroundSize: "contain",
-          opacity: 0.05,
-        }}
-      />
+      {profile?.custom_logo_url && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none select-none overflow-hidden"
+          style={{
+            backgroundImage: `url(${businessLogo})`,
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: "center",
+            backgroundSize: "contain",
+            opacity: 0.05,
+          }}
+        />
+      )}
       </CardContent>
     </Card>
   );
