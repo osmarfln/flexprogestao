@@ -19,7 +19,12 @@ interface CurrencyRates {
   [key: string]: number;
 }
 
-interface IndexData { value: number; change: number; }
+interface IndexData { 
+  value: number; 
+  change: number;
+  name?: string;
+  desc?: string;
+}
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
@@ -164,12 +169,14 @@ const FinancialCenter = () => {
   };
 
   const ibov = getIndexDisplay("^BVSP");
+  const sp500 = getIndexDisplay("^GSPC") || getIndexDisplay("IVVB11.SA");
+  const nasdaq = getIndexDisplay("^IXIC");
+  const xfix = getIndexDisplay("XFIX11.SA") || getIndexDisplay("IFIX.SA");
   const bova = getIndexDisplay("BOVA11.SA");
   const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
-  const xfix = getIndexDisplay("XFIX11.SA");
 
   const IndexCard = ({ name, symbol, data, desc }: { name: string; symbol: string; data: IndexData | null; desc: string }) => (
-    <div className={`p-4 rounded-lg border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30" : "from-red-500/10 to-red-500/5 border-red-500/30"}`}>
+    <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30 shadow-green-500/5" : "from-red-500/10 to-red-500/5 border-red-500/30 shadow-red-500/5"} shadow-lg transition-all hover:scale-[1.03]`}>
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs text-muted-foreground">{desc}</p>
@@ -182,7 +189,7 @@ const FinancialCenter = () => {
           </Badge>
         ) : <Badge variant="secondary" className="text-xs">—</Badge>}
       </div>
-      <p className="text-xl font-bold mt-2">
+      <p className="text-2xl font-black mt-2 text-white tracking-tighter">
         {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
       </p>
       <p className="text-xs text-muted-foreground mt-1">{symbol}</p>
@@ -190,8 +197,8 @@ const FinancialCenter = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b border-border bg-card sticky top-0 z-40">
+    <div className="min-h-screen bg-background flex flex-col transition-colors duration-300">
+      <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-40 shadow-sm">
         <div className="container mx-auto px-4 py-3 md:py-4">
           <div className="flex items-center gap-3">
             <Button onClick={() => navigate("/")} variant="ghost" size="sm">
@@ -213,13 +220,13 @@ const FinancialCenter = () => {
       <main className="container mx-auto px-4 py-6 space-y-6 flex-1">
 
         {/* Cotações */}
-        <Card>
+        <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <DollarSign className="h-5 w-5 text-primary" />
-                  Cotações em Tempo Real
+                <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                  <DollarSign className="h-6 w-6 text-primary animate-pulse" />
+                  Cotações Globais
                 </CardTitle>
                 <CardDescription className="text-xs mt-0.5">
                   {lastUpdate ? `Atualizado: ${lastUpdate}` : "Carregando..."}{referenceDate ? ` · Ref: ${referenceDate}` : ""}
@@ -236,13 +243,13 @@ const FinancialCenter = () => {
             ) : rates ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
                 {RATE_CARDS.map(({ code, label, flag, color, border, crypto }) => (
-                  <div key={code} className={`p-3 rounded-lg border bg-gradient-to-br ${color} ${border} flex flex-col gap-1`}>
+                  <div key={code} className={`p-4 rounded-xl border bg-gradient-to-br ${color} ${border} flex flex-col gap-1 shadow-md hover:scale-[1.02] transition-all`}>
                     <div className="flex items-center justify-between">
                       <span className="text-lg">{flag}</span>
                       {crypto && <Badge variant="secondary" className="text-xs px-1 py-0">Crypto</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                    <p className="text-base font-bold text-foreground leading-tight">
+                    <p className="text-lg font-black text-white leading-tight tracking-tighter">
                       {formatRate(code, rates[code])}
                     </p>
                     <p className="text-xs text-muted-foreground">{code}/BRL</p>
@@ -256,13 +263,13 @@ const FinancialCenter = () => {
         </Card>
 
         {/* Bolsas Brasileiras */}
-        <Card>
+        <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <BarChart2 className="h-5 w-5 text-primary" />
-              Bolsas do Brasil
+            <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+              <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
+              Bolsas e Índices
             </CardTitle>
-            <CardDescription className="text-xs">Índices e ETFs da B3 — dados em tempo real</CardDescription>
+            <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoadingRates ? (
@@ -270,16 +277,18 @@ const FinancialCenter = () => {
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice da B3" />
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" />
+                <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
+                <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
                 <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps" />
-                <IndexCard name="XFIX11" symbol="XFIX11.SA" data={xfix} desc="FIIs — Fundos Imobiliários" />
+                <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" />
+                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
               </div>
             )}
             {!isLoadingRates && Object.keys(indices).length === 0 && (
               <p className="text-center text-muted-foreground text-sm py-4">
-                Dados de bolsa podem estar indisponíveis fora do horário de mercado (seg–sex 10h–18h)
+                Dados de bolsa podem estar indisponíveis fora do horário de mercado.
               </p>
             )}
           </CardContent>
@@ -288,20 +297,20 @@ const FinancialCenter = () => {
         {/* Calculadora + Conversor */}
         <div className="grid md:grid-cols-2 gap-6">
           {/* Calculadora */}
-          <Card>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Calculator className="h-5 w-5 text-primary" />
-                Calculadora
-              </CardTitle>
+                <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                  <Calculator className="h-6 w-6 text-primary" />
+                  Calculadora Pro
+                </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="bg-muted p-4 rounded-lg text-right min-h-[64px] flex flex-col items-end justify-center">
+                <div className="bg-muted/50 p-4 rounded-xl text-right min-h-[80px] flex flex-col items-end justify-center shadow-inner border border-border/30">
                   {calcPrevValue !== null && (
-                    <p className="text-xs text-muted-foreground">{calcPrevValue} {calcOperation}</p>
+                    <p className="text-xs text-primary font-bold animate-in fade-in slide-in-from-right-1">{calcPrevValue} {calcOperation}</p>
                   )}
-                  <p className="text-3xl font-bold font-mono truncate max-w-full">{calcDisplay}</p>
+                  <p className="text-4xl font-black font-mono truncate max-w-full text-white tracking-tighter">{calcDisplay}</p>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {["7","8","9","÷","4","5","6","×","1","2","3","-"].map(btn => (
@@ -321,12 +330,12 @@ const FinancialCenter = () => {
           </Card>
 
           {/* Conversor */}
-          <Card>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <ArrowRightLeft className="h-5 w-5 text-primary" />
-                Conversor de Moedas
-              </CardTitle>
+                <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                  <ArrowRightLeft className="h-6 w-6 text-primary" />
+                  Conversor de Moedas
+                </CardTitle>
               <CardDescription className="text-xs">10 moedas + criptomoedas · PTAX Banco Central</CardDescription>
             </CardHeader>
             <CardContent>
@@ -374,20 +383,23 @@ const FinancialCenter = () => {
                 </div>
 
                 {convertedValue !== null && rates && (
-                  <div className="bg-primary/10 border border-primary/20 p-4 rounded-lg text-center space-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      {amount} {fromCurrency} =
+                  <div className="bg-primary/5 border border-primary/20 p-6 rounded-xl text-center space-y-2 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
+                      {amount} {fromCurrency} equivale a
                     </p>
-                    <p className="text-3xl font-bold text-primary">
-                      {convertedValue.toLocaleString('pt-BR', {
-                        minimumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 6 : 2,
-                        maximumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 8 : toCurrency === 'JPY' || toCurrency === 'ARS' ? 4 : 2,
-                      })}
-                    </p>
-                    <p className="text-sm font-medium text-muted-foreground">{toCurrency}</p>
+                    <div className="flex items-center justify-center gap-2">
+                      <p className="text-4xl font-black text-white tracking-tight drop-shadow-sm">
+                        {convertedValue.toLocaleString('pt-BR', {
+                          minimumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 6 : 2,
+                          maximumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 8 : toCurrency === 'JPY' || toCurrency === 'ARS' ? 4 : 2,
+                        })}
+                      </p>
+                      <span className="text-lg font-bold text-primary">{toCurrency}</span>
+                    </div>
                     {rates[fromCurrency] && rates[toCurrency] && (
-                      <p className="text-xs text-muted-foreground pt-1 border-t border-border mt-2">
-                        1 {fromCurrency} = {(fromCurrency === "BRL" ? 1 / rates[toCurrency] : toCurrency === "BRL" ? rates[fromCurrency] : rates[fromCurrency] / rates[toCurrency]).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {toCurrency}
+                      <p className="text-[10px] text-muted-foreground pt-2 border-t border-border/30 mt-2 font-mono">
+                        Taxa de câmbio: 1 {fromCurrency} = {(fromCurrency === "BRL" ? 1 / rates[toCurrency] : toCurrency === "BRL" ? rates[fromCurrency] : rates[fromCurrency] / rates[toCurrency]).toLocaleString('pt-BR', { maximumFractionDigits: 6 })} {toCurrency}
                       </p>
                     )}
                   </div>
