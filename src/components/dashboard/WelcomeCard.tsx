@@ -74,9 +74,13 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Saudação */}
           <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-xl bg-muted/50 ${greeting.color} shadow-inner`}>
-              <GreetingIcon className="h-6 w-6" />
-            </div>
+            {profile?.custom_logo_url ? (
+              <img src={businessLogo} alt="Logo" className="h-10 w-10 object-contain flex-shrink-0" />
+            ) : (
+              <div className={`p-2.5 rounded-xl bg-muted/50 ${greeting.color} shadow-inner`}>
+                <GreetingIcon className="h-6 w-6" />
+              </div>
+            )}
             <div>
               <h2 className="text-lg md:text-xl font-semibold text-foreground">
                 {greeting.text}, <span className="text-primary">{displayName}</span>!
