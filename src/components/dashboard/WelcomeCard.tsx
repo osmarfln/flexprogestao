@@ -54,8 +54,6 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
 
   return (
     <Card className="bg-card/50 border-border overflow-hidden relative shadow-sm">
-      {/* Welcome content */}
-
       <CardContent className="p-4 md:p-6 relative z-10">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Saudação */}

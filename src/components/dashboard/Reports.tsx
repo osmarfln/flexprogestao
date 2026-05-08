@@ -92,7 +92,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     const pageWidth = doc.internal.pageSize.getWidth();
     
     const img = new Image();
-    img.src = profile?.custom_logo_url || "/pwa-192x192.png";
+    img.src = flexproLogo;
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 8, 30, 15);
     
     doc.setFontSize(16);
@@ -459,7 +459,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = businessLogo;
+    img.src = flexproLogo;
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
