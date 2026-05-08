@@ -240,15 +240,11 @@ export const DashboardHeader = ({
             </Button>
             <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
               <Sparkles className="h-4 w-4" />
-              <span className="hidden lg:inline">Assistente</span>
+              <span className="hidden lg:inline">Assistente IA</span>
             </Button>
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-10">
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline">Novo</span>
-            </Button>
-            <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
-              <Sparkles className="h-4 w-4" />
-              <span className="hidden lg:inline">Assistente IA</span>
             </Button>
             <Button 
               onClick={onSignOut} 
@@ -299,11 +295,6 @@ export const DashboardHeader = ({
                 <DropdownMenuItem onClick={onOpenChat}>
                   <Sparkles className="h-4 w-4 mr-2" />
                   Assistente IA
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate("/financial-center")}>
-                  <Calculator className="h-4 w-4 mr-2" />
-                  Centro Financeiro
                 </DropdownMenuItem>
                 {!isCheckingAdmin && isAdmin && (
                   <DropdownMenuItem onClick={() => navigate("/admin")}>
