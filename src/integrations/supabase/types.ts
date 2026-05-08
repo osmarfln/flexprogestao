@@ -96,6 +96,7 @@ export type Database = {
         Row: {
           authorized: boolean
           created_at: string
+          custom_logo_url: string | null
           email: string
           full_name: string | null
           id: string
@@ -106,6 +107,7 @@ export type Database = {
         Insert: {
           authorized?: boolean
           created_at?: string
+          custom_logo_url?: string | null
           email: string
           full_name?: string | null
           id: string
@@ -116,6 +118,7 @@ export type Database = {
         Update: {
           authorized?: boolean
           created_at?: string
+          custom_logo_url?: string | null
           email?: string
           full_name?: string | null
           id?: string
