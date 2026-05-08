@@ -159,14 +159,14 @@ export const TransactionsList = ({
   };
 
   const getStatusBadge = (status: string, tipo?: string) => {
-    const variants: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
+    const variants: Record<string, { variant: "success" | "outline" | "destructive"; label: string }> = {
       pendente: { variant: "outline", label: tipo === "receita" ? "A Receber" : "Pendente" },
-      pago: { variant: "default", label: tipo === "receita" ? "Recebido" : "Pago" },
+      pago: { variant: "success", label: tipo === "receita" ? "Recebido" : "Pago" },
       atrasado: { variant: "destructive", label: "Atrasado" },
     };
 
     const config = variants[status] || variants.pendente;
-    return <Badge variant={config.variant}>{config.label}</Badge>;
+    return <Badge variant={config.variant} className="text-[10px] px-2 py-0 h-5 font-bold uppercase tracking-wider">{config.label}</Badge>;
   };
 
   const getBankInfo = (bankId?: string) => {
