@@ -32,7 +32,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
   }, []);
 
   const businessLogo = useMemo(() => {
-    return profile?.custom_logo_url || "/pwa-512x512.png";
+    return profile?.custom_logo_url || `/pwa-512x512.png?v=${Date.now()}`;
   }, [profile]);
 
   const getGreeting = () => {

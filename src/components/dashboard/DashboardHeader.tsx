@@ -50,7 +50,7 @@ export const DashboardHeader = ({
   }, []);
 
   const businessLogo = useMemo(() => {
-    return profile?.custom_logo_url || "/pwa-192x192.png";
+    return profile?.custom_logo_url || `/pwa-192x192.png?v=${Date.now()}`;
   }, [profile]);
 
   const checkTrialStatus = async () => {
