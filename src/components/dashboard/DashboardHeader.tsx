@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -36,21 +36,35 @@ export const DashboardHeader = ({
   const [trialInfo, setTrialInfo] = useState<{ daysRemaining: number; hoursRemaining: number; isInTrial: boolean; isSubscriber: boolean } | null>(null);
   const [profile, setProfile] = useState<any>(null);
 
+  const fetchProfile = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+      setProfile(data);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
-        setProfile(data);
-      }
-    };
     fetchProfile();
     checkAdminStatus();
     checkTrialStatus();
-  }, []);
+
+    // Inscrição para mudanças em tempo real na tabela profiles
+    const channel = supabase
+      .channel('profile_changes')
+      .on('postgres_changes', 
+        { event: 'UPDATE', schema: 'public', table: 'profiles' }, 
+        () => fetchProfile()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchProfile]);
 
   const businessLogo = useMemo(() => {
-    return profile?.custom_logo_url || `/pwa-192x192.png?v=${Date.now()}`;
+    return profile?.custom_logo_url || "/pwa-192x192.png";
   }, [profile]);
 
   const checkTrialStatus = async () => {
