@@ -202,13 +202,7 @@ const Auth = () => {
         <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
           <Card className="w-full max-w-md">
             <CardHeader className="space-y-1 text-center">
-              <div className="flex justify-center mb-4">
-                <img 
-                  src={flexproLogo} 
-                  alt="FlexPro Logo" 
-                  className="h-20 w-20 object-contain"
-                />
-              </div>
+              <div className="pt-4" />
               <CardTitle className="text-2xl font-bold">Nova Senha</CardTitle>
               <CardDescription>
                 Digite sua nova senha
@@ -268,13 +262,7 @@ const Auth = () => {
         <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
           <Card className="w-full max-w-md">
             <CardHeader className="space-y-1 text-center">
-              <div className="flex justify-center mb-4">
-                <img 
-                  src={flexproLogo} 
-                  alt="FlexPro Logo" 
-                  className="h-20 w-20 object-contain"
-                />
-              </div>
+              <div className="pt-4" />
               <CardTitle className="text-2xl font-bold">Recuperar Senha</CardTitle>
               <CardDescription>
                 Digite seu email para receber o link de recuperação
@@ -317,14 +305,7 @@ const Auth = () => {
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <div className="flex-1 flex items-center justify-center p-6">
         <Card className="w-full max-w-[380px] shadow-2xl border-border bg-card/50 backdrop-blur-sm overflow-hidden">
-          <CardHeader className="space-y-1 text-center pb-2">
-            <div className="flex justify-center mb-2">
-              <img 
-                src={flexproLogo} 
-                alt="FlexPro Logo" 
-                className="h-16 w-16 object-contain"
-              />
-            </div>
+          <CardHeader className="space-y-1 text-center pb-2 pt-8">
             <CardTitle className="text-xl font-bold tracking-tight">Flex Pro</CardTitle>
             <CardDescription className="text-muted-foreground text-sm">Gestão Financeira Inteligente</CardDescription>
           </CardHeader>
