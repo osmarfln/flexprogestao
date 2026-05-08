@@ -188,7 +188,7 @@ export const DashboardHeader = ({
   };
 
   return (
-    <header className="border-b border-border bg-card sticky top-0 z-40 shadow-sm">
+    <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-40 shadow-sm">
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
@@ -196,8 +196,8 @@ export const DashboardHeader = ({
             <div className="flex flex-col leading-tight min-w-0">
               <div className="flex items-center gap-0.5">
                 <DollarSign className="h-3 w-3 text-secondary flex-shrink-0" />
-                <span className="font-bold text-foreground text-xs sm:text-sm md:text-base whitespace-nowrap">
-                  Flex Pro Gestão
+                <span className="font-bold text-foreground text-xs sm:text-sm md:text-base whitespace-nowrap tracking-tight">
+                  Flex Pro <span className="text-primary">Gestão</span>
                 </span>
               </div>
               {getStatusBadge() && (

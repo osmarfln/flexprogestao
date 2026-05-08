@@ -38,7 +38,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
   const displayName = userName || "Usuário";
 
   return (
-    <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-primary/20 overflow-hidden relative">
+    <Card className="bg-card/50 border-border overflow-hidden relative shadow-sm">
       {/* Logo marca d'água — preenche todo o card */}
       <div
         aria-hidden="true"
@@ -55,7 +55,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Saudação */}
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-full bg-background/50 ${greeting.color}`}>
+            <div className={`p-2.5 rounded-xl bg-muted/50 ${greeting.color} shadow-inner`}>
               <GreetingIcon className="h-6 w-6" />
             </div>
             <div>
@@ -79,7 +79,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
             </div>
 
             {/* Relógio */}
-            <div className="flex items-center gap-2 bg-background/50 px-3 py-1.5 rounded-lg">
+            <div className="flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-xl shadow-inner">
               <Clock className="h-4 w-4 text-primary" />
               <span className="text-lg md:text-xl font-mono font-bold text-foreground tabular-nums">
                 {format(currentTime, "HH:mm:ss")}
