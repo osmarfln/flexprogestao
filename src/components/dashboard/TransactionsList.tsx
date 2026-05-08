@@ -370,7 +370,7 @@ export const TransactionsList = ({
     return filteredTransactions.map((transaction) => (
               <div
                 key={transaction.id}
-                className="flex flex-col md:flex-row md:items-center md:justify-between p-3 md:p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors gap-3"
+                className="flex flex-col md:flex-row md:items-center md:justify-between p-3 border border-border/50 rounded-xl hover:bg-muted/30 transition-all gap-3 bg-card/20 group"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -401,17 +401,16 @@ export const TransactionsList = ({
                     {formatCurrency(Number(transaction.valor))}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     <Dialog>
                       <DialogTrigger asChild>
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="ghost"
                           onClick={() => setSelectedTransaction(transaction)}
-                          className="gap-2 h-9"
+                          className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary transition-colors"
                         >
                           <Eye className="h-4 w-4" />
-                          <span className="hidden sm:inline">Detalhes</span>
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
