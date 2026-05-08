@@ -666,11 +666,6 @@ const Dashboard = () => {
         />
       </main>
 
-      <PoupaFlexModal
-        isOpen={isPoupaFlexOpen}
-        onClose={() => setIsPoupaFlexOpen(false)}
-        transactions={transactions}
-      />
 
       <NewTransactionModal
         isOpen={isNewTransactionOpen}
