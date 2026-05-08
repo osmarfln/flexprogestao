@@ -119,44 +119,80 @@ export const Charts = ({ transactions }: ChartsProps) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
       {/* Gráfico de Pizza - Despesas por Categoria */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base md:text-lg">Despesas por Categoria</CardTitle>
+      <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
+        <CardHeader className="border-b border-border/30 bg-muted/20">
+          <CardTitle className="text-base md:text-lg font-bold flex items-center gap-2">
+            <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+            Despesas por Categoria
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6">
           {expensesByCategory.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250} className="md:h-[300px]">
-              <PieChart>
-                <Pie
-                  data={expensesByCategory}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) =>
-                    `${name}: ${(percent * 100).toFixed(0)}%`
-                  }
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                  className="text-xs md:text-sm"
-                >
-                  {expensesByCategory.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
+            <div className="flex flex-col md:flex-row items-center gap-8">
+              <div className="w-full md:w-1/2">
+                <ResponsiveContainer width="100%" height={280}>
+                  <PieChart>
+                    <Pie
+                      data={expensesByCategory}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {expensesByCategory.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                          className="hover:opacity-80 transition-opacity stroke-background stroke-2"
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))' }}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      formatter={(value) => formatCurrency(Number(value))} 
                     />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-full md:w-1/2 space-y-3">
+                {expensesByCategory.sort((a, b) => b.value - a.value).map((entry, index) => {
+                  const total = expensesByCategory.reduce((acc, curr) => acc + curr.value, 0);
+                  const percent = ((entry.value / total) * 100).toFixed(1);
+                  return (
+                    <div key={entry.name} className="group">
+                      <div className="flex justify-between items-center mb-1">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                          <span className="text-xs font-bold text-foreground/90 group-hover:text-primary transition-colors">{entry.name}</span>
+                        </div>
+                        <span className="text-[10px] font-black bg-muted px-2 py-0.5 rounded-full">{percent}%</span>
+                      </div>
+                      <div className="h-1.5 bg-muted/50 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full rounded-full transition-all duration-1000" 
+                          style={{ width: `${percent}%`, backgroundColor: COLORS[index % COLORS.length] }} 
+                        />
+                      </div>
+                      <div className="text-[10px] text-muted-foreground mt-1 text-right font-medium">
+                        {formatCurrency(entry.value)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
-            <div className="h-[250px] md:h-[300px] flex items-center justify-center text-muted-foreground text-sm">
-              Nenhuma despesa registrada
+            <div className="h-[280px] flex items-center justify-center text-muted-foreground text-sm font-medium italic">
+              Nenhuma despesa registrada para análise
             </div>
           )}
         </CardContent>
+        <div className="bg-muted/10 p-3 border-t border-border/30">
+          <p className="text-[10px] text-center text-muted-foreground font-medium uppercase tracking-widest">Visão Detalhada de Gastos</p>
+        </div>
       </Card>
 
       {/* Top 5 Categorias de Receitas */}

@@ -217,39 +217,56 @@ export const SaldoEvolutionChart = ({ transactions }: SaldoEvolutionChartProps) 
           <>
             <ResponsiveContainer width="100%" height={400}>
               <ComposedChart data={evolutionData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <defs>
+                  <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#00f2fe" />
+                    <stop offset="50%" stopColor="#4facfe" />
+                    <stop offset="100%" stopColor="#00f2fe" />
+                  </linearGradient>
+                  <linearGradient id="aurora-red" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#f093fb" />
+                    <stop offset="100%" stopColor="#f5576c" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.3} />
                 <XAxis
                   dataKey="month"
                   tickFormatter={formatMonth}
                   angle={-45}
                   textAnchor="end"
                   height={80}
-                  stroke="hsl(var(--foreground))"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={10}
+                  fontWeight="bold"
                 />
                 <YAxis
                   tickFormatter={(value) => formatCurrency(value)}
-                  stroke="hsl(var(--foreground))"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={10}
+                  fontWeight="bold"
                 />
                 <Tooltip content={<CustomTooltip />} />
-                <Legend />
-                <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeWidth={2} />
+                <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
+                <ReferenceLine y={0} stroke="hsl(var(--foreground))" strokeWidth={1} opacity={0.5} />
                 
-                {/* Barras Verticais para Saldo Positivo (Verde) */}
+                {/* Barras Verticais para Saldo Positivo (Aurora Boreal Blue) */}
                 <Bar
                   dataKey="saldoPositivo"
                   name="Saldo Positivo"
-                  fill="hsl(142, 76%, 36%)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={40}
+                  fill="url(#aurora)"
+                  radius={[10, 10, 0, 0]}
+                  maxBarSize={30}
+                  animationDuration={1500}
                 />
                 
-                {/* Barras Verticais para Saldo Negativo (Vermelho) */}
+                {/* Barras Verticais para Saldo Negativo (Aurora Boreal Red/Pink) */}
                 <Bar
                   dataKey="saldoNegativo"
                   name="Saldo Negativo"
-                  fill="hsl(0, 84%, 60%)"
-                  radius={[0, 0, 4, 4]}
-                  maxBarSize={40}
+                  fill="url(#aurora-red)"
+                  radius={[0, 0, 10, 10]}
+                  maxBarSize={30}
+                  animationDuration={1500}
                 />
                 
                 {/* Barras de Previsão (com padrão diferente) */}
