@@ -189,7 +189,7 @@ const FinancialCenter = () => {
           </Badge>
         ) : <Badge variant="secondary" className="text-xs">—</Badge>}
       </div>
-      <p className="text-xl font-bold mt-2">
+      <p className="text-2xl font-black mt-2 text-white tracking-tighter">
         {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
       </p>
       <p className="text-xs text-muted-foreground mt-1">{symbol}</p>
