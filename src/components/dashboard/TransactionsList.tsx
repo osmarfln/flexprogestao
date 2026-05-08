@@ -370,7 +370,7 @@ export const TransactionsList = ({
     return filteredTransactions.map((transaction) => (
               <div
                 key={transaction.id}
-                className="flex flex-col md:flex-row md:items-center md:justify-between p-3 md:p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors gap-3"
+                className="flex flex-col md:flex-row md:items-center md:justify-between p-3 border border-border/50 rounded-xl hover:bg-muted/30 transition-all gap-3 bg-card/20 group"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -401,17 +401,16 @@ export const TransactionsList = ({
                     {formatCurrency(Number(transaction.valor))}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     <Dialog>
                       <DialogTrigger asChild>
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="ghost"
                           onClick={() => setSelectedTransaction(transaction)}
-                          className="gap-2 h-9"
+                          className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary transition-colors"
                         >
                           <Eye className="h-4 w-4" />
-                          <span className="hidden sm:inline">Detalhes</span>
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
@@ -820,7 +819,7 @@ export const TransactionsList = ({
   };
 
   return (
-    <Card>
+    <Card className="bg-card/40 backdrop-blur-sm border-border/50 shadow-xl rounded-2xl overflow-hidden">
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
           <CardTitle className="text-base md:text-lg">Lançamentos</CardTitle>
@@ -830,7 +829,7 @@ export const TransactionsList = ({
               placeholder="Buscar em todos os meses..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-9 h-9"
+              className="pl-9 pr-9 h-10 bg-background/50 border-border/50 rounded-xl focus-visible:ring-primary/20"
             />
             {searchTerm && (
               <Button
@@ -847,11 +846,11 @@ export const TransactionsList = ({
       </CardHeader>
       <CardContent>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4 h-auto">
-            <TabsTrigger value="todos" className="text-xs md:text-sm">Todos</TabsTrigger>
-            <TabsTrigger value="pendente" className="text-xs md:text-sm">Pendentes</TabsTrigger>
-            <TabsTrigger value="pago" className="text-xs md:text-sm">Pagas</TabsTrigger>
-            <TabsTrigger value="atrasado" className="text-xs md:text-sm">Atrasadas</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 p-1.5 bg-muted/40 rounded-xl mb-4">
+            <TabsTrigger value="todos" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Todos</TabsTrigger>
+            <TabsTrigger value="pendente" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Pendentes</TabsTrigger>
+            <TabsTrigger value="pago" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Pagas</TabsTrigger>
+            <TabsTrigger value="atrasado" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Atrasadas</TabsTrigger>
           </TabsList>
           <TabsContent value="todos" className="space-y-4 mt-4">
             {renderTransactions(filterTransactions("todos"))}

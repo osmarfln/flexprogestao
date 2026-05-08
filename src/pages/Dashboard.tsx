@@ -577,7 +577,7 @@ const Dashboard = () => {
         onRefresh={refreshData}
       />
 
-      <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8">
+      <main className="container mx-auto px-3 md:px-4 py-4 md:py-8 space-y-4 md:space-y-8 bg-background/50 transition-colors duration-300">
         {/* Notificação de Assinatura */}
         <SubscriptionExpiryNotification />
         
@@ -585,42 +585,47 @@ const Dashboard = () => {
         <WelcomeCard userName={userName} />
         
         {/* Seletor de Mês */}
-        <div className="flex items-center justify-center gap-2 md:gap-4 bg-card border border-border rounded-lg p-3 md:p-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={goToPreviousMonth}
-            className="h-8 w-8 md:h-10 md:w-10"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          
-          <div className="flex items-center gap-2 min-w-[180px] md:min-w-[220px] justify-center">
-            <Calendar className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-            <span className="text-base md:text-lg font-semibold capitalize">
-              {format(selectedMonth, "MMMM yyyy", { locale: ptBR })}
-            </span>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-4 shadow-xl">
+          <div className="flex items-center gap-2 bg-muted/30 p-1.5 rounded-xl border border-border/50">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={goToPreviousMonth}
+              className="h-9 w-9 hover:bg-background/80"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            
+            <div className="flex items-center gap-2 min-w-[160px] md:min-w-[200px] justify-center">
+              <Calendar className="h-4 w-4 md:h-5 md:w-5 text-primary" />
+              <span className="text-sm md:text-base font-bold capitalize tracking-tight">
+                {format(selectedMonth, "MMMM yyyy", { locale: ptBR })}
+              </span>
+            </div>
+            
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={goToNextMonth}
+              className="h-9 w-9 hover:bg-background/80"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </Button>
           </div>
           
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={goToNextMonth}
-            className="h-8 w-8 md:h-10 md:w-10"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          
-          {!isCurrentMonth && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={goToCurrentMonth}
-              className="ml-2 text-xs md:text-sm"
-            >
-              Mês Atual
-            </Button>
-          )}
+          <div className="flex items-center gap-3">
+            {!isCurrentMonth && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={goToCurrentMonth}
+                className="text-xs h-10 px-4 rounded-xl border-border bg-background/50 hover:bg-accent"
+              >
+                Mês Atual
+              </Button>
+            )}
+            <VoiceTransactionButton onTransactionCreated={refreshData} />
+          </div>
         </div>
         
         {/* Indicador de quantidade de transações no mês */}

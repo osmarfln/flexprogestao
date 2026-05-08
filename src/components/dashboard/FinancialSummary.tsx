@@ -27,7 +27,7 @@ export const FinancialSummary = ({ transactions }: FinancialSummaryProps) => {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card>
+      <Card className="bg-card/40 backdrop-blur-sm border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             Receitas
@@ -39,7 +39,7 @@ export const FinancialSummary = ({ transactions }: FinancialSummaryProps) => {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-card/40 backdrop-blur-sm border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             Despesas
@@ -51,7 +51,7 @@ export const FinancialSummary = ({ transactions }: FinancialSummaryProps) => {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-card/40 backdrop-blur-sm border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             Saldo
@@ -65,7 +65,7 @@ export const FinancialSummary = ({ transactions }: FinancialSummaryProps) => {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-card/40 backdrop-blur-sm border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             Margem
