@@ -314,10 +314,10 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <Card className="w-full max-w-lg shadow-sm border-slate-200">
+          <CardHeader className="space-y-1 text-center pb-2">
             <div className="flex justify-center mb-4">
               <img 
                 src="/pwa-512x512.png" 
@@ -330,14 +330,14 @@ const Auth = () => {
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="signup">Criar Conta</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 p-1 bg-slate-100 rounded-xl mb-6">
+                <TabsTrigger value="login" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Login</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Criar Conta</TabsTrigger>
               </TabsList>
               <TabsContent value="login">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email-login">Email</Label>
+                    <Label htmlFor="email-login" className="text-slate-700 font-medium">Email</Label>
                     <Input
                       id="email-login"
                       type="email"
@@ -345,10 +345,11 @@ const Auth = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
+                      className="bg-slate-50 border-slate-200 h-12"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="password-login">Senha</Label>
+                    <Label htmlFor="password-login" className="text-slate-700 font-medium">Senha</Label>
                     <div className="relative">
                       <Input
                         id="password-login"
@@ -357,7 +358,7 @@ const Auth = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
-                        className="pr-10"
+                        className="bg-slate-50 border-slate-200 h-12 pr-10"
                       />
                       <button
                         type="button"
@@ -368,12 +369,12 @@ const Auth = () => {
                       </button>
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full h-12 text-base font-semibold bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm" disabled={isLoading}>
                     {isLoading ? "Entrando..." : "Entrar"}
                   </Button>
                   <button
                     type="button"
-                    className="w-full text-sm text-primary hover:underline"
+                    className="w-full text-sm text-blue-600 font-medium hover:underline py-2"
                     onClick={() => setShowForgotPassword(true)}
                   >
                     Esqueci minha senha
@@ -389,7 +390,7 @@ const Auth = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full flex items-center gap-2"
+                    className="w-full h-12 flex items-center justify-center gap-2 border-slate-200 bg-slate-50 hover:bg-slate-100 rounded-lg text-slate-700 font-medium"
                     onClick={handleGoogleSignIn}
                     disabled={isGoogleLoading}
                   >
@@ -404,7 +405,7 @@ const Auth = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full flex items-center gap-2"
+                    className="w-full h-12 flex items-center justify-center gap-2 border-slate-200 bg-slate-50 hover:bg-slate-100 rounded-lg text-slate-700 font-medium"
                     onClick={handleAppleSignIn}
                     disabled={isAppleLoading}
                   >
