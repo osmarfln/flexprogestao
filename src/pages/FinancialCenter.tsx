@@ -175,24 +175,29 @@ const FinancialCenter = () => {
   const bova = getIndexDisplay("BOVA11.SA");
   const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
 
-  const IndexCard = ({ name, symbol, data, desc }: { name: string; symbol: string; data: IndexData | null; desc: string }) => (
-    <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30 shadow-green-500/5" : "from-red-500/10 to-red-500/5 border-red-500/30 shadow-red-500/5"} shadow-lg transition-all hover:scale-[1.03]`}>
-      <div className="flex items-start justify-between">
+  const IndexCard = ({ name, symbol, data, desc, highlight }: { name: string; symbol: string; data: IndexData | null; desc: string; highlight?: boolean }) => (
+    <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/15 to-green-600/5 border-green-500/40 shadow-green-500/10" : "from-red-500/15 to-red-600/5 border-red-500/40 shadow-red-500/10"} shadow-xl transition-all hover:scale-[1.03] relative overflow-hidden ${highlight ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
+      {highlight && (
+        <div className="absolute top-0 right-0 bg-primary text-[8px] font-black text-white px-2 py-0.5 rounded-bl-lg uppercase tracking-widest shadow-sm z-10">
+          Destaque B3
+        </div>
+      )}
+      <div className="flex items-start justify-between relative z-10">
         <div>
-          <p className="text-xs text-muted-foreground">{desc}</p>
-          <p className="font-bold text-sm mt-0.5">{name}</p>
+          <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest opacity-80">{desc}</p>
+          <p className="font-black text-sm mt-0.5 text-white">{name}</p>
         </div>
         {data ? (
-          <Badge variant={data.change >= 0 ? "default" : "destructive"} className="text-xs gap-1">
-            {data.change >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+          <Badge variant={data.change >= 0 ? "success" : "destructive"} className="text-[10px] gap-1 px-1.5 h-5 font-black shadow-sm">
+            {data.change >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
             {data.change >= 0 ? "+" : ""}{data.change.toFixed(2)}%
           </Badge>
-        ) : <Badge variant="secondary" className="text-xs">—</Badge>}
+        ) : <Badge variant="outline" className="text-[10px] h-5 opacity-50">—</Badge>}
       </div>
-      <p className="text-2xl font-black mt-2 text-white tracking-tighter">
+      <p className="text-3xl font-black mt-3 text-white tracking-tighter drop-shadow-md relative z-10">
         {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
       </p>
-      <p className="text-xs text-muted-foreground mt-1">{symbol}</p>
+      <p className="text-[9px] text-muted-foreground mt-1 font-mono font-bold uppercase tracking-tighter opacity-70 relative z-10">{symbol}</p>
     </div>
   );
 
@@ -283,11 +288,11 @@ const FinancialCenter = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                  <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" />
+                  <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" highlight />
+                  <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários B3" highlight />
                   <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
                   <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
                   <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                  <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" />
                   <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
                 </div>
               )}
