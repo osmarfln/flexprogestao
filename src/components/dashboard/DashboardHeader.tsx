@@ -204,11 +204,10 @@ export const DashboardHeader = ({
     <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-40 shadow-sm">
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
-            <img src={businessLogo} alt="Business Logo" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
+          <div className="flex items-center gap-2 min-w-0 flex-shrink-0 ml-1">
             <div className="flex flex-col leading-tight min-w-0">
               <div className="flex items-center gap-0.5">
-                <DollarSign className="h-3 w-3 text-secondary flex-shrink-0" />
+                <DollarSign className="h-4 w-4 text-primary flex-shrink-0" />
                 <span className="font-bold text-foreground text-xs sm:text-sm md:text-base whitespace-nowrap tracking-tight">
                   Flex Pro <span className="text-primary">Gestão</span>
                 </span>
@@ -235,13 +234,9 @@ export const DashboardHeader = ({
                 <span className="hidden lg:inline">Admin</span>
               </Button>
             )}
-            <Button onClick={onRefresh} variant="ghost" size="sm" className="gap-2 h-10">
-              <RefreshCw className="h-4 w-4" />
-              <span className="hidden lg:inline">Recarregar</span>
-            </Button>
             <Button onClick={() => navigate("/financial-center")} variant="outline" size="sm" className="gap-2 h-10">
               <Calculator className="h-4 w-4" />
-              <span className="hidden lg:inline">Centro</span>
+              <span className="hidden lg:inline">Centro Financeiro</span>
             </Button>
             <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
               <Sparkles className="h-4 w-4" />
@@ -251,9 +246,9 @@ export const DashboardHeader = ({
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline">Novo</span>
             </Button>
-            <Button onClick={onOpenPoupaFlex} variant="secondary" size="sm" className="gap-2 h-10">
+            <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
               <Sparkles className="h-4 w-4" />
-              <span className="hidden lg:inline">Poupa Flex</span>
+              <span className="hidden lg:inline">Assistente IA</span>
             </Button>
             <Button 
               onClick={onSignOut} 
@@ -305,14 +300,10 @@ export const DashboardHeader = ({
                   <Sparkles className="h-4 w-4 mr-2" />
                   Assistente IA
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onOpenPoupaFlex}>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Poupa Flex
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onRefresh}>
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Recarregar
+                <DropdownMenuItem onClick={() => navigate("/financial-center")}>
+                  <Calculator className="h-4 w-4 mr-2" />
+                  Centro Financeiro
                 </DropdownMenuItem>
                 {!isCheckingAdmin && isAdmin && (
                   <DropdownMenuItem onClick={() => navigate("/admin")}>

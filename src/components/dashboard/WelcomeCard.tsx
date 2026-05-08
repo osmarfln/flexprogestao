@@ -54,18 +54,6 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
 
   return (
     <Card className="bg-card/50 border-border overflow-hidden relative shadow-sm">
-      {/* Logo marca d'água — preenche todo o card */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none select-none overflow-hidden"
-        style={{
-          backgroundImage: `url(${businessLogo})`,
-          backgroundRepeat: "no-repeat",
-          backgroundSize: "100% 100%",
-          opacity: 0.07,
-        }}
-      />
-
       <CardContent className="p-4 md:p-6 relative z-10">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Saudação */}
