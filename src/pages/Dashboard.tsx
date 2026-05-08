@@ -9,7 +9,7 @@ import { TransactionsList } from "@/components/dashboard/TransactionsList";
 import { Charts } from "@/components/dashboard/Charts";
 import { Reports } from "@/components/dashboard/Reports";
 import { SaldoEvolutionChart } from "@/components/dashboard/SaldoEvolutionChart";
-import { PoupaFlexModal } from "@/components/dashboard/PoupaFlexModal";
+
 import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
 import { ChatAssistant } from "@/components/ChatAssistant";
@@ -64,7 +64,7 @@ const Dashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState("Iniciando...");
-  const [isPoupaFlexOpen, setIsPoupaFlexOpen] = useState(false);
+  
   const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -571,7 +571,7 @@ const Dashboard = () => {
       <DashboardHeader
         onSignOut={handleSignOut}
         isSigningOut={isSigningOut}
-        onOpenPoupaFlex={() => setIsPoupaFlexOpen(true)}
+        onOpenPoupaFlex={() => {}}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
         onOpenChat={() => setIsChatOpen(true)}
         onRefresh={refreshData}
