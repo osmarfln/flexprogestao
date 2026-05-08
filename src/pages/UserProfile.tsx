@@ -357,6 +357,9 @@ const UserProfile = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
+          {profile?.custom_logo_url && (
+            <img src={profile.custom_logo_url} alt="Logo" className="h-10 w-10 object-contain flex-shrink-0" />
+          )}
           <h1 className="text-2xl font-bold">Meu Perfil</h1>
         </div>
 
