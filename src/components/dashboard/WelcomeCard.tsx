@@ -45,7 +45,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
   }, [fetchProfile]);
 
   const businessLogo = useMemo(() => {
-    return profile?.custom_logo_url || "/pwa-512x512.png";
+    return profile?.custom_logo_url || flexproLogo;
   }, [profile]);
 
   const getGreeting = () => {
