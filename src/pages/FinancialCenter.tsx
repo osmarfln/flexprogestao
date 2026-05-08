@@ -383,20 +383,23 @@ const FinancialCenter = () => {
                 </div>
 
                 {convertedValue !== null && rates && (
-                  <div className="bg-primary/10 border border-primary/20 p-4 rounded-lg text-center space-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      {amount} {fromCurrency} =
+                  <div className="bg-primary/5 border border-primary/20 p-6 rounded-xl text-center space-y-2 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
+                      {amount} {fromCurrency} equivale a
                     </p>
-                    <p className="text-3xl font-bold text-primary">
-                      {convertedValue.toLocaleString('pt-BR', {
-                        minimumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 6 : 2,
-                        maximumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 8 : toCurrency === 'JPY' || toCurrency === 'ARS' ? 4 : 2,
-                      })}
-                    </p>
-                    <p className="text-sm font-medium text-muted-foreground">{toCurrency}</p>
+                    <div className="flex items-center justify-center gap-2">
+                      <p className="text-4xl font-black text-white tracking-tight drop-shadow-sm">
+                        {convertedValue.toLocaleString('pt-BR', {
+                          minimumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 6 : 2,
+                          maximumFractionDigits: toCurrency === 'BTC' || toCurrency === 'ETH' ? 8 : toCurrency === 'JPY' || toCurrency === 'ARS' ? 4 : 2,
+                        })}
+                      </p>
+                      <span className="text-lg font-bold text-primary">{toCurrency}</span>
+                    </div>
                     {rates[fromCurrency] && rates[toCurrency] && (
-                      <p className="text-xs text-muted-foreground pt-1 border-t border-border mt-2">
-                        1 {fromCurrency} = {(fromCurrency === "BRL" ? 1 / rates[toCurrency] : toCurrency === "BRL" ? rates[fromCurrency] : rates[fromCurrency] / rates[toCurrency]).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {toCurrency}
+                      <p className="text-[10px] text-muted-foreground pt-2 border-t border-border/30 mt-2 font-mono">
+                        Taxa de câmbio: 1 {fromCurrency} = {(fromCurrency === "BRL" ? 1 / rates[toCurrency] : toCurrency === "BRL" ? rates[fromCurrency] : rates[fromCurrency] / rates[toCurrency]).toLocaleString('pt-BR', { maximumFractionDigits: 6 })} {toCurrency}
                       </p>
                     )}
                   </div>
