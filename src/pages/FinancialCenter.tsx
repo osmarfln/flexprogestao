@@ -176,7 +176,7 @@ const FinancialCenter = () => {
   const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
 
   const IndexCard = ({ name, symbol, data, desc }: { name: string; symbol: string; data: IndexData | null; desc: string }) => (
-    <div className={`p-4 rounded-lg border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30" : "from-red-500/10 to-red-500/5 border-red-500/30"}`}>
+    <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30 shadow-green-500/5" : "from-red-500/10 to-red-500/5 border-red-500/30 shadow-red-500/5"} shadow-lg transition-all hover:scale-[1.03]`}>
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs text-muted-foreground">{desc}</p>
