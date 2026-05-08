@@ -204,7 +204,7 @@ const Auth = () => {
             <CardHeader className="space-y-1 text-center">
               <div className="flex justify-center mb-4">
                 <img 
-                  src="/pwa-512x512.png" 
+                  src={flexproLogo} 
                   alt="FlexPro Logo" 
                   className="h-20 w-20 object-contain"
                 />
@@ -270,7 +270,7 @@ const Auth = () => {
             <CardHeader className="space-y-1 text-center">
               <div className="flex justify-center mb-4">
                 <img 
-                  src="/pwa-512x512.png" 
+                  src={flexproLogo} 
                   alt="FlexPro Logo" 
                   className="h-20 w-20 object-contain"
                 />
@@ -320,7 +320,7 @@ const Auth = () => {
           <CardHeader className="space-y-1 text-center pb-2">
             <div className="flex justify-center mb-2">
               <img 
-                src="/pwa-512x512.png" 
+                src={flexproLogo} 
                 alt="FlexPro Logo" 
                 className="h-16 w-16 object-contain"
               />
