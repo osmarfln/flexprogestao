@@ -819,7 +819,7 @@ export const TransactionsList = ({
   };
 
   return (
-    <Card>
+    <Card className="bg-card/40 backdrop-blur-sm border-border/50 shadow-xl rounded-2xl overflow-hidden">
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
           <CardTitle className="text-base md:text-lg">Lançamentos</CardTitle>
@@ -829,7 +829,7 @@ export const TransactionsList = ({
               placeholder="Buscar em todos os meses..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-9 h-9"
+              className="pl-9 pr-9 h-10 bg-background/50 border-border/50 rounded-xl focus-visible:ring-primary/20"
             />
             {searchTerm && (
               <Button
@@ -846,11 +846,11 @@ export const TransactionsList = ({
       </CardHeader>
       <CardContent>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4 h-auto">
-            <TabsTrigger value="todos" className="text-xs md:text-sm">Todos</TabsTrigger>
-            <TabsTrigger value="pendente" className="text-xs md:text-sm">Pendentes</TabsTrigger>
-            <TabsTrigger value="pago" className="text-xs md:text-sm">Pagas</TabsTrigger>
-            <TabsTrigger value="atrasado" className="text-xs md:text-sm">Atrasadas</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 p-1.5 bg-muted/40 rounded-xl mb-4">
+            <TabsTrigger value="todos" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Todos</TabsTrigger>
+            <TabsTrigger value="pendente" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Pendentes</TabsTrigger>
+            <TabsTrigger value="pago" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Pagas</TabsTrigger>
+            <TabsTrigger value="atrasado" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-xs md:text-sm h-9">Atrasadas</TabsTrigger>
           </TabsList>
           <TabsContent value="todos" className="space-y-4 mt-4">
             {renderTransactions(filterTransactions("todos"))}
