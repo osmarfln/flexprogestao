@@ -19,7 +19,12 @@ interface CurrencyRates {
   [key: string]: number;
 }
 
-interface IndexData { value: number; change: number; }
+interface IndexData { 
+  value: number; 
+  change: number;
+  name?: string;
+  desc?: string;
+}
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
@@ -164,9 +169,11 @@ const FinancialCenter = () => {
   };
 
   const ibov = getIndexDisplay("^BVSP");
+  const sp500 = getIndexDisplay("^GSPC") || getIndexDisplay("IVVB11.SA");
+  const nasdaq = getIndexDisplay("^IXIC");
+  const xfix = getIndexDisplay("XFIX11.SA") || getIndexDisplay("IFIX.SA");
   const bova = getIndexDisplay("BOVA11.SA");
   const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
-  const xfix = getIndexDisplay("XFIX11.SA");
 
   const IndexCard = ({ name, symbol, data, desc }: { name: string; symbol: string; data: IndexData | null; desc: string }) => (
     <div className={`p-4 rounded-lg border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/10 to-green-500/5 border-green-500/30" : "from-red-500/10 to-red-500/5 border-red-500/30"}`}>
@@ -260,9 +267,9 @@ const FinancialCenter = () => {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <BarChart2 className="h-5 w-5 text-primary" />
-              Bolsas do Brasil
+              Bolsas e Índices Globais
             </CardTitle>
-            <CardDescription className="text-xs">Índices e ETFs da B3 — dados em tempo real</CardDescription>
+            <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoadingRates ? (
@@ -270,16 +277,18 @@ const FinancialCenter = () => {
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice da B3" />
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" />
+                <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
+                <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
                 <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps" />
-                <IndexCard name="XFIX11" symbol="XFIX11.SA" data={xfix} desc="FIIs — Fundos Imobiliários" />
+                <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" />
+                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
               </div>
             )}
             {!isLoadingRates && Object.keys(indices).length === 0 && (
               <p className="text-center text-muted-foreground text-sm py-4">
-                Dados de bolsa podem estar indisponíveis fora do horário de mercado (seg–sex 10h–18h)
+                Dados de bolsa podem estar indisponíveis fora do horário de mercado.
               </p>
             )}
           </CardContent>

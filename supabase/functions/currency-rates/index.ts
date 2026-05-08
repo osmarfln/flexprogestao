@@ -101,8 +101,8 @@ const getETHRate = async (): Promise<number> => {
 // Brazilian stock indices from brapi.dev (free tier)
 const getBrazilianIndices = async (): Promise<Record<string, { value: number; change: number }>> => {
   try {
-    // IBOV, IFIX, SMLL, BOVA11 (ETF as proxy)
-    const tickers = "^BVSP,BOVA11.SA,XFIX11.SA,SMLL11.SA,SMAL11.SA";
+    // IBOV, S&P500, NASDAQ, IFIX, BOVA11, SMAL11
+    const tickers = "^BVSP,^GSPC,^IXIC,BOVA11.SA,XFIX11.SA,SMAL11.SA";
     const res = await fetch(
       `https://brapi.dev/api/quote/${tickers}?fundamental=false`,
       { signal: AbortSignal.timeout(10000) }
