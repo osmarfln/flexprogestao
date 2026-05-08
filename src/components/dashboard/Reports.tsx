@@ -92,7 +92,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     const pageWidth = doc.internal.pageSize.getWidth();
     
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = profile?.custom_logo_url || flexproLogo;
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 8, 30, 15);
     
     doc.setFontSize(16);
