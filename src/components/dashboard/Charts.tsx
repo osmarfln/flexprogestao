@@ -49,25 +49,6 @@ export const Charts = ({ transactions }: ChartsProps) => {
       return acc;
     }, [] as { name: string; value: number }[]);
 
-  // Top 5 categorias de receitas
-  const incomeByCategory = transactions
-    .filter((t) => t.tipo === "receita")
-    .reduce((acc, transaction) => {
-      const categoria = transaction.categoria;
-      const valor = Number(transaction.valor);
-      
-      const existing = acc.find((item) => item.name === categoria);
-      if (existing) {
-        existing.value += valor;
-      } else {
-        acc.push({ name: categoria, value: valor });
-      }
-      return acc;
-    }, [] as { name: string; value: number }[])
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 5);
-
-  const totalIncome = incomeByCategory.reduce((acc, item) => acc + item.value, 0);
 
   // Dados para gráfico de barras - Receitas vs Despesas por mês
   const monthlyData = transactions.reduce((acc, transaction) => {
@@ -117,7 +98,7 @@ export const Charts = ({ transactions }: ChartsProps) => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+    <div className="flex flex-col gap-4 md:gap-6">
       {/* Gráfico de Pizza - Despesas por Categoria */}
       <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
         <CardHeader className="border-b border-border/30 bg-muted/20">
@@ -195,53 +176,6 @@ export const Charts = ({ transactions }: ChartsProps) => {
         </div>
       </Card>
 
-      {/* Top 5 Categorias de Receitas */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base md:text-lg">Top 5 Categorias de Receitas</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {incomeByCategory.length > 0 ? (
-            <div className="space-y-4">
-              {incomeByCategory.map((category, index) => {
-                const percentage = totalIncome > 0 ? (category.value / totalIncome) * 100 : 0;
-                return (
-                  <div key={category.name} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span 
-                          className="w-3 h-3 rounded-full" 
-                          style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                        />
-                        <span className="text-sm font-medium">{category.name}</span>
-                      </div>
-                      <span className="text-sm text-muted-foreground">
-                        {formatCurrency(category.value)}
-                      </span>
-                    </div>
-                    <div className="h-2 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className="h-full rounded-full transition-all" 
-                        style={{ 
-                          width: `${percentage}%`,
-                          backgroundColor: COLORS[index % COLORS.length]
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {percentage.toFixed(1)}% do total
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="h-[250px] md:h-[300px] flex items-center justify-center text-muted-foreground text-sm">
-              Nenhuma receita registrada
-            </div>
-          )}
-        </CardContent>
-      </Card>
 
       {/* Gráfico de Barras - Receitas vs Despesas */}
       <Card className="lg:col-span-2">

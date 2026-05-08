@@ -11,7 +11,7 @@ import {
 import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-const flexproLogo = "/pwa-192x192.png";
+import flexproLogo from "@/assets/flexpro-logo.png";
 
 interface DashboardHeaderProps {
   onSignOut: () => void;

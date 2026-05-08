@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-const flexproLogo = "/pwa-512x512.png";
+import flexproLogo from "@/assets/flexpro-logo.png";
 
 interface WelcomeCardProps {
   userName?: string | null;
