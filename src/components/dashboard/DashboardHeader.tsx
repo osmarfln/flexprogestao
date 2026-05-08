@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import flexproLogo from "@/assets/flexpro-logo.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -67,8 +66,8 @@ export const DashboardHeader = ({
     if (profile?.custom_logo_url) {
       return `${profile.custom_logo_url}?v=${new Date(profile.updated_at || Date.now()).getTime()}`;
     }
-    return flexproLogo;
-  }, [profile, flexproLogo]);
+    return null;
+  }, [profile]);
 
   const checkTrialStatus = async () => {
     try {
@@ -222,12 +221,14 @@ export const DashboardHeader = ({
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-shrink-0 ml-1">
-            {profile?.custom_logo_url && (
+            {profile?.custom_logo_url ? (
               <img src={businessLogo} alt="Logo" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
+            ) : (
+              <DollarSign className="h-6 w-6 text-primary flex-shrink-0" />
             )}
             <div className="flex flex-col leading-tight min-w-0">
               <div className="flex items-center gap-0.5">
-                <DollarSign className="h-4 w-4 text-primary flex-shrink-0" />
+
                 <span className="font-bold text-foreground text-xs sm:text-sm md:text-base whitespace-nowrap tracking-tight">
                   Flex Pro <span className="text-primary">Gestão</span>
                 </span>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -201,11 +201,34 @@ const FinancialCenter = () => {
     </div>
   );
 
+  const [profile, setProfile] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+        setProfile(data);
+      }
+    };
+    fetchProfile();
+  }, []);
+
+  const businessLogo = useMemo(() => {
+    if (profile?.custom_logo_url) {
+      return `${profile.custom_logo_url}?v=${new Date(profile.updated_at || Date.now()).getTime()}`;
+    }
+    return null;
+  }, [profile]);
+
   return (
     <div className="min-h-screen bg-background flex flex-col transition-colors duration-300">
       <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-40 shadow-sm">
         <div className="container mx-auto px-4 py-3 md:py-4">
           <div className="flex items-center gap-3">
+            {profile?.custom_logo_url && (
+              <img src={businessLogo} alt="Logo" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
+            )}
             <Button onClick={() => navigate("/")} variant="ghost" size="sm">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar

@@ -9,9 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, DollarSign } from "lucide-react";
 import { lovable } from "@/integrations/lovable/index";
-import flexproLogo from "@/assets/flexpro-logo.png";
+
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -203,11 +203,7 @@ const Auth = () => {
           <Card className="w-full max-w-md">
             <CardHeader className="space-y-1 text-center">
               <div className="flex justify-center mb-4">
-                <img 
-                  src={flexproLogo} 
-                  alt="FlexPro Logo" 
-                  className="h-20 w-20 object-contain"
-                />
+                <DollarSign className="h-16 w-16 text-primary" />
               </div>
               <CardTitle className="text-2xl font-bold">Nova Senha</CardTitle>
               <CardDescription>
@@ -269,11 +265,7 @@ const Auth = () => {
           <Card className="w-full max-w-md">
             <CardHeader className="space-y-1 text-center">
               <div className="flex justify-center mb-4">
-                <img 
-                  src={flexproLogo} 
-                  alt="FlexPro Logo" 
-                  className="h-20 w-20 object-contain"
-                />
+                <DollarSign className="h-16 w-16 text-primary" />
               </div>
               <CardTitle className="text-2xl font-bold">Recuperar Senha</CardTitle>
               <CardDescription>
@@ -318,6 +310,9 @@ const Auth = () => {
       <div className="flex-1 flex items-center justify-center p-6">
         <Card className="w-full max-w-[380px] shadow-2xl border-border bg-card/50 backdrop-blur-sm overflow-hidden">
           <CardHeader className="space-y-1 text-center pb-2 pt-10">
+            <div className="flex justify-center mb-2">
+              <DollarSign className="h-10 w-10 text-primary" />
+            </div>
             <CardTitle className="text-xl font-bold tracking-tight">Flex Pro</CardTitle>
             <CardDescription className="text-muted-foreground text-sm">Gestão Financeira Inteligente</CardDescription>
           </CardHeader>

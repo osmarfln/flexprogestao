@@ -4,7 +4,7 @@ import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { ptBR } from "date-fns/locale";
-import flexproLogo from "@/assets/flexpro-logo.png";
+
 
 interface WelcomeCardProps {
   userName?: string | null;
@@ -48,7 +48,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
     if (profile?.custom_logo_url) {
       return `${profile.custom_logo_url}?v=${new Date(profile.updated_at || Date.now()).getTime()}`;
     }
-    return flexproLogo;
+    return null;
   }, [profile]);
 
   const getGreeting = () => {
@@ -74,9 +74,13 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Saudação */}
           <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-xl bg-muted/50 ${greeting.color} shadow-inner`}>
-              <GreetingIcon className="h-6 w-6" />
-            </div>
+            {profile?.custom_logo_url ? (
+              <img src={businessLogo} alt="Logo" className="h-10 w-10 object-contain flex-shrink-0" />
+            ) : (
+              <div className={`p-2.5 rounded-xl bg-muted/50 ${greeting.color} shadow-inner`}>
+                <GreetingIcon className="h-6 w-6" />
+              </div>
+            )}
             <div>
               <h2 className="text-lg md:text-xl font-semibold text-foreground">
                 {greeting.text}, <span className="text-primary">{displayName}</span>!

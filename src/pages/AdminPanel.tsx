@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,6 +96,26 @@ const AdminPanel = () => {
   useEffect(() => {
     checkAdminAccess();
   }, []);
+
+  const [currentProfile, setCurrentProfile] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchCurrentProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+        setCurrentProfile(data);
+      }
+    };
+    fetchCurrentProfile();
+  }, []);
+
+  const businessLogo = useMemo(() => {
+    if (currentProfile?.custom_logo_url) {
+      return `${currentProfile.custom_logo_url}?v=${new Date(currentProfile.updated_at || Date.now()).getTime()}`;
+    }
+    return null;
+  }, [currentProfile]);
 
   const checkAdminAccess = async () => {
     try {
@@ -519,8 +539,12 @@ const AdminPanel = () => {
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold flex items-center gap-2">
-                <Shield className="w-8 h-8 text-primary" />
+              <h1 className="text-3xl font-bold flex items-center gap-3">
+                {currentProfile?.custom_logo_url ? (
+                  <img src={businessLogo} alt="Logo" className="h-10 w-10 object-contain" />
+                ) : (
+                  <Shield className="w-10 h-10 text-primary" />
+                )}
                 Painel Administrativo
               </h1>
               <p className="text-muted-foreground">
