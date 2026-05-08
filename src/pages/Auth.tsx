@@ -11,7 +11,7 @@ import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
 import { lovable } from "@/integrations/lovable/index";
-import flexproLogo from "@/assets/flexpro-logo.png";
+const flexproLogo = "/pwa-512x512.png";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -204,7 +204,7 @@ const Auth = () => {
             <CardHeader className="space-y-1 text-center">
               <div className="flex justify-center mb-4">
                 <img 
-                  src={flexproLogo} 
+                  src="/pwa-512x512.png" 
                   alt="FlexPro Logo" 
                   className="h-20 w-20 object-contain"
                 />
@@ -270,7 +270,7 @@ const Auth = () => {
             <CardHeader className="space-y-1 text-center">
               <div className="flex justify-center mb-4">
                 <img 
-                  src={flexproLogo} 
+                  src="/pwa-512x512.png" 
                   alt="FlexPro Logo" 
                   className="h-20 w-20 object-contain"
                 />
@@ -320,7 +320,7 @@ const Auth = () => {
           <CardHeader className="space-y-1 text-center">
             <div className="flex justify-center mb-4">
               <img 
-                src={flexproLogo} 
+                src="/pwa-512x512.png" 
                 alt="FlexPro Logo" 
                 className="h-20 w-20 object-contain"
               />

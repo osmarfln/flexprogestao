@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ShieldX, CreditCard, Sparkles, LogOut } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
-import flexproLogo from "@/assets/flexpro-logo.png";
+const flexproLogo = "/pwa-512x512.png";
 import pixQrCode from "@/assets/pix-qrcode.jpg";
 import { toast } from "sonner";
 
@@ -30,7 +30,7 @@ const TrialExpired = () => {
           <CardHeader className="text-center space-y-4">
             <div className="flex justify-center">
               <img 
-                src={flexproLogo} 
+                src="/pwa-512x512.png" 
                 alt="FlexPro Logo" 
                 className="h-20 w-20 object-contain"
               />

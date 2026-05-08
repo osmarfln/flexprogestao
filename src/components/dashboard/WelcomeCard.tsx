@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Clock, Calendar, Sun, Moon, Sunrise, Sunset } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import flexproLogo from "@/assets/flexpro-logo.png";
+const flexproLogo = "/pwa-512x512.png";
 
 interface WelcomeCardProps {
   userName?: string | null;
@@ -44,7 +44,7 @@ export const WelcomeCard = ({ userName }: WelcomeCardProps) => {
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none select-none overflow-hidden"
         style={{
-          backgroundImage: `url(${flexproLogo})`,
+          backgroundImage: `url(/pwa-512x512.png)`,
           backgroundRepeat: "no-repeat",
           backgroundSize: "100% 100%",
           opacity: 0.07,

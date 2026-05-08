@@ -28,7 +28,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
 
   // Timer para mostrar tempo de gravação
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: any;
     if (state === 'recording') {
       const startTime = Date.now();
       interval = setInterval(() => {

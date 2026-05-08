@@ -11,7 +11,7 @@ import {
 import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import flexproLogo from "@/assets/flexpro-logo.png";
+const flexproLogo = "/pwa-192x192.png";
 
 interface DashboardHeaderProps {
   onSignOut: () => void;
@@ -192,7 +192,7 @@ export const DashboardHeader = ({
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
-            <img src={flexproLogo} alt="FlexPro" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
+            <img src="/pwa-192x192.png" alt="FlexPro" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
             <div className="flex flex-col leading-tight min-w-0">
               <div className="flex items-center gap-0.5">
                 <DollarSign className="h-3 w-3 text-secondary flex-shrink-0" />

@@ -7,7 +7,7 @@ import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterva
 import { ptBR } from "date-fns/locale";
 import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter, DatabaseBackup, FileSpreadsheet } from "lucide-react";
 import jsPDF from "jspdf";
-import flexproLogo from "@/assets/flexpro-logo.png";
+const flexproLogo = "/pwa-192x192.png";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -80,7 +80,7 @@ const BackupTab = ({ transactions, banks, userName, formatCurrency }: { transact
     const pageWidth = doc.internal.pageSize.getWidth();
     
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 8, 30, 15);
     
     doc.setFontSize(16);
@@ -432,7 +432,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
@@ -498,7 +498,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
@@ -572,7 +572,7 @@ export const Reports = ({ transactions, banks = [], userName = null }: ReportsPr
     
     // Logo
     const img = new Image();
-    img.src = flexproLogo;
+    img.src = "/pwa-192x192.png";
     doc.addImage(img, "PNG", pageWidth / 2 - 15, 10, 30, 15);
     
     // Título
