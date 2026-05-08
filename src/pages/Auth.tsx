@@ -202,7 +202,13 @@ const Auth = () => {
         <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
           <Card className="w-full max-w-md">
             <CardHeader className="space-y-1 text-center">
-              <div className="pt-4" />
+              <div className="flex justify-center mb-4">
+                <img 
+                  src={flexproLogo} 
+                  alt="FlexPro Logo" 
+                  className="h-20 w-20 object-contain"
+                />
+              </div>
               <CardTitle className="text-2xl font-bold">Nova Senha</CardTitle>
               <CardDescription>
                 Digite sua nova senha
@@ -262,7 +268,13 @@ const Auth = () => {
         <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
           <Card className="w-full max-w-md">
             <CardHeader className="space-y-1 text-center">
-              <div className="pt-4" />
+              <div className="flex justify-center mb-4">
+                <img 
+                  src={flexproLogo} 
+                  alt="FlexPro Logo" 
+                  className="h-20 w-20 object-contain"
+                />
+              </div>
               <CardTitle className="text-2xl font-bold">Recuperar Senha</CardTitle>
               <CardDescription>
                 Digite seu email para receber o link de recuperação
@@ -310,7 +322,7 @@ const Auth = () => {
               <img 
                 src={flexproLogo} 
                 alt="FlexPro Logo" 
-                className="h-16 w-16 object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]"
+                className="h-20 w-20 object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]"
               />
             </div>
             <CardTitle className="text-xl font-bold tracking-tight">Flex Pro</CardTitle>
