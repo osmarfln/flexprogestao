@@ -314,30 +314,30 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-full max-w-lg shadow-sm border-slate-200">
+        <Card className="w-full max-w-md shadow-2xl border-border bg-card/50 backdrop-blur-sm">
           <CardHeader className="space-y-1 text-center pb-2">
-            <div className="flex justify-center mb-4">
+            <div className="flex justify-center mb-2">
               <img 
                 src="/pwa-512x512.png" 
                 alt="FlexPro Logo" 
-                className="h-20 w-20 object-contain"
+                className="h-16 w-16 object-contain"
               />
             </div>
-            <CardTitle className="text-2xl font-bold">Flex Pro</CardTitle>
-            <CardDescription>Gestão Financeira Inteligente</CardDescription>
+            <CardTitle className="text-xl font-bold tracking-tight">Flex Pro</CardTitle>
+            <CardDescription className="text-muted-foreground text-sm">Gestão Financeira Inteligente</CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 p-1 bg-slate-100 rounded-xl mb-6">
-                <TabsTrigger value="login" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Login</TabsTrigger>
-                <TabsTrigger value="signup" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Criar Conta</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 p-1 bg-muted/50 rounded-lg mb-4">
+                <TabsTrigger value="login" className="rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm text-xs">Login</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm text-xs">Criar Conta</TabsTrigger>
               </TabsList>
               <TabsContent value="login">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email-login" className="text-slate-700 font-medium">Email</Label>
+                    <Label htmlFor="email-login" className="text-xs font-medium text-muted-foreground">Email</Label>
                     <Input
                       id="email-login"
                       type="email"
@@ -345,11 +345,11 @@ const Auth = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="bg-slate-50 border-slate-200 h-12"
+                      className="bg-background/50 border-border h-10 text-sm"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="password-login" className="text-slate-700 font-medium">Senha</Label>
+                    <Label htmlFor="password-login" className="text-xs font-medium text-muted-foreground">Senha</Label>
                     <div className="relative">
                       <Input
                         id="password-login"
@@ -358,7 +358,7 @@ const Auth = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
-                        className="bg-slate-50 border-slate-200 h-12 pr-10"
+                        className="bg-background/50 border-border h-10 pr-10 text-sm"
                       />
                       <button
                         type="button"
@@ -369,12 +369,12 @@ const Auth = () => {
                       </button>
                     </div>
                   </div>
-                  <Button type="submit" className="w-full h-12 text-base font-semibold bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm" disabled={isLoading}>
+                  <Button type="submit" className="w-full h-10 text-sm font-semibold bg-primary hover:bg-primary/90 rounded-md shadow-lg shadow-primary/20" disabled={isLoading}>
                     {isLoading ? "Entrando..." : "Entrar"}
                   </Button>
                   <button
                     type="button"
-                    className="w-full text-sm text-blue-600 font-medium hover:underline py-2"
+                    className="w-full text-xs text-primary font-medium hover:underline py-1"
                     onClick={() => setShowForgotPassword(true)}
                   >
                     Esqueci minha senha
@@ -390,7 +390,7 @@ const Auth = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-12 flex items-center justify-center gap-2 border-slate-200 bg-slate-50 hover:bg-slate-100 rounded-lg text-slate-700 font-medium"
+                    className="w-full h-10 flex items-center justify-center gap-2 border-border bg-background/50 hover:bg-accent rounded-md text-xs font-medium"
                     onClick={handleGoogleSignIn}
                     disabled={isGoogleLoading}
                   >
@@ -405,7 +405,7 @@ const Auth = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-12 flex items-center justify-center gap-2 border-slate-200 bg-slate-50 hover:bg-slate-100 rounded-lg text-slate-700 font-medium"
+                    className="w-full h-10 flex items-center justify-center gap-2 border-border bg-background/50 hover:bg-accent rounded-md text-xs font-medium"
                     onClick={handleAppleSignIn}
                     disabled={isAppleLoading}
                   >
