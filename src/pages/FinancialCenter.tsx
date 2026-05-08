@@ -268,35 +268,36 @@ const FinancialCenter = () => {
             <div className="w-1 h-6 bg-primary rounded-full" />
             <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Destaques B3 & Global</h2>
           </div>
-        <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
-              <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
-              Bolsas e Índices
-            </CardTitle>
-            <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoadingRates ? (
-              <div className="flex justify-center py-6">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" />
-                <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
-                <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
-                <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" />
-                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
-              </div>
-            )}
-            {!isLoadingRates && Object.keys(indices).length === 0 && (
-              <p className="text-center text-muted-foreground text-sm py-4">
-                Dados de bolsa podem estar indisponíveis fora do horário de mercado.
-              </p>
-            )}
-          </CardContent>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
+                Bolsas e Índices
+              </CardTitle>
+              <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingRates ? (
+                <div className="flex justify-center py-6">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                  <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" />
+                  <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
+                  <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
+                  <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
+                  <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" />
+                  <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
+                </div>
+              )}
+              {!isLoadingRates && Object.keys(indices).length === 0 && (
+                <p className="text-center text-muted-foreground text-sm py-4">
+                  Dados de bolsa podem estar indisponíveis fora do horário de mercado.
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </section>
 
         {/* Seção de Fontes */}
@@ -335,7 +336,6 @@ const FinancialCenter = () => {
             </div>
           </div>
         </section>
-        </Card>
 
         {/* Calculadora + Conversor */}
         <div className="grid md:grid-cols-2 gap-6">
