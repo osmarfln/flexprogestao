@@ -11,7 +11,7 @@ import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
 import { lovable } from "@/integrations/lovable/index";
-const flexproLogo = "/pwa-512x512.png";
+import flexproLogo from "@/assets/flexpro-logo.png";
 
 const Auth = () => {
   const navigate = useNavigate();

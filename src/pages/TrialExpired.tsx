@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ShieldX, CreditCard, Sparkles, LogOut } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
-const flexproLogo = "/pwa-512x512.png";
+import flexproLogo from "@/assets/flexpro-logo.png";
 import pixQrCode from "@/assets/pix-qrcode.jpg";
 import { toast } from "sonner";
 
