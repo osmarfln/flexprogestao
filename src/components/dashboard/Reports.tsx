@@ -7,7 +7,7 @@ import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterva
 import { ptBR } from "date-fns/locale";
 import { Calendar, TrendingUp, TrendingDown, Download, ChevronLeft, ChevronRight, Filter, DatabaseBackup, FileSpreadsheet } from "lucide-react";
 import jsPDF from "jspdf";
-import flexproLogo from "@/assets/flexpro-logo.png";
+const flexproLogo = "/pwa-192x192.png";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 
