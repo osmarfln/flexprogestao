@@ -306,11 +306,11 @@ const FinancialCenter = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="bg-muted p-4 rounded-lg text-right min-h-[64px] flex flex-col items-end justify-center">
+                <div className="bg-muted/50 p-4 rounded-xl text-right min-h-[80px] flex flex-col items-end justify-center shadow-inner border border-border/30">
                   {calcPrevValue !== null && (
-                    <p className="text-xs text-muted-foreground">{calcPrevValue} {calcOperation}</p>
+                    <p className="text-xs text-primary font-bold animate-in fade-in slide-in-from-right-1">{calcPrevValue} {calcOperation}</p>
                   )}
-                  <p className="text-3xl font-bold font-mono truncate max-w-full">{calcDisplay}</p>
+                  <p className="text-4xl font-black font-mono truncate max-w-full text-white tracking-tighter">{calcDisplay}</p>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {["7","8","9","÷","4","5","6","×","1","2","3","-"].map(btn => (
