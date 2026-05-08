@@ -197,8 +197,8 @@ const FinancialCenter = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b border-border bg-card sticky top-0 z-40">
+    <div className="min-h-screen bg-background flex flex-col transition-colors duration-300">
+      <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-40 shadow-sm">
         <div className="container mx-auto px-4 py-3 md:py-4">
           <div className="flex items-center gap-3">
             <Button onClick={() => navigate("/")} variant="ghost" size="sm">
@@ -220,7 +220,7 @@ const FinancialCenter = () => {
       <main className="container mx-auto px-4 py-6 space-y-6 flex-1">
 
         {/* Cotações */}
-        <Card>
+        <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
@@ -243,7 +243,7 @@ const FinancialCenter = () => {
             ) : rates ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
                 {RATE_CARDS.map(({ code, label, flag, color, border, crypto }) => (
-                  <div key={code} className={`p-3 rounded-lg border bg-gradient-to-br ${color} ${border} flex flex-col gap-1`}>
+                  <div key={code} className={`p-4 rounded-xl border bg-gradient-to-br ${color} ${border} flex flex-col gap-1 shadow-md hover:scale-[1.02] transition-all`}>
                     <div className="flex items-center justify-between">
                       <span className="text-lg">{flag}</span>
                       {crypto && <Badge variant="secondary" className="text-xs px-1 py-0">Crypto</Badge>}
@@ -263,7 +263,7 @@ const FinancialCenter = () => {
         </Card>
 
         {/* Bolsas Brasileiras */}
-        <Card>
+        <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <BarChart2 className="h-5 w-5 text-primary" />
@@ -297,7 +297,7 @@ const FinancialCenter = () => {
         {/* Calculadora + Conversor */}
         <div className="grid md:grid-cols-2 gap-6">
           {/* Calculadora */}
-          <Card>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Calculator className="h-5 w-5 text-primary" />
@@ -330,7 +330,7 @@ const FinancialCenter = () => {
           </Card>
 
           {/* Conversor */}
-          <Card>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <ArrowRightLeft className="h-5 w-5 text-primary" />
