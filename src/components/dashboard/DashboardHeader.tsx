@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import flexproLogo from "@/assets/flexpro-logo.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -67,8 +66,8 @@ export const DashboardHeader = ({
     if (profile?.custom_logo_url) {
       return `${profile.custom_logo_url}?v=${new Date(profile.updated_at || Date.now()).getTime()}`;
     }
-    return flexproLogo;
-  }, [profile, flexproLogo]);
+    return null;
+  }, [profile]);
 
   const checkTrialStatus = async () => {
     try {
