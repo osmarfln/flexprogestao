@@ -308,7 +308,7 @@ const Auth = () => {
           <CardHeader className="space-y-1 text-center pb-2 pt-6">
             <div className="flex justify-center mb-4">
               <img 
-                src="/pwa-512x512.png" 
+                src={`/pwa-512x512.png?v=${Date.now()}`} 
                 alt="FlexPro Logo" 
                 className="h-16 w-16 object-contain"
               />
