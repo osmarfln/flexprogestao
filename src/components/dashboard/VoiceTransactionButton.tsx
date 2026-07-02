@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Mic, MicOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { TransactionPreviewDialog } from "./TransactionPreviewDialog";
-import { SpeechRecognizer } from "@/utils/speechRecognition";
+import { AudioRecorder } from "@/utils/audioRecorder";
 
 interface VoiceTransactionButtonProps {
   onTransactionCreated: () => void;
@@ -21,12 +21,11 @@ interface TransactionData {
 
 export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactionButtonProps) => {
   const [state, setState] = useState<RecordingState>('idle');
-  const [recognizer] = useState(() => new SpeechRecognizer());
+  const recorderRef = useRef<AudioRecorder | null>(null);
   const [recordingTime, setRecordingTime] = useState(0);
   const [transcription, setTranscription] = useState("");
   const [transactionData, setTransactionData] = useState<TransactionData | null>(null);
 
-  // Timer para mostrar tempo de gravação
   useEffect(() => {
     let interval: any;
     if (state === 'recording') {
@@ -40,69 +39,78 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
     return () => clearInterval(interval);
   }, [state]);
 
-  const handleVoiceCommand = async () => {
-    if (state === 'recording') {
-      // Parar gravação e processar
-      try {
-        recognizer.stop();
-      } catch (error: any) {
-        console.error('❌ Erro ao parar gravação:', error);
-        toast.error('Erro ao parar gravação');
-        setState('idle');
-      }
-    } else if (state === 'idle') {
-      // Iniciar gravação
-      try {
-        setState('recording');
-        toast.info('🎤 Fale agora!', {
-          description: 'Diga o valor e descrição da transação',
-          duration: 3000,
-        });
+  const startRecording = async () => {
+    try {
+      const recorder = new AudioRecorder();
+      await recorder.startRecording();
+      recorderRef.current = recorder;
+      setState('recording');
+      toast.info('🎤 Gravando...', {
+        description: 'Diga o valor e a descrição. Toque no botão para parar.',
+        duration: 3000,
+      });
+    } catch (error: any) {
+      console.error('❌ Erro ao iniciar gravação:', error);
+      toast.error('Não foi possível acessar o microfone', {
+        description: error.message || 'Verifique as permissões do navegador',
+      });
+      setState('idle');
+    }
+  };
 
-        const transcript = await recognizer.start();
-        
-        console.log('✅ Transcrição obtida:', transcript);
-        setState('processing');
-        
-        // Processar a transcrição com IA
-        const { data, error } = await supabase.functions.invoke('voice-transaction-process', {
-          body: { transcription: transcript }
-        });
+  const stopAndProcess = async () => {
+    const recorder = recorderRef.current;
+    if (!recorder) {
+      setState('idle');
+      return;
+    }
+    try {
+      setState('processing');
+      const result = await recorder.stopRecording();
+      recorderRef.current = null;
 
-        if (error) throw error;
-
-        if (!data || !data.success) {
-          throw new Error(data?.error || 'Erro ao processar transcrição');
-        }
-
-        console.log('✅ Dados extraídos:', data.data);
-
-        // Mostrar preview para confirmação
-        setTranscription(transcript);
-        setTransactionData(data.data);
-        setState('preview');
-
-      } catch (error: any) {
-        console.error('❌ Erro ao processar comando de voz:', error);
-        toast.error('Erro ao processar comando', {
-          description: error.message || 'Tente novamente',
+      if (!result.valid) {
+        toast.error(result.error || 'Áudio inválido', {
+          description: 'Tente novamente falando mais claramente',
         });
         setState('idle');
+        return;
       }
+
+      const { data, error } = await supabase.functions.invoke('voice-transaction', {
+        body: { audio: result.audio },
+      });
+
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha ao processar áudio');
+
+      setTranscription(data.transcription || '');
+      setTransactionData(data.data);
+      setState('preview');
+    } catch (error: any) {
+      console.error('❌ Erro ao processar áudio:', error);
+      toast.error('Erro ao processar comando', {
+        description: error.message || 'Tente novamente',
+      });
+      setState('idle');
+    }
+  };
+
+  const handleVoiceCommand = () => {
+    if (state === 'idle') {
+      startRecording();
+    } else if (state === 'recording') {
+      stopAndProcess();
     }
   };
 
   const handleConfirmTransaction = async () => {
     if (!transactionData) return;
-
     try {
       setState('processing');
-
-      // Pegar o user_id
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
-      // Criar transação no banco
       const { error: insertError } = await supabase
         .from('transactions')
         .insert({
@@ -127,16 +135,13 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
         }
       );
 
-      // Atualizar lista
       onTransactionCreated();
 
-      // Resetar estado após 2s
       setTimeout(() => {
         setState('idle');
         setTranscription("");
         setTransactionData(null);
       }, 2000);
-
     } catch (error: any) {
       console.error('❌ Erro ao salvar transação:', error);
       toast.error('Erro ao salvar transação', {
@@ -157,8 +162,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
     setState('idle');
     setTranscription("");
     setTransactionData(null);
-    // Aguardar um momento antes de iniciar nova gravação
-    setTimeout(() => handleVoiceCommand(), 300);
+    setTimeout(() => startRecording(), 200);
   };
 
   const getButtonStyle = () => {
@@ -180,8 +184,6 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
         return <MicOff className="h-6 w-6" />;
       case 'processing':
         return <Loader2 className="h-6 w-6 animate-spin" />;
-      case 'success':
-        return <Mic className="h-6 w-6" />;
       default:
         return <Mic className="h-6 w-6" />;
     }
@@ -189,7 +191,6 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
 
   return (
     <>
-      {/* Botão de gravação */}
       <Button
         onClick={handleVoiceCommand}
         disabled={state === 'processing' || state === 'preview'}
@@ -199,11 +200,9 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
         {getIcon()}
       </Button>
 
-      {/* Feedback visual durante gravação */}
       {state === 'recording' && (
         <div className="fixed bottom-24 right-6 bg-red-500/95 text-white px-4 py-3 rounded-lg shadow-xl animate-in slide-in-from-bottom-2 z-50">
           <div className="flex items-center gap-3">
-            {/* Barras animadas de volume */}
             <div className="flex gap-1">
               <div className="w-1 h-4 bg-white animate-pulse rounded-full" />
               <div className="w-1 h-6 bg-white animate-pulse rounded-full" style={{ animationDelay: '75ms' }} />
@@ -211,8 +210,6 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
               <div className="w-1 h-6 bg-white animate-pulse rounded-full" style={{ animationDelay: '225ms' }} />
               <div className="w-1 h-4 bg-white animate-pulse rounded-full" style={{ animationDelay: '300ms' }} />
             </div>
-            
-            {/* Timer */}
             <div className="flex flex-col">
               <span className="font-mono text-lg font-bold">{recordingTime.toFixed(1)}s</span>
               <span className="text-xs opacity-90">Gravando...</span>
@@ -222,7 +219,6 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
         </div>
       )}
 
-      {/* Dialog de preview/confirmação */}
       {transactionData && (
         <TransactionPreviewDialog
           open={state === 'preview'}
