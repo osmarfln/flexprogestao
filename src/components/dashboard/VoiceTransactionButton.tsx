@@ -41,6 +41,22 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
 
   const startRecording = async () => {
     try {
+      // Checagem proativa de permissão (Chrome/Edge/Android)
+      try {
+        // @ts-ignore - "microphone" é válido mas não está em todos os tipos
+        const status = await navigator.permissions?.query({ name: 'microphone' as PermissionName });
+        if (status?.state === 'denied') {
+          toast.error('Microfone bloqueado', {
+            description: 'Toque no cadeado 🔒 ao lado do endereço → Permissões → ative o Microfone e recarregue.',
+            duration: 8000,
+          });
+          setState('idle');
+          return;
+        }
+      } catch {
+        // Safari/iOS não suporta permissions.query para microfone — segue direto
+      }
+
       const recorder = new AudioRecorder();
       await recorder.startRecording();
       recorderRef.current = recorder;
@@ -53,6 +69,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       console.error('❌ Erro ao iniciar gravação:', error);
       toast.error('Não foi possível acessar o microfone', {
         description: error.message || 'Verifique as permissões do navegador',
+        duration: 8000,
       });
       setState('idle');
     }
