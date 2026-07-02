@@ -6,24 +6,30 @@ export class AudioRecorder {
   private mimeType: string = 'audio/webm;codecs=opus';
 
   async startRecording(): Promise<void> {
+    // Pré-checagem: contexto seguro
+    if (!window.isSecureContext) {
+      throw new Error('O microfone só funciona em HTTPS. Abra o app pelo endereço https://');
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Seu navegador não suporta gravação de áudio. Use Chrome, Edge, Safari ou Firefox atualizado.');
+    }
+
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ 
+      this.stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
-          sampleRate: 48000, // Maior qualidade
+          sampleRate: 48000,
           echoCancellation: true,
           noiseSuppression: true,
-          autoGainControl: true
-        } 
+          autoGainControl: true,
+        },
       });
-      
-      // Usar formato WAV se disponível, senão WebM
+
       const mimeType = MediaRecorder.isTypeSupported('audio/wav')
         ? 'audio/wav'
         : 'audio/webm;codecs=opus';
 
       this.mimeType = mimeType;
-
       this.mediaRecorder = new MediaRecorder(this.stream, { mimeType });
       this.audioChunks = [];
       this.startTime = Date.now();
@@ -35,9 +41,21 @@ export class AudioRecorder {
       };
 
       this.mediaRecorder.start();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao iniciar gravação:', error);
-      throw new Error('Não foi possível acessar o microfone. Verifique as permissões.');
+      const name = error?.name || '';
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        throw new Error(
+          'Permissão do microfone bloqueada. Toque no cadeado 🔒 ao lado do endereço, permita o microfone e recarregue a página.'
+        );
+      }
+      if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+        throw new Error('Nenhum microfone encontrado no dispositivo.');
+      }
+      if (name === 'NotReadableError') {
+        throw new Error('O microfone está sendo usado por outro aplicativo. Feche-o e tente novamente.');
+      }
+      throw new Error('Não foi possível acessar o microfone. Verifique as permissões do navegador.');
     }
   }
 
