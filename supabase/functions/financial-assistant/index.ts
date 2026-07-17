@@ -76,18 +76,62 @@ async function fetchPTAXRates(): Promise<string> {
     } catch (e) {
       console.error("Erro BTC:", e);
     }
-    
-    if (Object.keys(rates).length > 0) {
+
+    // Detalhes do Bitcoin (variação 24h, ATH, market cap)
+    let btcDetails = "";
+    try {
+      const btcFullRes = await fetch(
+        "https://api.coingecko.com/api/v3/coins/markets?vs_currency=brl&ids=bitcoin,ethereum,solana,binancecoin&price_change_percentage=24h,7d,30d"
+      );
+      if (btcFullRes.ok) {
+        const arr = await btcFullRes.json();
+        btcDetails = arr.map((c: any) =>
+          `- ${c.name} (${c.symbol.toUpperCase()}): R$ ${c.current_price?.toLocaleString("pt-BR")} | 24h: ${c.price_change_percentage_24h?.toFixed(2)}% | 7d: ${c.price_change_percentage_7d_in_currency?.toFixed(2)}% | 30d: ${c.price_change_percentage_30d_in_currency?.toFixed(2)}% | Máx24h: R$ ${c.high_24h?.toLocaleString("pt-BR")} | Mín24h: R$ ${c.low_24h?.toLocaleString("pt-BR")} | Market Cap: R$ ${(c.market_cap/1e9).toFixed(2)}bi`
+        ).join("\n");
+      }
+    } catch (e) { console.error("Erro cripto detalhada:", e); }
+
+    // Bolsas e índices via Yahoo Finance
+    let indicesInfo = "";
+    try {
+      const symbols = ["^BVSP", "^IXIC", "^GSPC", "^DJI", "^FTSE", "^GDAXI", "^N225", "^HSI"];
+      const names: Record<string, string> = {
+        "^BVSP": "Ibovespa (B3)", "^IXIC": "Nasdaq", "^GSPC": "S&P 500",
+        "^DJI": "Dow Jones", "^FTSE": "FTSE 100", "^GDAXI": "DAX",
+        "^N225": "Nikkei 225", "^HSI": "Hang Seng"
+      };
+      const results = await Promise.all(symbols.map(async (s) => {
+        try {
+          const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?interval=1d&range=2d`);
+          if (!r.ok) return null;
+          const j = await r.json();
+          const res = j?.chart?.result?.[0];
+          const price = res?.meta?.regularMarketPrice;
+          const prev = res?.meta?.chartPreviousClose;
+          if (!price || !prev) return null;
+          const chg = ((price - prev) / prev) * 100;
+          return `- ${names[s]}: ${price.toLocaleString("pt-BR", {maximumFractionDigits:2})} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`;
+        } catch { return null; }
+      }));
+      indicesInfo = results.filter(Boolean).join("\n");
+    } catch (e) { console.error("Erro índices:", e); }
+
+    if (Object.keys(rates).length > 0 || btcDetails || indicesInfo) {
       return `
-COTAÇÕES DO DIA (PTAX - Banco Central):
+COTAÇÕES PTAX (Banco Central) - ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}:
 - Dólar (USD): R$ ${rates["USD"]?.toFixed(4) || "N/A"}
 - Euro (EUR): R$ ${rates["EUR"]?.toFixed(4) || "N/A"}
 - Libra (GBP): R$ ${rates["GBP"]?.toFixed(4) || "N/A"}
 - Iene (JPY): R$ ${rates["JPY"]?.toFixed(4) || "N/A"}
-- Bitcoin (BTC): R$ ${rates["BTC"]?.toLocaleString("pt-BR") || "N/A"}
+
+CRIPTOMOEDAS (CoinGecko):
+${btcDetails || "Indisponível"}
+
+BOLSAS DE VALORES (Yahoo Finance):
+${indicesInfo || "Indisponível"}
 `;
     }
-    
+
     return "Cotações temporariamente indisponíveis.";
   } catch (error) {
     console.error("Erro ao buscar cotações:", error);
