@@ -356,7 +356,14 @@ const FinancialCenter = () => {
                 {CRYPTO_CARDS.map(({ code, label, icon }) => {
                   const price = rates[code] as number | undefined;
                   const change = cryptoChanges[code];
+                  const det = cryptoDetails[code];
                   const up = (change ?? 0) >= 0;
+                  const fmtBig = (n: number) => {
+                    if (n >= 1e12) return `R$ ${(n / 1e12).toFixed(2)} tri`;
+                    if (n >= 1e9) return `R$ ${(n / 1e9).toFixed(2)} bi`;
+                    if (n >= 1e6) return `R$ ${(n / 1e6).toFixed(2)} mi`;
+                    return `R$ ${n.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+                  };
                   return (
                     <div key={code} className="p-4 rounded-xl border border-orange-500/20 bg-gradient-to-br from-orange-900/30 to-slate-900/60 hover:scale-[1.03] transition-all shadow-lg">
                       <div className="flex items-center justify-between mb-1">
@@ -373,6 +380,16 @@ const FinancialCenter = () => {
                         {price ? `R$ ${price.toLocaleString('pt-BR', { maximumFractionDigits: price > 100 ? 0 : 4 })}` : "—"}
                       </p>
                       <p className="text-[10px] text-muted-foreground font-mono">{code}/BRL</p>
+                      {det && (
+                        <div className="mt-2 pt-2 border-t border-orange-500/10 space-y-0.5">
+                          <div className="flex justify-between text-[9px] font-mono">
+                            <span className="text-emerald-400">▲ {det.high24h.toLocaleString('pt-BR', { maximumFractionDigits: det.high24h > 100 ? 0 : 4 })}</span>
+                            <span className="text-red-400">▼ {det.low24h.toLocaleString('pt-BR', { maximumFractionDigits: det.low24h > 100 ? 0 : 4 })}</span>
+                          </div>
+                          <p className="text-[9px] text-muted-foreground font-mono">Cap: {fmtBig(det.marketCap)}</p>
+                          <p className="text-[9px] text-muted-foreground font-mono">Vol 24h: {fmtBig(det.volume24h)}</p>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
