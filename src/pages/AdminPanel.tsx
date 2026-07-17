@@ -652,9 +652,14 @@ const AdminPanel = () => {
         {/* Tabs for Operations, Users, Subscriptions and Renewals */}
         <Tabs defaultValue="operations" className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-2xl">
-            <TabsTrigger value="operations" className="flex items-center gap-2">
+            <TabsTrigger value="operations" className="flex items-center gap-2 relative">
               <Activity className="w-4 h-4" />
               Operações
+              {pendingRenewalsCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center animate-pulse">
+                  {pendingRenewalsCount}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="users" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
