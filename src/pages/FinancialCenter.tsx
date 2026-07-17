@@ -71,6 +71,7 @@ const FinancialCenter = () => {
   const [cryptoChanges, setCryptoChanges] = useState<Record<string, number>>({});
   const [cryptoDetails, setCryptoDetails] = useState<Record<string, CryptoDetail>>({});
   const [indices, setIndices] = useState<Record<string, IndexData>>({});
+  const [isLoadingRates, setIsLoadingRates] = useState(true);
   const [lastUpdate, setLastUpdate] = useState("");
   const [referenceDate, setReferenceDate] = useState("");
   const [source, setSource] = useState("");
