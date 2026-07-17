@@ -92,6 +92,101 @@ export type Database = {
         }
         Relationships: []
       }
+      financial_notifications: {
+        Row: {
+          alert_id: string | null
+          asset_name: string
+          asset_symbol: string
+          asset_type: string
+          created_at: string
+          direction: string
+          id: string
+          message: string
+          price: number | null
+          read: boolean
+          threshold_percent: number
+          user_id: string
+          variation_percent: number
+        }
+        Insert: {
+          alert_id?: string | null
+          asset_name: string
+          asset_symbol: string
+          asset_type: string
+          created_at?: string
+          direction: string
+          id?: string
+          message: string
+          price?: number | null
+          read?: boolean
+          threshold_percent: number
+          user_id: string
+          variation_percent: number
+        }
+        Update: {
+          alert_id?: string | null
+          asset_name?: string
+          asset_symbol?: string
+          asset_type?: string
+          created_at?: string
+          direction?: string
+          id?: string
+          message?: string
+          price?: number | null
+          read?: boolean
+          threshold_percent?: number
+          user_id?: string
+          variation_percent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_notifications_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "price_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_alerts: {
+        Row: {
+          asset_name: string
+          asset_symbol: string
+          asset_type: string
+          created_at: string
+          direction: string
+          enabled: boolean
+          id: string
+          threshold_percent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          asset_name: string
+          asset_symbol: string
+          asset_type: string
+          created_at?: string
+          direction?: string
+          enabled?: boolean
+          id?: string
+          threshold_percent: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          asset_name?: string
+          asset_symbol?: string
+          asset_type?: string
+          created_at?: string
+          direction?: string
+          enabled?: boolean
+          id?: string
+          threshold_percent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           authorized: boolean
