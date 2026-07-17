@@ -1,11 +1,22 @@
+export interface StartRecordingOptions {
+  onSilence?: () => void;
+  silenceThreshold?: number; // 0-1 (RMS)
+  silenceDurationMs?: number; // how long silence must last
+  minSpeechMs?: number; // require at least this much speech before triggering
+  onLevel?: (level: number) => void; // 0-1 realtime volume
+}
+
 export class AudioRecorder {
   private mediaRecorder: MediaRecorder | null = null;
   private audioChunks: Blob[] = [];
   private stream: MediaStream | null = null;
   private startTime: number = 0;
   private mimeType: string = 'audio/webm;codecs=opus';
+  private vadContext: AudioContext | null = null;
+  private vadRaf: number | null = null;
+  private silenceTriggered = false;
 
-  async startRecording(): Promise<void> {
+  async startRecording(options: StartRecordingOptions = {}): Promise<void> {
     // Pré-checagem: contexto seguro
     if (!window.isSecureContext) {
       throw new Error('O microfone só funciona em HTTPS. Abra o app pelo endereço https://');
@@ -41,6 +52,11 @@ export class AudioRecorder {
       };
 
       this.mediaRecorder.start();
+
+      // Voice Activity Detection: auto-stop when user stops speaking
+      if (options.onSilence || options.onLevel) {
+        this.startVAD(options);
+      }
     } catch (error: any) {
       console.error('Erro ao iniciar gravação:', error);
       const name = error?.name || '';
@@ -227,7 +243,63 @@ export class AudioRecorder {
     return (Date.now() - this.startTime) / 1000;
   }
 
+  private startVAD(options: StartRecordingOptions) {
+    const threshold = options.silenceThreshold ?? 0.015;
+    const silenceDurationMs = options.silenceDurationMs ?? 1500;
+    const minSpeechMs = options.minSpeechMs ?? 800;
+
+    try {
+      const AC: typeof AudioContext = (window as any).AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AC();
+      this.vadContext = ctx;
+      const source = ctx.createMediaStreamSource(this.stream!);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      let speechStart = 0;
+      let silenceStart = 0;
+      this.silenceTriggered = false;
+
+      const tick = () => {
+        if (!this.vadContext || this.silenceTriggered) return;
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        options.onLevel?.(Math.min(1, rms * 6));
+
+        const now = Date.now();
+        if (rms > threshold) {
+          if (!speechStart) speechStart = now;
+          silenceStart = 0;
+        } else if (speechStart && now - speechStart > minSpeechMs) {
+          if (!silenceStart) silenceStart = now;
+          else if (now - silenceStart > silenceDurationMs) {
+            this.silenceTriggered = true;
+            options.onSilence?.();
+            return;
+          }
+        }
+        this.vadRaf = requestAnimationFrame(tick);
+      };
+      this.vadRaf = requestAnimationFrame(tick);
+    } catch (e) {
+      console.warn('VAD indisponível:', e);
+    }
+  }
+
+  private stopVAD() {
+    if (this.vadRaf) cancelAnimationFrame(this.vadRaf);
+    this.vadRaf = null;
+    if (this.vadContext) {
+      this.vadContext.close().catch(() => {});
+      this.vadContext = null;
+    }
+  }
+
   private cleanup() {
+    this.stopVAD();
     if (this.stream) {
       this.stream.getTracks().forEach(track => track.stop());
       this.stream = null;
