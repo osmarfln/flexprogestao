@@ -626,31 +626,25 @@ const AdminPanel = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Receitas Totais</CardTitle>
-              <TrendingUp className="w-4 h-4 text-green-500" />
+              <CardTitle className="text-sm font-medium">Assinaturas Ativas</CardTitle>
+              <CheckCircle className="w-4 h-4 text-green-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(stats.totalRevenue)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                De todos os usuários
-              </p>
+              <div className="text-2xl font-bold text-green-600">{activeSubscriptions}</div>
+              <p className="text-xs text-muted-foreground">Usuários com plano vigente</p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={pendingRenewalsCount > 0 ? "border-destructive/50" : ""}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Despesas Totais</CardTitle>
-              <DollarSign className="w-4 h-4 text-red-500" />
+              <CardTitle className="text-sm font-medium">Renovações Pendentes</CardTitle>
+              <Bell className={`w-4 h-4 ${pendingRenewalsCount > 0 ? "text-destructive animate-pulse" : "text-muted-foreground"}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {formatCurrency(stats.totalExpenses)}
+              <div className={`text-2xl font-bold ${pendingRenewalsCount > 0 ? "text-destructive" : ""}`}>
+                {pendingRenewalsCount}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {stats.totalTransactions} transações
-              </p>
+              <p className="text-xs text-muted-foreground">Aguardando aprovação</p>
             </CardContent>
           </Card>
         </div>
