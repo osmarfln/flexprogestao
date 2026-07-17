@@ -17,6 +17,7 @@ import FinancialCenter from "./pages/FinancialCenter";
 import PagarMensalidade from "./pages/PagarMensalidade";
 import UserProfile from "./pages/UserProfile";
 import TrialExpired from "./pages/TrialExpired";
+import PortfolioSimulator from "./pages/PortfolioSimulator";
 
 const queryClient = new QueryClient();
 
@@ -74,6 +75,7 @@ const App = () => (
                 </ProtectedRoute>
               } 
             />
+            <Route path="/simulador" element={<ProtectedRoute><PortfolioSimulator /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

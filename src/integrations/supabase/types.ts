@@ -148,6 +148,115 @@ export type Database = {
           },
         ]
       }
+      portfolio_assets: {
+        Row: {
+          asset_type: string
+          created_at: string
+          id: string
+          name: string
+          portfolio_id: string
+          symbol: string
+          user_id: string
+        }
+        Insert: {
+          asset_type: string
+          created_at?: string
+          id?: string
+          name: string
+          portfolio_id: string
+          symbol: string
+          user_id: string
+        }
+        Update: {
+          asset_type?: string
+          created_at?: string
+          id?: string
+          name?: string
+          portfolio_id?: string
+          symbol?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_assets_portfolio_id_fkey"
+            columns: ["portfolio_id"]
+            isOneToOne: false
+            referencedRelation: "portfolios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portfolio_contributions: {
+        Row: {
+          asset_id: string
+          created_at: string
+          date: string
+          id: string
+          notes: string | null
+          operation: string
+          price: number
+          quantity: number
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          created_at?: string
+          date?: string
+          id?: string
+          notes?: string | null
+          operation?: string
+          price: number
+          quantity: number
+          user_id: string
+        }
+        Update: {
+          asset_id?: string
+          created_at?: string
+          date?: string
+          id?: string
+          notes?: string | null
+          operation?: string
+          price?: number
+          quantity?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_contributions_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "portfolio_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portfolios: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       price_alerts: {
         Row: {
           asset_name: string
