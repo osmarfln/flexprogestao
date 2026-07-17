@@ -94,13 +94,18 @@ const FinancialCenter = () => {
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("BRL");
   const [convertedValue, setConvertedValue] = useState<number | null>(null);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [refreshInterval, setRefreshInterval] = useState(60); // segundos
 
   useEffect(() => {
     loadCurrencyRates(true);
-    // Auto-refresh a cada 60s
-    const id = setInterval(() => loadCurrencyRates(false), 60000);
-    return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(() => loadCurrencyRates(false), refreshInterval * 1000);
+    return () => clearInterval(id);
+  }, [autoRefresh, refreshInterval]);
 
   useEffect(() => {
     if (rates && amount) convertCurrency();
