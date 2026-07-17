@@ -128,33 +128,33 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
     }
   };
 
-  const handleConfirmTransaction = async () => {
-    if (!transactionData) return;
+  const handleConfirmTransaction = async (finalData: TransactionData & { data?: string }) => {
     try {
       setState('processing');
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
+      const dataStr = finalData.data || new Date().toISOString().split('T')[0];
       const { error: insertError } = await supabase
         .from('transactions')
         .insert({
           user_id: user.id,
-          descricao: transactionData.descricao,
-          valor: transactionData.valor,
-          tipo: transactionData.tipo,
-          categoria: transactionData.categoria,
+          descricao: finalData.descricao,
+          valor: finalData.valor,
+          tipo: finalData.tipo,
+          categoria: finalData.categoria,
           status: 'pago',
-          data_vencimento: new Date().toISOString().split('T')[0],
-          payment_date: new Date().toISOString().split('T')[0],
+          data_vencimento: dataStr,
+          payment_date: dataStr,
         });
 
       if (insertError) throw insertError;
 
       setState('success');
       toast.success(
-        `${transactionData.tipo === 'receita' ? 'Receita' : 'Despesa'} criada!`,
+        `${finalData.tipo === 'receita' ? 'Receita' : 'Despesa'} criada!`,
         {
-          description: `${transactionData.descricao} - R$ ${transactionData.valor.toFixed(2)} (${transactionData.categoria})`,
+          description: `${finalData.descricao} - R$ ${finalData.valor.toFixed(2)} (${finalData.categoria})`,
           duration: 4000,
         }
       );
@@ -168,12 +168,11 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       }, 2000);
     } catch (error: any) {
       console.error('❌ Erro ao salvar transação:', error);
-      toast.error('Erro ao salvar transação', {
-        description: error.message || 'Tente novamente',
-      });
+      toast.error('Erro ao salvar transação', { description: error.message || 'Tente novamente' });
       setState('idle');
     }
   };
+
 
   const handleCancelTransaction = () => {
     setState('idle');
