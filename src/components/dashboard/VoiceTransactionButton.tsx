@@ -58,11 +58,18 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       }
 
       const recorder = new AudioRecorder();
-      await recorder.startRecording();
+      await recorder.startRecording({
+        onSilence: () => {
+          // Auto-envio ao detectar fim da fala
+          stopAndProcess();
+        },
+        silenceDurationMs: 1400,
+        minSpeechMs: 700,
+      });
       recorderRef.current = recorder;
       setState('recording');
-      toast.info('🎤 Gravando...', {
-        description: 'Diga o valor e a descrição. Toque no botão para parar.',
+      toast.info('🎤 Ouvindo...', {
+        description: 'Fale o comando. Vou enviar sozinho quando você parar.',
         duration: 3000,
       });
     } catch (error: any) {
