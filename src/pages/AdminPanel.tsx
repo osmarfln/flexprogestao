@@ -99,6 +99,9 @@ const AdminPanel = () => {
   });
 
   const [pendingRenewalsCount, setPendingRenewalsCount] = useState(0);
+  const [activeSubscriptions, setActiveSubscriptions] = useState(0);
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [approveNotes, setApproveNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     checkAdminAccess();
