@@ -171,7 +171,7 @@ const getYahooQuote = async (symbol: string): Promise<{
 
 const getIndices = async () => {
   const symbols = [
-    "^BVSP", "^GSPC", "^IXIC", "^DJI",
+    "^BVSP", "^IBX50", "^GSPC", "^IXIC", "^DJI",
     "BOVA11.SA", "XFIX11.SA", "SMAL11.SA",
     "^FTSE", "^GDAXI", "^FCHI", "^N225", "^HSI", "^STOXX50E",
   ];
