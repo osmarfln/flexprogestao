@@ -263,6 +263,10 @@ export const DashboardHeader = ({
               <Calculator className="h-4 w-4" />
               <span className="hidden lg:inline">Centro Financeiro</span>
             </Button>
+            <Button onClick={() => navigate("/simulador")} variant="outline" size="sm" className="gap-2 h-10">
+              <Calculator className="h-4 w-4" />
+              <span className="hidden lg:inline">Simulador</span>
+            </Button>
             <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
               <Sparkles className="h-4 w-4" />
               <span className="hidden lg:inline">Assistente IA</span>
@@ -321,6 +325,10 @@ export const DashboardHeader = ({
                 <DropdownMenuItem onClick={() => navigate("/financial-center")}>
                   <Calculator className="h-4 w-4 mr-2" />
                   Centro Financeiro
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/simulador")}>
+                  <Calculator className="h-4 w-4 mr-2" />
+                  Simulador Carteira
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onOpenChat}>
