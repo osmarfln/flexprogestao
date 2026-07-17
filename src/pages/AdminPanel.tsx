@@ -96,9 +96,26 @@ const AdminPanel = () => {
     totalExpenses: 0,
   });
 
+  const [pendingRenewalsCount, setPendingRenewalsCount] = useState(0);
+
   useEffect(() => {
     checkAdminAccess();
   }, []);
+
+  useEffect(() => {
+    if (isAdmin) loadRenewalRequests();
+  }, [renewalFilter]);
+
+  useEffect(() => {
+    const loadPendingCount = async () => {
+      const { count } = await supabase
+        .from("subscription_renewal_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+      setPendingRenewalsCount(count || 0);
+    };
+    if (isAdmin) loadPendingCount();
+  }, [isAdmin, renewalRequests]);
 
   const [currentProfile, setCurrentProfile] = useState<any>(null);
 
