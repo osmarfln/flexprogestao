@@ -116,6 +116,7 @@ const FinancialCenter = () => {
       setCryptoChanges(data.cryptoChanges || {});
       setCryptoDetails(data.cryptoDetails || {});
       setIndices(data.indices || {});
+      setBitcoin(data.bitcoin || null);
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
       setSource(data.source || "");
