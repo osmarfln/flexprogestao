@@ -470,10 +470,10 @@ const FinancialCenter = () => {
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
                   CoinGecko (Crypto)
                 </a>
-                <a href="https://brapi.dev" target="_blank" rel="noopener noreferrer"
+                <a href="https://finance.yahoo.com" target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
-                  brapi.dev (Bolsas)
+                  Yahoo Finance (Bolsas)
                 </a>
               </div>
             </div>
