@@ -16,15 +16,11 @@ interface CurrencyRates {
   USD: number; EUR: number; GBP: number; JPY: number;
   CAD: number; AUD: number; CHF: number; ARS: number;
   MXN: number; CNY: number; BTC: number; ETH: number;
-  [key: string]: number;
+  SOL?: number; BNB?: number; XRP?: number; ADA?: number; DOGE?: number;
+  [key: string]: number | undefined;
 }
 
-interface IndexData { 
-  value: number; 
-  change: number;
-  name?: string;
-  desc?: string;
-}
+interface IndexData { value: number; change: number; name?: string; desc?: string; }
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
@@ -40,64 +36,80 @@ const CURRENCIES = [
   { code: "CNY", name: "Yuan Chinês", flag: "🇨🇳" },
   { code: "BTC", name: "Bitcoin", flag: "₿" },
   { code: "ETH", name: "Ethereum", flag: "Ξ" },
+  { code: "SOL", name: "Solana", flag: "◎" },
+  { code: "BNB", name: "BNB", flag: "🟡" },
+  { code: "XRP", name: "Ripple", flag: "✕" },
 ];
 
-const RATE_CARDS = [
-  { code: "USD", label: "Dólar", flag: "🇺🇸", color: "from-green-500/10 to-green-500/5", border: "border-green-500/30" },
-  { code: "EUR", label: "Euro", flag: "🇪🇺", color: "from-blue-500/10 to-blue-500/5", border: "border-blue-500/30" },
-  { code: "GBP", label: "Libra", flag: "🇬🇧", color: "from-indigo-500/10 to-indigo-500/5", border: "border-indigo-500/30" },
-  { code: "JPY", label: "Iene", flag: "🇯🇵", color: "from-red-500/10 to-red-500/5", border: "border-red-500/30" },
-  { code: "CAD", label: "Dólar CA", flag: "🇨🇦", color: "from-rose-500/10 to-rose-500/5", border: "border-rose-500/30" },
-  { code: "AUD", label: "Dólar AU", flag: "🇦🇺", color: "from-yellow-500/10 to-yellow-500/5", border: "border-yellow-500/30" },
-  { code: "CHF", label: "Franco CH", flag: "🇨🇭", color: "from-orange-500/10 to-orange-500/5", border: "border-orange-500/30" },
-  { code: "ARS", label: "Peso AR", flag: "🇦🇷", color: "from-sky-500/10 to-sky-500/5", border: "border-sky-500/30" },
-  { code: "MXN", label: "Peso MX", flag: "🇲🇽", color: "from-emerald-500/10 to-emerald-500/5", border: "border-emerald-500/30" },
-  { code: "CNY", label: "Yuan CN", flag: "🇨🇳", color: "from-amber-500/10 to-amber-500/5", border: "border-amber-500/30" },
-  { code: "BTC", label: "Bitcoin", flag: "₿", color: "from-orange-400/10 to-orange-400/5", border: "border-orange-400/30", crypto: true },
-  { code: "ETH", label: "Ethereum", flag: "Ξ", color: "from-purple-500/10 to-purple-500/5", border: "border-purple-500/30", crypto: true },
+const FIAT_CARDS = [
+  { code: "USD", label: "Dólar", flag: "🇺🇸" },
+  { code: "EUR", label: "Euro", flag: "🇪🇺" },
+  { code: "GBP", label: "Libra", flag: "🇬🇧" },
+  { code: "JPY", label: "Iene", flag: "🇯🇵" },
+  { code: "CAD", label: "Dólar CA", flag: "🇨🇦" },
+  { code: "AUD", label: "Dólar AU", flag: "🇦🇺" },
+  { code: "CHF", label: "Franco CH", flag: "🇨🇭" },
+  { code: "ARS", label: "Peso AR", flag: "🇦🇷" },
+  { code: "MXN", label: "Peso MX", flag: "🇲🇽" },
+  { code: "CNY", label: "Yuan CN", flag: "🇨🇳" },
+];
+
+const CRYPTO_CARDS = [
+  { code: "BTC", label: "Bitcoin", icon: "₿" },
+  { code: "ETH", label: "Ethereum", icon: "Ξ" },
+  { code: "SOL", label: "Solana", icon: "◎" },
+  { code: "BNB", label: "BNB", icon: "🟡" },
+  { code: "XRP", label: "Ripple", icon: "✕" },
+  { code: "ADA", label: "Cardano", icon: "₳" },
+  { code: "DOGE", label: "Dogecoin", icon: "Ð" },
 ];
 
 const FinancialCenter = () => {
   const navigate = useNavigate();
   const [rates, setRates] = useState<CurrencyRates | null>(null);
+  const [cryptoChanges, setCryptoChanges] = useState<Record<string, number>>({});
   const [indices, setIndices] = useState<Record<string, IndexData>>({});
   const [isLoadingRates, setIsLoadingRates] = useState(true);
   const [lastUpdate, setLastUpdate] = useState("");
   const [referenceDate, setReferenceDate] = useState("");
   const [source, setSource] = useState("");
 
-  // Calculator
   const [calcDisplay, setCalcDisplay] = useState("0");
   const [calcPrevValue, setCalcPrevValue] = useState<number | null>(null);
   const [calcOperation, setCalcOperation] = useState<string | null>(null);
   const [calcHasDecimal, setCalcHasDecimal] = useState(false);
 
-  // Converter
   const [amount, setAmount] = useState("1");
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("BRL");
   const [convertedValue, setConvertedValue] = useState<number | null>(null);
 
-  useEffect(() => { loadCurrencyRates(); }, []);
+  useEffect(() => {
+    loadCurrencyRates(true);
+    // Auto-refresh a cada 60s
+    const id = setInterval(() => loadCurrencyRates(false), 60000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (rates && amount) convertCurrency();
   }, [amount, fromCurrency, toCurrency, rates]);
 
-  const loadCurrencyRates = async () => {
-    setIsLoadingRates(true);
+  const loadCurrencyRates = async (showToast = true) => {
+    if (showToast) setIsLoadingRates(true);
     try {
       const { data, error } = await supabase.functions.invoke("currency-rates");
-      if (error) { toast.error(`Erro ao carregar cotações: ${error.message}`); return; }
-      if (!data?.rates) { toast.error("Resposta inválida do servidor"); return; }
+      if (error) { if (showToast) toast.error(`Erro: ${error.message}`); return; }
+      if (!data?.rates) { if (showToast) toast.error("Resposta inválida"); return; }
       setRates(data.rates);
+      setCryptoChanges(data.cryptoChanges || {});
       setIndices(data.indices || {});
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
       setSource(data.source || "");
-      toast.success("Cotações atualizadas!");
+      if (showToast) toast.success("Cotações atualizadas!");
     } catch {
-      toast.error("Erro ao carregar cotações");
+      if (showToast) toast.error("Erro ao carregar cotações");
     } finally {
       setIsLoadingRates(false);
     }
@@ -108,10 +120,13 @@ const FinancialCenter = () => {
     const amountNum = parseFloat(amount);
     if (isNaN(amountNum)) return;
     let result = amountNum;
-    if (fromCurrency !== "BRL") result = result * rates[fromCurrency];
-    if (toCurrency !== "BRL") result = result / rates[toCurrency];
+    const fromRate = rates[fromCurrency] as number;
+    const toRate = rates[toCurrency] as number;
+    if (fromCurrency !== "BRL") result = result * fromRate;
+    if (toCurrency !== "BRL") result = result / toRate;
     setConvertedValue(result);
   };
+
 
   const swapCurrencies = () => {
     setFromCurrency(toCurrency);
