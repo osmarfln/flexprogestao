@@ -624,9 +624,13 @@ const AdminPanel = () => {
           </Card>
         </div>
 
-        {/* Tabs for Users, Subscriptions and Renewals */}
-        <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-lg">
+        {/* Tabs for Operations, Users, Subscriptions and Renewals */}
+        <Tabs defaultValue="operations" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-2xl">
+            <TabsTrigger value="operations" className="flex items-center gap-2">
+              <Activity className="w-4 h-4" />
+              Operações
+            </TabsTrigger>
             <TabsTrigger value="users" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               Usuários
@@ -638,13 +642,18 @@ const AdminPanel = () => {
             <TabsTrigger value="renewals" className="flex items-center gap-2 relative">
               <Bell className="w-4 h-4" />
               Renovações
-              {renewalRequests.length > 0 && (
+              {pendingRenewalsCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                  {renewalRequests.length}
+                  {pendingRenewalsCount}
                 </span>
               )}
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="operations">
+            <OperationsMonitor />
+          </TabsContent>
+
 
           <TabsContent value="users">
             <Card>
