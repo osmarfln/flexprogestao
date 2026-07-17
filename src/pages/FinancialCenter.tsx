@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
 import { Area, AreaChart, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import { PriceAlertsManager } from "@/components/PriceAlertsManager";
 
 interface CurrencyRates {
   USD: number; EUR: number; GBP: number; JPY: number;
