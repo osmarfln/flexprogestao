@@ -26,7 +26,7 @@ const getPTAXRate = async (currency: string, date: Date): Promise<number> => {
       return Number(((c.cotacaoCompra + c.cotacaoVenda) / 2).toFixed(4));
     }
   } catch (e) {
-    console.warn(`⚠️ PTAX error for ${currency}:`, e);
+    console.warn(`PTAX error for ${currency}:`, e);
   }
   return 0;
 };
@@ -64,7 +64,36 @@ const getFallbackRates = async (): Promise<Record<string, number>> => {
   } catch { return {}; }
 };
 
-// Enriched crypto data via CoinGecko /coins/markets
+// Bitcoin market chart (hourly, last 7 days) + full details
+const getBitcoinDetails = async (): Promise<any> => {
+  try {
+    const [mkt, chart] = await Promise.all([
+      fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=brl&ids=bitcoin&price_change_percentage=1h%2C24h%2C7d%2C30d", { signal: AbortSignal.timeout(9000) }),
+      fetch("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=brl&days=7", { signal: AbortSignal.timeout(9000) }),
+    ]);
+    const m = mkt.ok ? (await mkt.json())[0] : null;
+    const c = chart.ok ? await chart.json() : null;
+    const history = (c?.prices || []).map((p: [number, number]) => ({ t: p[0], v: p[1] }));
+    return {
+      price: m?.current_price ?? 0,
+      change1h: m?.price_change_percentage_1h_in_currency ?? 0,
+      change24h: m?.price_change_percentage_24h ?? 0,
+      change7d: m?.price_change_percentage_7d_in_currency ?? 0,
+      change30d: m?.price_change_percentage_30d_in_currency ?? 0,
+      high24h: m?.high_24h ?? 0,
+      low24h: m?.low_24h ?? 0,
+      ath: m?.ath ?? 0,
+      atl: m?.atl ?? 0,
+      marketCap: m?.market_cap ?? 0,
+      volume24h: m?.total_volume ?? 0,
+      circulatingSupply: m?.circulating_supply ?? 0,
+      maxSupply: m?.max_supply ?? 0,
+      marketCapRank: m?.market_cap_rank ?? 0,
+      history,
+    };
+  } catch (e) { console.warn("BTC details err:", e); return null; }
+};
+
 const getCryptoRates = async (): Promise<{
   rates: Record<string, number>;
   changes: Record<string, number>;
@@ -101,27 +130,38 @@ const getCryptoRates = async (): Promise<{
   return { rates, changes, details };
 };
 
-// Yahoo Finance chart endpoint — no auth required
-const getYahooQuote = async (symbol: string): Promise<{ value: number; change: number; previousClose: number; dayHigh: number; dayLow: number } | null> => {
+// Yahoo Finance: quote + intraday history
+const getYahooQuote = async (symbol: string): Promise<{
+  value: number; change: number; previousClose: number; dayHigh: number; dayLow: number;
+  history: Array<{ t: number; v: number }>;
+} | null> => {
   try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
+    // 5 days of 15-min candles = intraday shape with enough context
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=15m&range=5d`;
     const res = await fetch(url, {
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(9000),
       headers: { "User-Agent": YAHOO_UA, "Accept": "application/json" },
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const meta = data?.chart?.result?.[0]?.meta;
+    const result = data?.chart?.result?.[0];
+    const meta = result?.meta;
     if (!meta) return null;
     const value = meta.regularMarketPrice ?? 0;
     const prev = meta.chartPreviousClose ?? meta.previousClose ?? value;
     const change = prev > 0 ? ((value - prev) / prev) * 100 : 0;
+    const ts: number[] = result?.timestamp || [];
+    const closes: (number | null)[] = result?.indicators?.quote?.[0]?.close || [];
+    const history = ts
+      .map((t, i) => ({ t: t * 1000, v: closes[i] ?? NaN }))
+      .filter(p => Number.isFinite(p.v));
     return {
       value,
       change,
       previousClose: prev,
       dayHigh: meta.regularMarketDayHigh ?? 0,
       dayLow: meta.regularMarketDayLow ?? 0,
+      history,
     };
   } catch (e) {
     console.warn(`Yahoo error for ${symbol}:`, e);
@@ -129,7 +169,7 @@ const getYahooQuote = async (symbol: string): Promise<{ value: number; change: n
   }
 };
 
-const getIndices = async (): Promise<Record<string, { value: number; change: number; previousClose: number; dayHigh: number; dayLow: number }>> => {
+const getIndices = async () => {
   const symbols = [
     "^BVSP", "^GSPC", "^IXIC", "^DJI",
     "BOVA11.SA", "XFIX11.SA", "SMAL11.SA",
@@ -145,10 +185,11 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const [ptaxResult, crypto, indices] = await Promise.all([
+    const [ptaxResult, crypto, indices, btc] = await Promise.all([
       getLatestPTAXRates(),
       getCryptoRates(),
       getIndices(),
+      getBitcoinDetails(),
     ]);
 
     let { rates, referenceDate } = ptaxResult;
@@ -177,6 +218,7 @@ serve(async (req) => {
         cryptoChanges: crypto.changes,
         cryptoDetails: crypto.details,
         indices,
+        bitcoin: btc,
         timestamp: new Date().toISOString(),
         source,
         referenceDate,

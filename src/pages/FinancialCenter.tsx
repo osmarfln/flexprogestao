@@ -7,10 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft, Clock, ExternalLink } from "lucide-react";
+import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft, Clock, ExternalLink, Activity } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
+import { Area, AreaChart, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 
 interface CurrencyRates {
   USD: number; EUR: number; GBP: number; JPY: number;
@@ -20,8 +21,15 @@ interface CurrencyRates {
   [key: string]: number | undefined;
 }
 
-interface IndexData { value: number; change: number; previousClose?: number; dayHigh?: number; dayLow?: number; name?: string; desc?: string; }
+interface HistoryPoint { t: number; v: number; }
+interface IndexData { value: number; change: number; previousClose?: number; dayHigh?: number; dayLow?: number; name?: string; desc?: string; history?: HistoryPoint[]; }
 interface CryptoDetail { high24h: number; low24h: number; marketCap: number; volume24h: number; }
+interface BitcoinData {
+  price: number; change1h: number; change24h: number; change7d: number; change30d: number;
+  high24h: number; low24h: number; ath: number; atl: number;
+  marketCap: number; volume24h: number; circulatingSupply: number; maxSupply: number;
+  marketCapRank: number; history: HistoryPoint[];
+}
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
@@ -71,6 +79,7 @@ const FinancialCenter = () => {
   const [cryptoChanges, setCryptoChanges] = useState<Record<string, number>>({});
   const [cryptoDetails, setCryptoDetails] = useState<Record<string, CryptoDetail>>({});
   const [indices, setIndices] = useState<Record<string, IndexData>>({});
+  const [bitcoin, setBitcoin] = useState<BitcoinData | null>(null);
   const [isLoadingRates, setIsLoadingRates] = useState(true);
   const [lastUpdate, setLastUpdate] = useState("");
   const [referenceDate, setReferenceDate] = useState("");
@@ -107,6 +116,7 @@ const FinancialCenter = () => {
       setCryptoChanges(data.cryptoChanges || {});
       setCryptoDetails(data.cryptoDetails || {});
       setIndices(data.indices || {});
+      setBitcoin(data.bitcoin || null);
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
       setSource(data.source || "");
@@ -223,12 +233,34 @@ const FinancialCenter = () => {
       <p className="text-3xl font-black mt-3 text-white tracking-tighter drop-shadow-md relative z-10">
         {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
       </p>
+      {data?.history && data.history.length > 2 && (
+        <div className="h-12 -mx-1 mt-2 relative z-10">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data.history} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id={`spark-${symbol}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={data.change >= 0 ? "#10b981" : "#ef4444"} stopOpacity={0.55} />
+                  <stop offset="100%" stopColor={data.change >= 0 ? "#10b981" : "#ef4444"} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <YAxis hide domain={["dataMin", "dataMax"]} />
+              <Area type="monotone" dataKey="v" stroke={data.change >= 0 ? "#10b981" : "#ef4444"} strokeWidth={1.5} fill={`url(#spark-${symbol})`} isAnimationActive={false} />
+              <ReTooltip
+                contentStyle={{ background: "rgba(15,23,42,0.95)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11 }}
+                labelFormatter={(l) => new Date(Number(l)).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                formatter={(v: number) => [v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }), 'Valor']}
+                labelStyle={{ color: '#94a3b8' }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
       {data && (data.dayHigh || data.dayLow) ? (
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5 text-[9px] font-mono relative z-10">
           <span className="text-emerald-400">▲ {data.dayHigh?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
           <span className="text-red-400">▼ {data.dayLow?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
           {data.previousClose ? (
-            <span className="text-muted-foreground">Fech. ant. {data.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
+            <span className="text-muted-foreground">Fech. {data.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
           ) : null}
         </div>
       ) : null}
@@ -337,6 +369,121 @@ const FinancialCenter = () => {
             ) : null}
           </CardContent>
         </Card>
+
+        {/* Bitcoin — Índice Detalhado + Gráfico */}
+        {bitcoin && (
+          <Card className="bg-gradient-to-br from-orange-950/40 via-slate-900/70 to-slate-950/80 border-orange-500/30 shadow-2xl overflow-hidden backdrop-blur-sm">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+                    <Bitcoin className="h-7 w-7 text-orange-400 drop-shadow-[0_0_8px_rgba(251,146,60,0.6)]" />
+                    Bitcoin — Índice em Tempo Real
+                    <Badge variant="outline" className="text-[10px] border-orange-500/50 text-orange-300 uppercase tracking-widest">#{bitcoin.marketCapRank}</Badge>
+                  </CardTitle>
+                  <CardDescription className="text-xs">Preço em BRL · histórico 7 dias · CoinGecko</CardDescription>
+                </div>
+                <div className="text-right">
+                  <p className="text-3xl md:text-4xl font-black text-white tracking-tighter drop-shadow-[0_0_10px_rgba(251,146,60,0.4)]">
+                    R$ {bitcoin.price.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
+                  </p>
+                  <Badge variant={bitcoin.change24h >= 0 ? "success" : "destructive"} className="text-xs font-black gap-1 mt-1">
+                    {bitcoin.change24h >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                    {bitcoin.change24h >= 0 ? "+" : ""}{bitcoin.change24h.toFixed(2)}% (24h)
+                  </Badge>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {/* Chart */}
+              {bitcoin.history?.length > 2 && (
+                <div className="h-64 w-full bg-slate-950/40 rounded-xl border border-orange-500/10 p-3">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={bitcoin.history} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="btcArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#f97316" stopOpacity={0.6} />
+                          <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                      <XAxis
+                        dataKey="t"
+                        tickFormatter={(t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                        tick={{ fill: '#94a3b8', fontSize: 10 }}
+                        stroke="rgba(255,255,255,0.1)"
+                        minTickGap={40}
+                      />
+                      <YAxis
+                        tick={{ fill: '#94a3b8', fontSize: 10 }}
+                        stroke="rgba(255,255,255,0.1)"
+                        domain={["dataMin", "dataMax"]}
+                        tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`}
+                        width={55}
+                      />
+                      <ReTooltip
+                        contentStyle={{ background: "rgba(15,23,42,0.95)", border: "1px solid rgba(251,146,60,0.3)", borderRadius: 8, fontSize: 12 }}
+                        labelFormatter={(l) => new Date(Number(l)).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                        formatter={(v: number) => [`R$ ${v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`, 'BTC']}
+                        labelStyle={{ color: '#fdba74' }}
+                      />
+                      <Area type="monotone" dataKey="v" stroke="#f97316" strokeWidth={2} fill="url(#btcArea)" isAnimationActive={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+              {/* Detail grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: "Máxima 24h", value: `R$ ${bitcoin.high24h.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`, color: "text-emerald-400", icon: TrendingUp },
+                  { label: "Mínima 24h", value: `R$ ${bitcoin.low24h.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`, color: "text-red-400", icon: TrendingDown },
+                  { label: "Máxima Histórica", value: `R$ ${bitcoin.ath.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`, color: "text-emerald-300", icon: Activity },
+                  { label: "Mínima Histórica", value: `R$ ${bitcoin.atl.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`, color: "text-red-300", icon: Activity },
+                ].map((k) => (
+                  <div key={k.label} className="p-3 rounded-lg bg-slate-950/50 border border-orange-500/10">
+                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
+                      <k.icon className="h-3 w-3" /> {k.label}
+                    </div>
+                    <p className={`text-base font-black font-mono mt-1 ${k.color}`}>{k.value}</p>
+                  </div>
+                ))}
+              </div>
+              {/* Variações */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: "1h", v: bitcoin.change1h },
+                  { label: "24h", v: bitcoin.change24h },
+                  { label: "7 dias", v: bitcoin.change7d },
+                  { label: "30 dias", v: bitcoin.change30d },
+                ].map((c) => (
+                  <div key={c.label} className={`p-3 rounded-lg border ${c.v >= 0 ? "bg-emerald-500/5 border-emerald-500/20" : "bg-red-500/5 border-red-500/20"}`}>
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Variação {c.label}</p>
+                    <p className={`text-lg font-black font-mono mt-0.5 ${c.v >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      {c.v >= 0 ? "+" : ""}{c.v.toFixed(2)}%
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {/* Market info */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-2 border-t border-orange-500/10">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Capitalização de Mercado</p>
+                  <p className="text-sm font-black text-white font-mono">R$ {(bitcoin.marketCap / 1e12).toFixed(2)} tri</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Volume 24h</p>
+                  <p className="text-sm font-black text-white font-mono">R$ {(bitcoin.volume24h / 1e9).toFixed(2)} bi</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Circulação / Máx.</p>
+                  <p className="text-sm font-black text-white font-mono">
+                    {(bitcoin.circulatingSupply / 1e6).toFixed(2)}M / {bitcoin.maxSupply ? `${(bitcoin.maxSupply / 1e6).toFixed(0)}M` : "∞"}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Criptomoedas */}
         <Card className="bg-card/40 border-orange-500/20 shadow-xl overflow-hidden backdrop-blur-sm">
