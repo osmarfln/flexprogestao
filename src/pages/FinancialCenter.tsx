@@ -105,6 +105,7 @@ const FinancialCenter = () => {
       if (!data?.rates) { if (showToast) toast.error("Resposta inválida"); return; }
       setRates(data.rates);
       setCryptoChanges(data.cryptoChanges || {});
+      setCryptoDetails(data.cryptoDetails || {});
       setIndices(data.indices || {});
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
