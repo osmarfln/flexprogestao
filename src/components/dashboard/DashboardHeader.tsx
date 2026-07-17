@@ -270,6 +270,8 @@ export const DashboardHeader = ({
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline">Novo</span>
             </Button>
+            <AppearanceMenu />
+
             <Button 
               onClick={onSignOut} 
               variant="ghost" 
@@ -293,9 +295,11 @@ export const DashboardHeader = ({
 
           {/* Mobile dropdown menu */}
           <div className="flex md:hidden items-center gap-2">
+            <AppearanceMenu />
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9">
               <Plus className="h-4 w-4" />
             </Button>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="h-9">
