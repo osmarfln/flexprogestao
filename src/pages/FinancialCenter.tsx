@@ -233,12 +233,34 @@ const FinancialCenter = () => {
       <p className="text-3xl font-black mt-3 text-white tracking-tighter drop-shadow-md relative z-10">
         {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
       </p>
+      {data?.history && data.history.length > 2 && (
+        <div className="h-12 -mx-1 mt-2 relative z-10">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data.history} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id={`spark-${symbol}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={data.change >= 0 ? "#10b981" : "#ef4444"} stopOpacity={0.55} />
+                  <stop offset="100%" stopColor={data.change >= 0 ? "#10b981" : "#ef4444"} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <YAxis hide domain={["dataMin", "dataMax"]} />
+              <Area type="monotone" dataKey="v" stroke={data.change >= 0 ? "#10b981" : "#ef4444"} strokeWidth={1.5} fill={`url(#spark-${symbol})`} isAnimationActive={false} />
+              <ReTooltip
+                contentStyle={{ background: "rgba(15,23,42,0.95)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11 }}
+                labelFormatter={(l) => new Date(Number(l)).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                formatter={(v: number) => [v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }), 'Valor']}
+                labelStyle={{ color: '#94a3b8' }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
       {data && (data.dayHigh || data.dayLow) ? (
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5 text-[9px] font-mono relative z-10">
           <span className="text-emerald-400">▲ {data.dayHigh?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
           <span className="text-red-400">▼ {data.dayLow?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
           {data.previousClose ? (
-            <span className="text-muted-foreground">Fech. ant. {data.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
+            <span className="text-muted-foreground">Fech. {data.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
           ) : null}
         </div>
       ) : null}
