@@ -1,11 +1,22 @@
+export interface StartRecordingOptions {
+  onSilence?: () => void;
+  silenceThreshold?: number; // 0-1 (RMS)
+  silenceDurationMs?: number; // how long silence must last
+  minSpeechMs?: number; // require at least this much speech before triggering
+  onLevel?: (level: number) => void; // 0-1 realtime volume
+}
+
 export class AudioRecorder {
   private mediaRecorder: MediaRecorder | null = null;
   private audioChunks: Blob[] = [];
   private stream: MediaStream | null = null;
   private startTime: number = 0;
   private mimeType: string = 'audio/webm;codecs=opus';
+  private vadContext: AudioContext | null = null;
+  private vadRaf: number | null = null;
+  private silenceTriggered = false;
 
-  async startRecording(): Promise<void> {
+  async startRecording(options: StartRecordingOptions = {}): Promise<void> {
     // Pré-checagem: contexto seguro
     if (!window.isSecureContext) {
       throw new Error('O microfone só funciona em HTTPS. Abra o app pelo endereço https://');
