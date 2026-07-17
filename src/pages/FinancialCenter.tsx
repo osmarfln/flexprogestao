@@ -16,15 +16,11 @@ interface CurrencyRates {
   USD: number; EUR: number; GBP: number; JPY: number;
   CAD: number; AUD: number; CHF: number; ARS: number;
   MXN: number; CNY: number; BTC: number; ETH: number;
-  [key: string]: number;
+  SOL?: number; BNB?: number; XRP?: number; ADA?: number; DOGE?: number;
+  [key: string]: number | undefined;
 }
 
-interface IndexData { 
-  value: number; 
-  change: number;
-  name?: string;
-  desc?: string;
-}
+interface IndexData { value: number; change: number; name?: string; desc?: string; }
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
@@ -40,64 +36,80 @@ const CURRENCIES = [
   { code: "CNY", name: "Yuan Chinês", flag: "🇨🇳" },
   { code: "BTC", name: "Bitcoin", flag: "₿" },
   { code: "ETH", name: "Ethereum", flag: "Ξ" },
+  { code: "SOL", name: "Solana", flag: "◎" },
+  { code: "BNB", name: "BNB", flag: "🟡" },
+  { code: "XRP", name: "Ripple", flag: "✕" },
 ];
 
-const RATE_CARDS = [
-  { code: "USD", label: "Dólar", flag: "🇺🇸", color: "from-green-500/10 to-green-500/5", border: "border-green-500/30" },
-  { code: "EUR", label: "Euro", flag: "🇪🇺", color: "from-blue-500/10 to-blue-500/5", border: "border-blue-500/30" },
-  { code: "GBP", label: "Libra", flag: "🇬🇧", color: "from-indigo-500/10 to-indigo-500/5", border: "border-indigo-500/30" },
-  { code: "JPY", label: "Iene", flag: "🇯🇵", color: "from-red-500/10 to-red-500/5", border: "border-red-500/30" },
-  { code: "CAD", label: "Dólar CA", flag: "🇨🇦", color: "from-rose-500/10 to-rose-500/5", border: "border-rose-500/30" },
-  { code: "AUD", label: "Dólar AU", flag: "🇦🇺", color: "from-yellow-500/10 to-yellow-500/5", border: "border-yellow-500/30" },
-  { code: "CHF", label: "Franco CH", flag: "🇨🇭", color: "from-orange-500/10 to-orange-500/5", border: "border-orange-500/30" },
-  { code: "ARS", label: "Peso AR", flag: "🇦🇷", color: "from-sky-500/10 to-sky-500/5", border: "border-sky-500/30" },
-  { code: "MXN", label: "Peso MX", flag: "🇲🇽", color: "from-emerald-500/10 to-emerald-500/5", border: "border-emerald-500/30" },
-  { code: "CNY", label: "Yuan CN", flag: "🇨🇳", color: "from-amber-500/10 to-amber-500/5", border: "border-amber-500/30" },
-  { code: "BTC", label: "Bitcoin", flag: "₿", color: "from-orange-400/10 to-orange-400/5", border: "border-orange-400/30", crypto: true },
-  { code: "ETH", label: "Ethereum", flag: "Ξ", color: "from-purple-500/10 to-purple-500/5", border: "border-purple-500/30", crypto: true },
+const FIAT_CARDS = [
+  { code: "USD", label: "Dólar", flag: "🇺🇸" },
+  { code: "EUR", label: "Euro", flag: "🇪🇺" },
+  { code: "GBP", label: "Libra", flag: "🇬🇧" },
+  { code: "JPY", label: "Iene", flag: "🇯🇵" },
+  { code: "CAD", label: "Dólar CA", flag: "🇨🇦" },
+  { code: "AUD", label: "Dólar AU", flag: "🇦🇺" },
+  { code: "CHF", label: "Franco CH", flag: "🇨🇭" },
+  { code: "ARS", label: "Peso AR", flag: "🇦🇷" },
+  { code: "MXN", label: "Peso MX", flag: "🇲🇽" },
+  { code: "CNY", label: "Yuan CN", flag: "🇨🇳" },
+];
+
+const CRYPTO_CARDS = [
+  { code: "BTC", label: "Bitcoin", icon: "₿" },
+  { code: "ETH", label: "Ethereum", icon: "Ξ" },
+  { code: "SOL", label: "Solana", icon: "◎" },
+  { code: "BNB", label: "BNB", icon: "🟡" },
+  { code: "XRP", label: "Ripple", icon: "✕" },
+  { code: "ADA", label: "Cardano", icon: "₳" },
+  { code: "DOGE", label: "Dogecoin", icon: "Ð" },
 ];
 
 const FinancialCenter = () => {
   const navigate = useNavigate();
   const [rates, setRates] = useState<CurrencyRates | null>(null);
+  const [cryptoChanges, setCryptoChanges] = useState<Record<string, number>>({});
   const [indices, setIndices] = useState<Record<string, IndexData>>({});
   const [isLoadingRates, setIsLoadingRates] = useState(true);
   const [lastUpdate, setLastUpdate] = useState("");
   const [referenceDate, setReferenceDate] = useState("");
   const [source, setSource] = useState("");
 
-  // Calculator
   const [calcDisplay, setCalcDisplay] = useState("0");
   const [calcPrevValue, setCalcPrevValue] = useState<number | null>(null);
   const [calcOperation, setCalcOperation] = useState<string | null>(null);
   const [calcHasDecimal, setCalcHasDecimal] = useState(false);
 
-  // Converter
   const [amount, setAmount] = useState("1");
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("BRL");
   const [convertedValue, setConvertedValue] = useState<number | null>(null);
 
-  useEffect(() => { loadCurrencyRates(); }, []);
+  useEffect(() => {
+    loadCurrencyRates(true);
+    // Auto-refresh a cada 60s
+    const id = setInterval(() => loadCurrencyRates(false), 60000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (rates && amount) convertCurrency();
   }, [amount, fromCurrency, toCurrency, rates]);
 
-  const loadCurrencyRates = async () => {
-    setIsLoadingRates(true);
+  const loadCurrencyRates = async (showToast = true) => {
+    if (showToast) setIsLoadingRates(true);
     try {
       const { data, error } = await supabase.functions.invoke("currency-rates");
-      if (error) { toast.error(`Erro ao carregar cotações: ${error.message}`); return; }
-      if (!data?.rates) { toast.error("Resposta inválida do servidor"); return; }
+      if (error) { if (showToast) toast.error(`Erro: ${error.message}`); return; }
+      if (!data?.rates) { if (showToast) toast.error("Resposta inválida"); return; }
       setRates(data.rates);
+      setCryptoChanges(data.cryptoChanges || {});
       setIndices(data.indices || {});
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
       setSource(data.source || "");
-      toast.success("Cotações atualizadas!");
+      if (showToast) toast.success("Cotações atualizadas!");
     } catch {
-      toast.error("Erro ao carregar cotações");
+      if (showToast) toast.error("Erro ao carregar cotações");
     } finally {
       setIsLoadingRates(false);
     }
@@ -108,10 +120,13 @@ const FinancialCenter = () => {
     const amountNum = parseFloat(amount);
     if (isNaN(amountNum)) return;
     let result = amountNum;
-    if (fromCurrency !== "BRL") result = result * rates[fromCurrency];
-    if (toCurrency !== "BRL") result = result / rates[toCurrency];
+    const fromRate = rates[fromCurrency] as number;
+    const toRate = rates[toCurrency] as number;
+    if (fromCurrency !== "BRL") result = result * fromRate;
+    if (toCurrency !== "BRL") result = result / toRate;
     setConvertedValue(result);
   };
+
 
   const swapCurrencies = () => {
     setFromCurrency(toCurrency);
@@ -169,11 +184,19 @@ const FinancialCenter = () => {
   };
 
   const ibov = getIndexDisplay("^BVSP");
-  const sp500 = getIndexDisplay("^GSPC") || getIndexDisplay("IVVB11.SA");
+  const sp500 = getIndexDisplay("^GSPC");
   const nasdaq = getIndexDisplay("^IXIC");
-  const xfix = getIndexDisplay("XFIX11.SA") || getIndexDisplay("IFIX.SA");
+  const dji = getIndexDisplay("^DJI");
+  const xfix = getIndexDisplay("XFIX11.SA");
   const bova = getIndexDisplay("BOVA11.SA");
-  const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
+  const smal = getIndexDisplay("SMAL11.SA");
+  const ftse = getIndexDisplay("^FTSE");
+  const dax = getIndexDisplay("^GDAXI");
+  const cac = getIndexDisplay("^FCHI");
+  const nikkei = getIndexDisplay("^N225");
+  const hsi = getIndexDisplay("^HSI");
+  const stoxx = getIndexDisplay("^STOXX50E");
+
 
   const IndexCard = ({ name, symbol, data, desc, highlight }: { name: string; symbol: string; data: IndexData | null; desc: string; highlight?: boolean }) => (
     <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/15 to-green-600/5 border-green-500/40 shadow-green-500/10" : "from-red-500/15 to-red-600/5 border-red-500/40 shadow-red-500/10"} shadow-xl transition-all hover:scale-[1.03] relative overflow-hidden ${highlight ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
@@ -237,24 +260,28 @@ const FinancialCenter = () => {
               <h1 className="text-xl md:text-2xl font-bold text-foreground">Centro Financeiro</h1>
               <p className="text-xs text-muted-foreground">Cotações em tempo real · Bolsas · Conversão de moedas</p>
             </div>
-            <Button onClick={loadCurrencyRates} disabled={isLoadingRates} size="sm" variant="outline" className="ml-auto">
+            <Button onClick={() => loadCurrencyRates(true)} disabled={isLoadingRates} size="sm" variant="outline" className="ml-auto">
               <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
               Atualizar
             </Button>
+
           </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-8 flex-1 pb-12">
 
-        {/* Cotações */}
+        {/* Moedas Fiat */}
         <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
                   <DollarSign className="h-6 w-6 text-primary animate-pulse" />
-                  Cotações Globais
+                  Moedas Globais
+                  <span className="ml-2 flex items-center gap-1 text-[10px] font-bold text-emerald-400 normal-case">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Ao vivo
+                  </span>
                 </CardTitle>
                 <CardDescription className="text-xs mt-0.5">
                   {lastUpdate ? `Atualizado: ${lastUpdate}` : "Carregando..."}{referenceDate ? ` · Ref: ${referenceDate}` : ""}
@@ -264,61 +291,112 @@ const FinancialCenter = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {isLoadingRates ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
+            {isLoadingRates && !rates ? (
+              <div className="flex justify-center py-10"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
             ) : rates ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
-                {RATE_CARDS.map(({ code, label, flag, color, border, crypto }) => (
-                  <div key={code} className={`p-4 rounded-xl border bg-gradient-to-br ${color} ${border} flex flex-col gap-1 shadow-md hover:scale-[1.02] transition-all`}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-lg">{flag}</span>
-                      {crypto && <Badge variant="secondary" className="text-xs px-1 py-0">Crypto</Badge>}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {FIAT_CARDS.map(({ code, label, flag }) => (
+                  <div key={code} className="p-4 rounded-xl border border-border/40 bg-gradient-to-br from-slate-800/60 to-slate-900/40 hover:border-primary/50 hover:scale-[1.02] transition-all shadow-md">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-2xl">{flag}</span>
+                      <span className="text-[10px] font-mono text-muted-foreground">{code}/BRL</span>
                     </div>
-                    <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                    <p className="text-lg font-black text-white leading-tight tracking-tighter">
-                      {formatRate(code, rates[code])}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{code}/BRL</p>
+                    <p className="text-xs text-muted-foreground">{label}</p>
+                    <p className="text-lg font-black text-white tracking-tight">{formatRate(code, rates[code] as number)}</p>
                   </div>
                 ))}
               </div>
-            ) : (
-              <p className="text-center text-muted-foreground py-6">Nenhuma cotação disponível</p>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {/* Criptomoedas */}
+        <Card className="bg-card/40 border-orange-500/20 shadow-xl overflow-hidden backdrop-blur-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
+              <Bitcoin className="h-6 w-6 text-orange-400" />
+              Criptomoedas
+              <span className="ml-2 flex items-center gap-1 text-[10px] font-bold text-orange-400 normal-case">
+                <span className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" /> 24h
+              </span>
+            </CardTitle>
+            <CardDescription className="text-xs">Cotações em BRL · variação 24h · CoinGecko</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {rates && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3">
+                {CRYPTO_CARDS.map(({ code, label, icon }) => {
+                  const price = rates[code] as number | undefined;
+                  const change = cryptoChanges[code];
+                  const up = (change ?? 0) >= 0;
+                  return (
+                    <div key={code} className="p-4 rounded-xl border border-orange-500/20 bg-gradient-to-br from-orange-900/30 to-slate-900/60 hover:scale-[1.03] transition-all shadow-lg">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-2xl">{icon}</span>
+                        {typeof change === 'number' && (
+                          <Badge variant={up ? "success" : "destructive"} className="text-[9px] gap-0.5 px-1 h-4 font-bold">
+                            {up ? <TrendingUp className="h-2 w-2" /> : <TrendingDown className="h-2 w-2" />}
+                            {up ? "+" : ""}{change.toFixed(2)}%
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{label}</p>
+                      <p className="text-base font-black text-white tracking-tight leading-tight">
+                        {price ? `R$ ${price.toLocaleString('pt-BR', { maximumFractionDigits: price > 100 ? 0 : 4 })}` : "—"}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground font-mono">{code}/BRL</p>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Bolsas e Índices */}
+        {/* Destaques B3 */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-1 h-6 bg-emerald-500 rounded-full" />
+            <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Destaques B3 — Brasil</h2>
+          </div>
+          <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" highlight />
+                <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" highlight />
+                <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
+                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps" />
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Bolsas Globais */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 px-1">
             <div className="w-1 h-6 bg-primary rounded-full" />
-            <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Destaques B3 & Global</h2>
+            <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Bolsas Globais</h2>
           </div>
           <Card className="bg-card/40 border-border/50 shadow-xl overflow-hidden backdrop-blur-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight text-white">
-                <BarChart2 className="h-6 w-6 text-primary animate-bounce [animation-duration:3s]" />
-                Bolsas e Índices
+              <CardTitle className="flex items-center gap-2 text-lg font-black uppercase tracking-tight text-white">
+                <BarChart2 className="h-5 w-5 text-primary" />
+                Principais Índices Mundiais
               </CardTitle>
-              <CardDescription className="text-xs">Principais indicadores do Brasil e do Mundo — dados em tempo real</CardDescription>
+              <CardDescription className="text-xs">EUA · Europa · Ásia — dados em tempo real via brapi.dev</CardDescription>
             </CardHeader>
             <CardContent>
-              {isLoadingRates ? (
-                <div className="flex justify-center py-6">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                  <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" highlight />
-                  <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários B3" highlight />
-                  <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="Top 500 EUA" />
-                  <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="Tecnologia EUA" />
-                  <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                  <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps B3" />
-                </div>
-              )}
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+                <IndexCard name="S&P 500" symbol="^GSPC" data={sp500} desc="🇺🇸 Top 500 EUA" />
+                <IndexCard name="NASDAQ" symbol="^IXIC" data={nasdaq} desc="🇺🇸 Tech EUA" />
+                <IndexCard name="DOW JONES" symbol="^DJI" data={dji} desc="🇺🇸 Industrial EUA" />
+                <IndexCard name="FTSE 100" symbol="^FTSE" data={ftse} desc="🇬🇧 Londres" />
+                <IndexCard name="DAX" symbol="^GDAXI" data={dax} desc="🇩🇪 Alemanha" />
+                <IndexCard name="CAC 40" symbol="^FCHI" data={cac} desc="🇫🇷 França" />
+                <IndexCard name="EURO STOXX 50" symbol="^STOXX50E" data={stoxx} desc="🇪🇺 Zona do Euro" />
+                <IndexCard name="NIKKEI 225" symbol="^N225" data={nikkei} desc="🇯🇵 Tóquio" />
+                <IndexCard name="HANG SENG" symbol="^HSI" data={hsi} desc="🇭🇰 Hong Kong" />
+              </div>
               {!isLoadingRates && Object.keys(indices).length === 0 && (
                 <p className="text-center text-muted-foreground text-sm py-4">
                   Dados de bolsa podem estar indisponíveis fora do horário de mercado.
