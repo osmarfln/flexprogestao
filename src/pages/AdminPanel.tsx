@@ -351,7 +351,7 @@ const AdminPanel = () => {
     }
   };
 
-  const approveRenewalRequest = async (request: RenewalRequest) => {
+  const approveRenewalRequest = async (request: RenewalRequest, adminNote?: string) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
