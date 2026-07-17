@@ -86,6 +86,7 @@ const AdminPanel = () => {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedUserForPayment, setSelectedUserForPayment] = useState<{ id: string; email: string; name: string | null } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [renewalFilter, setRenewalFilter] = useState<string>("pending");
   const [stats, setStats] = useState<Stats>({
     totalUsers: 0,
     authorizedUsers: 0,
@@ -247,15 +248,19 @@ const AdminPanel = () => {
 
   const loadRenewalRequests = async () => {
     try {
-      const { data: requestsData, error } = await supabase
+      let query = supabase
         .from("subscription_renewal_requests")
         .select("id, user_id, requested_at, status, notes, attachment_path")
-        .eq("status", "pending")
         .order("requested_at", { ascending: false });
+
+      if (renewalFilter !== "all") {
+        query = query.eq("status", renewalFilter);
+      }
+
+      const { data: requestsData, error } = await query;
 
       if (error) throw error;
 
-      // Enrich with profile data
       const enrichedRequests = (requestsData || []).map((request) => {
         const profile = profiles.find(p => p.id === request.user_id);
         return {
