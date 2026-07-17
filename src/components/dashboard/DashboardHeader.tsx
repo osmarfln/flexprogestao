@@ -12,6 +12,7 @@ import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Cloc
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { AppearanceMenu } from "@/components/AppearanceMenu";
+import { NotificationsBell } from "@/components/NotificationsBell";
 import { useAppearance } from "@/hooks/useAppearance";
 
 
