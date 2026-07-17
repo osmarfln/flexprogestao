@@ -874,6 +874,71 @@ const AdminPanel = () => {
 
           {/* Subscriptions Tab */}
           <TabsContent value="subscriptions" className="space-y-6">
+            {(() => {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const latestByUser = new Map<string, SubscriptionPayment>();
+              subscriptionPayments.forEach((p) => {
+                const cur = latestByUser.get(p.user_id);
+                if (!cur || new Date(p.expires_at) > new Date(cur.expires_at)) {
+                  latestByUser.set(p.user_id, p);
+                }
+              });
+              const latest = Array.from(latestByUser.values());
+              const active = latest.filter((p) => new Date(p.expires_at) >= today);
+              const expiringSoon = active.filter((p) => differenceInDays(new Date(p.expires_at), today) <= 7);
+              const expired = latest.filter((p) => new Date(p.expires_at) < today);
+              const now = new Date();
+              const revenue30 = subscriptionPayments
+                .filter((p) => differenceInDays(now, new Date(p.payment_date)) <= 30)
+                .reduce((s, p) => s + Number(p.amount), 0);
+
+              return (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <CheckCircle className="w-3.5 h-3.5 text-green-500" /> Assinaturas ativas
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-green-600">{active.length}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <CalendarClock className="w-3.5 h-3.5 text-amber-500" /> Expiram em 7 dias
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-amber-600">{expiringSoon.length}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <AlertTriangle className="w-3.5 h-3.5 text-red-500" /> Expiradas
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-red-600">{expired.length}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <Wallet className="w-3.5 h-3.5 text-primary" /> Receita (30d)
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-lg font-bold">{formatCurrency(revenue30)}</div>
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            })()}
+
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -895,6 +960,7 @@ const AdminPanel = () => {
               </CardContent>
             </Card>
           </TabsContent>
+
 
           {/* Renewal Requests Tab */}
           <TabsContent value="renewals">
