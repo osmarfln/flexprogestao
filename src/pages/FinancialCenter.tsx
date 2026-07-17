@@ -622,72 +622,168 @@ const FinancialCenter = () => {
           </Card>
         </section>
 
-        {/* Maiores Altas / Maiores Baixas */}
+        {/* Maiores Altas / Maiores Baixas — DETALHADO */}
         {(topGainers.length > 0 || topLosers.length > 0) && (
-          <section className="grid md:grid-cols-2 gap-4">
-            <Card className="bg-gradient-to-br from-emerald-950/40 to-slate-900/60 border-emerald-500/30 shadow-xl overflow-hidden backdrop-blur-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-white">
-                  <TrendingUp className="h-5 w-5 text-emerald-400" />
-                  Maiores Altas do Pregão
-                </CardTitle>
-                <CardDescription className="text-xs">Índices que mais subiram hoje</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {topGainers.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-4">Nenhum índice em alta neste pregão.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {topGainers.map((i, idx) => (
-                      <li key={i.sym} className="flex items-center justify-between p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-black text-emerald-400 w-5">#{idx + 1}</span>
-                          <div>
-                            <p className="text-sm font-bold text-white">{i.label}</p>
-                            <p className="text-[9px] text-muted-foreground font-mono">{i.sym}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-black text-white font-mono">{i.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
-                          <Badge variant="success" className="text-[9px] h-4 px-1 font-black">+{i.change.toFixed(2)}%</Badge>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 px-1">
+              <div className="w-1 h-6 bg-gradient-to-b from-emerald-500 to-red-500 rounded-full" />
+              <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Ganhadores & Perdedores do Pregão</h2>
+              <Badge variant="outline" className="text-[9px] font-mono uppercase tracking-widest ml-auto">
+                Índices + Criptos · {rankingItems.length} ativos
+              </Badge>
+            </div>
 
-            <Card className="bg-gradient-to-br from-red-950/40 to-slate-900/60 border-red-500/30 shadow-xl overflow-hidden backdrop-blur-sm">
+            <div className="grid md:grid-cols-2 gap-4">
+              {[
+                { title: "Maiores Altas", items: topGainers, color: "emerald", Icon: TrendingUp, empty: "Nenhum ativo em alta neste pregão." },
+                { title: "Maiores Baixas", items: topLosers, color: "red", Icon: TrendingDown, empty: "Nenhum ativo em queda neste pregão." },
+              ].map(({ title, items, color, Icon, empty }) => (
+                <Card key={title} className={`bg-gradient-to-br from-${color}-950/40 to-slate-900/60 border-${color}-500/30 shadow-xl overflow-hidden backdrop-blur-sm`}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className={`flex items-center gap-2 text-base font-black uppercase tracking-tight text-white`}>
+                      <Icon className={`h-5 w-5 text-${color}-400`} />
+                      {title}
+                    </CardTitle>
+                    <CardDescription className="text-xs flex items-center justify-between">
+                      <span>Detalhado por variação diária</span>
+                      <span className="font-mono text-[10px] flex items-center gap-1">
+                        <Clock className="h-3 w-3" /> {lastUpdate || "—"} · Yahoo/CoinGecko
+                      </span>
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {items.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-4">{empty}</p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {items.map((i, idx) => (
+                          <li key={i.key} className={`p-3 rounded-lg bg-${color}-500/5 border border-${color}-500/10 hover:bg-${color}-500/10 transition-colors`}>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-3 min-w-0 flex-1">
+                                <span className={`text-[11px] font-black text-${color}-400 w-6 pt-0.5`}>#{idx + 1}</span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-sm font-bold text-white truncate">{i.label}</p>
+                                    <Badge variant="outline" className="text-[8px] px-1 h-4 uppercase font-black opacity-70">{i.kind}</Badge>
+                                  </div>
+                                  <p className="text-[9px] text-muted-foreground font-mono mt-0.5">{i.symbol}</p>
+                                  <div className="mt-1.5 grid grid-cols-3 gap-2 text-[10px] font-mono">
+                                    <div>
+                                      <span className="text-muted-foreground block text-[8px] uppercase">Alta dia</span>
+                                      <span className="text-emerald-400 font-bold">
+                                        {i.dayHigh ? i.dayHigh.toLocaleString('pt-BR', { maximumFractionDigits: i.dayHigh > 100 ? 2 : 4 }) : "—"}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-muted-foreground block text-[8px] uppercase">Baixa dia</span>
+                                      <span className="text-red-400 font-bold">
+                                        {i.dayLow ? i.dayLow.toLocaleString('pt-BR', { maximumFractionDigits: i.dayLow > 100 ? 2 : 4 }) : "—"}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-muted-foreground block text-[8px] uppercase">Fech. ant.</span>
+                                      <span className="text-white font-bold">
+                                        {i.previousClose ? i.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: i.previousClose > 100 ? 2 : 4 }) : "—"}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <p className="text-sm font-black text-white font-mono">
+                                  {i.value.toLocaleString('pt-BR', { maximumFractionDigits: i.value > 100 ? 2 : 4 })}
+                                </p>
+                                <Badge variant={i.change >= 0 ? "success" : "destructive"} className="text-[10px] h-5 px-1.5 font-black mt-1">
+                                  {i.change >= 0 ? "+" : ""}{i.change.toFixed(2)}%
+                                </Badge>
+                                {i.history && i.history.length > 2 && (
+                                  <div className="h-8 w-24 mt-1">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                      <AreaChart data={i.history} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+                                        <defs>
+                                          <linearGradient id={`gl-${i.key}`} x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={i.change >= 0 ? "#10b981" : "#ef4444"} stopOpacity={0.5} />
+                                            <stop offset="100%" stopColor={i.change >= 0 ? "#10b981" : "#ef4444"} stopOpacity={0} />
+                                          </linearGradient>
+                                        </defs>
+                                        <YAxis hide domain={["dataMin", "dataMax"]} />
+                                        <Area type="monotone" dataKey="v" stroke={i.change >= 0 ? "#10b981" : "#ef4444"} strokeWidth={1.5} fill={`url(#gl-${i.key})`} isAnimationActive={false} />
+                                      </AreaChart>
+                                    </ResponsiveContainer>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {/* Painel educativo: como interpretar os movimentos */}
+            <Card className="bg-gradient-to-br from-primary/10 via-slate-900/60 to-slate-950/70 border-primary/30 shadow-xl backdrop-blur-sm">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-white">
-                  <TrendingDown className="h-5 w-5 text-red-400" />
-                  Maiores Baixas do Pregão
+                  <Activity className="h-5 w-5 text-primary" />
+                  Como interpretar & estimar rendimento
                 </CardTitle>
-                <CardDescription className="text-xs">Índices que mais caíram hoje</CardDescription>
+                <CardDescription className="text-xs">
+                  Base rápida para entender o que a variação diária significa para o seu investimento.
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                {topLosers.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-4">Nenhum índice em queda neste pregão.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {topLosers.map((i, idx) => (
-                      <li key={i.sym} className="flex items-center justify-between p-2 rounded-lg bg-red-500/5 border border-red-500/10">
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-black text-red-400 w-5">#{idx + 1}</span>
-                          <div>
-                            <p className="text-sm font-bold text-white">{i.label}</p>
-                            <p className="text-[9px] text-muted-foreground font-mono">{i.sym}</p>
-                          </div>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+                    <p className="text-emerald-400 font-black uppercase tracking-widest text-[10px] mb-1">▲ Ativos em Alta</p>
+                    <p className="text-muted-foreground leading-relaxed">
+                      Preço subiu vs. fechamento anterior. Mostra <strong className="text-white">momentum comprador</strong>, mas alta pontual não garante tendência — analise 7d/30d antes de comprar.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20">
+                    <p className="text-red-400 font-black uppercase tracking-widest text-[10px] mb-1">▼ Ativos em Baixa</p>
+                    <p className="text-muted-foreground leading-relaxed">
+                      Preço caiu no dia. Pode ser <strong className="text-white">oportunidade de entrada</strong> em ativos sólidos ou sinal de risco — combine com notícias e fundamentos.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
+                    <p className="text-primary font-black uppercase tracking-widest text-[10px] mb-1">≈ Rendimento estimado</p>
+                    <p className="text-muted-foreground leading-relaxed">
+                      Aplicando <strong className="text-white">R$ 1.000</strong> com a variação diária do ativo, o resultado projetado seria: valor investido × (1 + variação %).
+                    </p>
+                  </div>
+                </div>
+
+                {/* Simulação R$1000 com base nos gainers */}
+                <div>
+                  <p className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 flex items-center gap-2">
+                    <BarChart2 className="h-3.5 w-3.5" />
+                    Simulação: R$ 1.000 investidos hoje (variação diária)
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2">
+                    {[...topGainers.slice(0, 3), ...topLosers.slice(0, 3)].map(i => {
+                      const result = 1000 * (1 + i.change / 100);
+                      const profit = result - 1000;
+                      const up = profit >= 0;
+                      return (
+                        <div key={`sim-${i.key}`} className={`p-2 rounded-lg border ${up ? "bg-emerald-500/5 border-emerald-500/20" : "bg-red-500/5 border-red-500/20"}`}>
+                          <p className="text-[10px] text-white font-bold truncate">{i.label}</p>
+                          <p className={`text-sm font-black font-mono ${up ? "text-emerald-400" : "text-red-400"}`}>
+                            R$ {result.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                          <p className={`text-[10px] font-mono ${up ? "text-emerald-400/70" : "text-red-400/70"}`}>
+                            {up ? "+" : ""}R$ {profit.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-black text-white font-mono">{i.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
-                          <Badge variant="destructive" className="text-[9px] h-4 px-1 font-black">{i.change.toFixed(2)}%</Badge>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground italic mt-2 leading-relaxed">
+                    ⚠️ <strong>Aviso:</strong> Simulação puramente ilustrativa baseada na variação de 1 pregão. Rendimento passado não garante rendimento futuro. Consulte um profissional certificado antes de investir.
+                  </p>
+                </div>
               </CardContent>
             </Card>
           </section>
