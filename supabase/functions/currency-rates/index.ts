@@ -30,9 +30,7 @@ const getPTAXRate = async (currency: string, date: Date): Promise<number> => {
   return 0;
 };
 
-// Fetch all PTAX currencies, scanning up to 7 days back
 const getLatestPTAXRates = async (): Promise<{ rates: Record<string, number>; referenceDate: string }> => {
-  // BCB supports these codes (ARS, MXN, CNY not available on PTAX — filled by fallback)
   const ptaxCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF'];
   const today = new Date();
 
@@ -42,22 +40,17 @@ const getLatestPTAXRates = async (): Promise<{ rates: Record<string, number>; re
     const dow = date.getDay();
     if (dow === 0 || dow === 6) continue;
 
-    console.log(`📡 Trying PTAX for ${formatDateBCB(date)} (${daysBack} days back)`);
-
     const results = await Promise.all(ptaxCurrencies.map(c => getPTAXRate(c, date)));
     const rateMap: Record<string, number> = {};
     ptaxCurrencies.forEach((c, i) => { rateMap[c] = results[i]; });
 
     if (rateMap.USD > 0) {
-      console.log(`✅ Got PTAX rates for ${formatDateBCB(date)}`);
       return { rates: rateMap, referenceDate: formatDateBCB(date) };
     }
   }
-
   return { rates: {}, referenceDate: '' };
 };
 
-// Fallback: open.er-api (free, no key, base BRL)
 const getFallbackRates = async (): Promise<Record<string, number>> => {
   try {
     const response = await fetch("https://open.er-api.com/v6/latest/BRL", { signal: AbortSignal.timeout(8000) });
@@ -72,37 +65,43 @@ const getFallbackRates = async (): Promise<Record<string, number>> => {
       CHF: toReais(r.CHF), ARS: toReais(r.ARS), MXN: toReais(r.MXN),
       CNY: toReais(r.CNY),
     };
-  } catch (e) {
-    console.warn("⚠️ Fallback API error:", e);
-    return {};
-  }
+  } catch { return {}; }
 };
 
-// BTC price from CoinGecko
-const getBTCRate = async (): Promise<number> => {
+// Multiple cryptos + 24h change from CoinGecko
+const getCryptoRates = async (): Promise<{ rates: Record<string, number>; changes: Record<string, number> }> => {
+  const rates: Record<string, number> = {};
+  const changes: Record<string, number> = {};
   try {
-    const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl", { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return 0;
-    const data = await res.json();
-    return data?.bitcoin?.brl || 0;
-  } catch (e) { return 0; }
+    const ids = "bitcoin,ethereum,solana,binancecoin,ripple,cardano,dogecoin";
+    const res = await fetch(
+      `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=brl&include_24hr_change=true`,
+      { signal: AbortSignal.timeout(8000) }
+    );
+    if (!res.ok) return { rates, changes };
+    const d = await res.json();
+    const map: Record<string, string> = {
+      BTC: "bitcoin", ETH: "ethereum", SOL: "solana",
+      BNB: "binancecoin", XRP: "ripple", ADA: "cardano", DOGE: "dogecoin",
+    };
+    for (const [code, id] of Object.entries(map)) {
+      if (d[id]?.brl) {
+        rates[code] = d[id].brl;
+        changes[code] = d[id].brl_24h_change || 0;
+      }
+    }
+  } catch (e) { console.warn("Crypto fetch err:", e); }
+  return { rates, changes };
 };
 
-// ETH price from CoinGecko
-const getETHRate = async (): Promise<number> => {
+// Global indices from brapi.dev
+const getIndices = async (): Promise<Record<string, { value: number; change: number }>> => {
   try {
-    const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=brl", { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return 0;
-    const data = await res.json();
-    return data?.ethereum?.brl || 0;
-  } catch (e) { return 0; }
-};
-
-// Brazilian stock indices from brapi.dev (free tier)
-const getBrazilianIndices = async (): Promise<Record<string, { value: number; change: number }>> => {
-  try {
-    // IBOV, S&P500, NASDAQ, IFIX, BOVA11, SMAL11
-    const tickers = "^BVSP,^GSPC,^IXIC,BOVA11.SA,XFIX11.SA,SMAL11.SA";
+    const tickers = [
+      "^BVSP", "^GSPC", "^IXIC", "^DJI",
+      "BOVA11.SA", "XFIX11.SA", "SMAL11.SA",
+      "^FTSE", "^GDAXI", "^FCHI", "^N225", "^HSI", "^STOXX50E",
+    ].join(",");
     const res = await fetch(
       `https://brapi.dev/api/quote/${tickers}?fundamental=false`,
       { signal: AbortSignal.timeout(10000) }
@@ -118,58 +117,47 @@ const getBrazilianIndices = async (): Promise<Record<string, { value: number; ch
         };
       }
     }
-    console.log("📈 Brazilian indices:", results);
     return results;
   } catch (e) {
-    console.warn("⚠️ Indices fetch error:", e);
+    console.warn("Indices error:", e);
     return {};
   }
 };
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    console.log("🚀 Currency rates function started");
-
-    const [ptaxResult, btcRate, ethRate, indices] = await Promise.all([
+    const [ptaxResult, crypto, indices] = await Promise.all([
       getLatestPTAXRates(),
-      getBTCRate(),
-      getETHRate(),
-      getBrazilianIndices(),
+      getCryptoRates(),
+      getIndices(),
     ]);
 
     let { rates, referenceDate } = ptaxResult;
-    let source = "PTAX (Banco Central do Brasil) + CoinGecko";
+    let source = "PTAX (Banco Central) + CoinGecko + brapi.dev";
 
-    // Always complement with fallback for currencies PTAX doesn't support (ARS, MXN, CNY)
-    const missingCurrencies = ['ARS', 'MXN', 'CNY'].filter(c => !rates[c] || rates[c] === 0);
+    const missing = ['ARS', 'MXN', 'CNY'].filter(c => !rates[c] || rates[c] === 0);
     if (!rates.USD || rates.USD === 0) {
-      console.log("⚠️ PTAX unavailable, using fallback for all");
-      const fallback = await getFallbackRates();
-      if (Object.keys(fallback).length > 0) {
-        rates = fallback;
-        source = "ExchangeRate-API (fallback) + CoinGecko";
+      const fb = await getFallbackRates();
+      if (Object.keys(fb).length > 0) {
+        rates = fb;
+        source = "ExchangeRate-API + CoinGecko + brapi.dev";
         referenceDate = formatDateBCB(new Date());
       } else {
-        throw new Error("Não foi possível obter cotações de nenhuma fonte disponível");
+        throw new Error("Nenhuma fonte de cotações disponível");
       }
-    } else if (missingCurrencies.length > 0) {
-      console.log(`⚠️ Missing PTAX rates for ${missingCurrencies.join(', ')}, fetching from fallback`);
-      const fallback = await getFallbackRates();
-      for (const c of missingCurrencies) {
-        if (fallback[c]) rates[c] = fallback[c];
-      }
+    } else if (missing.length > 0) {
+      const fb = await getFallbackRates();
+      for (const c of missing) if (fb[c]) rates[c] = fb[c];
     }
 
-    const finalRates = { ...rates, BTC: btcRate, ETH: ethRate };
-    console.log("💱 Final rates:", finalRates);
+    const finalRates = { ...rates, ...crypto.rates };
 
     return new Response(
       JSON.stringify({
         rates: finalRates,
+        cryptoChanges: crypto.changes,
         indices,
         timestamp: new Date().toISOString(),
         source,
@@ -178,9 +166,8 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("💥 Error:", error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Erro ao obter cotações" }),
+      JSON.stringify({ error: error instanceof Error ? error.message : "Erro" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
