@@ -7,10 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft, Clock, ExternalLink } from "lucide-react";
+import { ArrowLeft, Calculator, TrendingUp, TrendingDown, Loader2, RefreshCw, Bitcoin, DollarSign, BarChart2, ArrowRightLeft, Clock, ExternalLink, Activity } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Footer } from "@/components/Footer";
+import { Area, AreaChart, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 
 interface CurrencyRates {
   USD: number; EUR: number; GBP: number; JPY: number;
