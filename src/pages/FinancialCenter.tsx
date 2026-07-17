@@ -184,11 +184,19 @@ const FinancialCenter = () => {
   };
 
   const ibov = getIndexDisplay("^BVSP");
-  const sp500 = getIndexDisplay("^GSPC") || getIndexDisplay("IVVB11.SA");
+  const sp500 = getIndexDisplay("^GSPC");
   const nasdaq = getIndexDisplay("^IXIC");
-  const xfix = getIndexDisplay("XFIX11.SA") || getIndexDisplay("IFIX.SA");
+  const dji = getIndexDisplay("^DJI");
+  const xfix = getIndexDisplay("XFIX11.SA");
   const bova = getIndexDisplay("BOVA11.SA");
-  const smal = getIndexDisplay("SMAL11.SA") || getIndexDisplay("SMLL11.SA");
+  const smal = getIndexDisplay("SMAL11.SA");
+  const ftse = getIndexDisplay("^FTSE");
+  const dax = getIndexDisplay("^GDAXI");
+  const cac = getIndexDisplay("^FCHI");
+  const nikkei = getIndexDisplay("^N225");
+  const hsi = getIndexDisplay("^HSI");
+  const stoxx = getIndexDisplay("^STOXX50E");
+
 
   const IndexCard = ({ name, symbol, data, desc, highlight }: { name: string; symbol: string; data: IndexData | null; desc: string; highlight?: boolean }) => (
     <div className={`p-4 rounded-xl border bg-gradient-to-br ${data && data.change >= 0 ? "from-green-500/15 to-green-600/5 border-green-500/40 shadow-green-500/10" : "from-red-500/15 to-red-600/5 border-red-500/40 shadow-red-500/10"} shadow-xl transition-all hover:scale-[1.03] relative overflow-hidden ${highlight ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}>
