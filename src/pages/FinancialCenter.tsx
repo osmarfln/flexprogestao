@@ -252,10 +252,11 @@ const FinancialCenter = () => {
               <h1 className="text-xl md:text-2xl font-bold text-foreground">Centro Financeiro</h1>
               <p className="text-xs text-muted-foreground">Cotações em tempo real · Bolsas · Conversão de moedas</p>
             </div>
-            <Button onClick={loadCurrencyRates} disabled={isLoadingRates} size="sm" variant="outline" className="ml-auto">
+            <Button onClick={() => loadCurrencyRates(true)} disabled={isLoadingRates} size="sm" variant="outline" className="ml-auto">
               <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
               Atualizar
             </Button>
+
           </div>
         </div>
       </header>
