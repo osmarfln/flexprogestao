@@ -217,27 +217,27 @@ export const DashboardHeader = ({
   };
 
   return (
-    <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-40 shadow-sm">
+    <header className="border-b border-slate-800 bg-slate-950/70 backdrop-blur-xl sticky top-0 z-40">
       <div className="container mx-auto px-3 md:px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-shrink-0 ml-1">
+          <div className="flex items-center gap-3 min-w-0 flex-shrink-0 ml-1">
             {profile?.custom_logo_url ? (
-              <img src={businessLogo} alt="Logo" className="h-8 w-8 md:h-10 md:w-10 object-contain flex-shrink-0" />
+              <img src={businessLogo} alt="Logo" className="h-9 w-9 md:h-10 md:w-10 object-contain rounded-xl flex-shrink-0" />
             ) : (
-              <DollarSign className="h-6 w-6 text-primary flex-shrink-0" />
+              <div className="bg-gradient-to-tr from-blue-600 to-emerald-500 p-2 md:p-2.5 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.3)] flex-shrink-0">
+                <DollarSign className="h-5 w-5 md:h-6 md:w-6 text-white" strokeWidth={2.5} />
+              </div>
             )}
             <div className="flex flex-col leading-tight min-w-0">
-              <div className="flex items-center gap-0.5">
-
-                <span className="font-bold text-foreground text-xs sm:text-sm md:text-base whitespace-nowrap tracking-tight">
-                  Flex Pro <span className="text-primary">Gestão</span>
-                </span>
-              </div>
+              <span className="font-bold text-white text-xs sm:text-sm md:text-base whitespace-nowrap tracking-tight">
+                Flex Pro <span className="text-emerald-400 font-normal">Gestão</span>
+              </span>
               {getStatusBadge() && (
                 <div className="mt-0.5 scale-90 origin-left">{getStatusBadge()}</div>
               )}
             </div>
           </div>
+
 
           {/* Desktop buttons */}
           <div className="hidden md:flex items-center gap-2 mr-auto ml-4">

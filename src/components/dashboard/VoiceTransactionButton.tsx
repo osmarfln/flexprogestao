@@ -192,54 +192,78 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
   const getButtonStyle = () => {
     switch (state) {
       case 'recording':
-        return 'bg-red-500 hover:bg-red-600 animate-pulse shadow-lg shadow-red-500/50';
+        return 'bg-gradient-to-tr from-red-600 to-red-400 shadow-[0_8px_30px_rgb(239,68,68,0.5)]';
       case 'processing':
-        return 'bg-yellow-500 hover:bg-yellow-600';
+        return 'bg-gradient-to-tr from-yellow-600 to-yellow-400 shadow-[0_8px_30px_rgb(234,179,8,0.4)]';
       case 'success':
-        return 'bg-green-500 hover:bg-green-600';
+        return 'bg-gradient-to-tr from-emerald-600 to-emerald-400 shadow-[0_8px_30px_rgb(16,185,129,0.5)]';
       default:
-        return 'bg-primary hover:bg-primary/90';
+        return 'bg-gradient-to-tr from-blue-600 to-blue-400 shadow-[0_8px_30px_rgb(59,130,246,0.4)]';
     }
   };
 
   const getIcon = () => {
     switch (state) {
       case 'recording':
-        return <MicOff className="h-6 w-6" />;
+        return <MicOff className="h-7 w-7 text-white" />;
       case 'processing':
-        return <Loader2 className="h-6 w-6 animate-spin" />;
+        return <Loader2 className="h-7 w-7 text-white animate-spin" />;
       default:
-        return <Mic className="h-6 w-6" />;
+        return <Mic className="h-7 w-7 text-white" />;
     }
   };
 
+  const getTooltipText = () => {
+    switch (state) {
+      case 'recording':
+        return 'Ouvindo... toque para enviar agora';
+      case 'processing':
+        return 'Processando seu comando...';
+      case 'success':
+        return 'Transação criada!';
+      default:
+        return 'Toque e fale: "Gastei 50 no mercado"';
+    }
+  };
+
+  const glowColor = state === 'recording' ? 'bg-red-500' : state === 'success' ? 'bg-emerald-500' : 'bg-blue-500';
+
   return (
     <>
-      <Button
-        onClick={handleVoiceCommand}
-        disabled={state === 'processing' || state === 'preview'}
-        className={`fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-xl transition-all duration-300 hover:scale-110 z-50 ${getButtonStyle()}`}
-        size="icon"
-      >
-        {getIcon()}
-      </Button>
+      <div className="fixed bottom-8 right-8 flex items-center gap-4 group z-50">
+        <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700 px-4 py-2.5 rounded-2xl shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0 pointer-events-none">
+          <p className="text-[10px] font-bold tracking-wide text-emerald-400 mb-0.5">ASSISTENTE FLEX</p>
+          <p className="text-sm font-medium text-white whitespace-nowrap">{getTooltipText()}</p>
+        </div>
+        <button
+          onClick={handleVoiceCommand}
+          disabled={state === 'processing' || state === 'preview'}
+          className="relative disabled:opacity-70 disabled:cursor-not-allowed"
+          aria-label="Comando de voz"
+        >
+          <div className={`absolute inset-0 rounded-full blur-xl opacity-40 ${glowColor} ${state === 'recording' ? 'animate-ping' : 'animate-pulse'}`} />
+          <div className={`relative z-10 w-16 h-16 rounded-full flex items-center justify-center hover:scale-110 transition-transform active:scale-95 ${getButtonStyle()} ${state === 'recording' ? 'animate-pulse' : ''}`}>
+            {getIcon()}
+          </div>
+        </button>
+      </div>
 
       {state === 'recording' && (
-        <div className="fixed bottom-24 right-6 bg-red-500/95 text-white px-4 py-3 rounded-lg shadow-xl animate-in slide-in-from-bottom-2 z-50">
+        <div className="fixed bottom-28 right-8 bg-slate-900/95 backdrop-blur-md border border-red-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-2 z-50">
           <div className="flex items-center gap-3">
-            <div className="flex gap-1">
-              <div className="w-1 h-4 bg-white animate-pulse rounded-full" />
-              <div className="w-1 h-6 bg-white animate-pulse rounded-full" style={{ animationDelay: '75ms' }} />
-              <div className="w-1 h-8 bg-white animate-pulse rounded-full" style={{ animationDelay: '150ms' }} />
-              <div className="w-1 h-6 bg-white animate-pulse rounded-full" style={{ animationDelay: '225ms' }} />
-              <div className="w-1 h-4 bg-white animate-pulse rounded-full" style={{ animationDelay: '300ms' }} />
+            <div className="flex items-end gap-1 h-8">
+              <div className="w-1 h-3 bg-red-400 animate-pulse rounded-full" />
+              <div className="w-1 h-6 bg-red-400 animate-pulse rounded-full" style={{ animationDelay: '75ms' }} />
+              <div className="w-1 h-8 bg-red-400 animate-pulse rounded-full" style={{ animationDelay: '150ms' }} />
+              <div className="w-1 h-5 bg-red-400 animate-pulse rounded-full" style={{ animationDelay: '225ms' }} />
+              <div className="w-1 h-3 bg-red-400 animate-pulse rounded-full" style={{ animationDelay: '300ms' }} />
             </div>
             <div className="flex flex-col">
-              <span className="font-mono text-lg font-bold">{recordingTime.toFixed(1)}s</span>
-              <span className="text-xs opacity-90">Ouvindo...</span>
+              <span className="font-mono text-lg font-bold text-white">{recordingTime.toFixed(1)}s</span>
+              <span className="text-[10px] uppercase tracking-wider text-red-300">Ouvindo</span>
             </div>
           </div>
-          <p className="text-xs mt-2 opacity-90">Envio automático ao parar de falar • ou toque para enviar agora</p>
+          <p className="text-[11px] mt-2 text-slate-400">Envio automático ao parar • ou toque para enviar</p>
         </div>
       )}
 
@@ -256,3 +280,4 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
     </>
   );
 };
+
