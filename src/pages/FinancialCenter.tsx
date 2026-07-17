@@ -451,6 +451,77 @@ const FinancialCenter = () => {
           </Card>
         </section>
 
+        {/* Maiores Altas / Maiores Baixas */}
+        {(topGainers.length > 0 || topLosers.length > 0) && (
+          <section className="grid md:grid-cols-2 gap-4">
+            <Card className="bg-gradient-to-br from-emerald-950/40 to-slate-900/60 border-emerald-500/30 shadow-xl overflow-hidden backdrop-blur-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-white">
+                  <TrendingUp className="h-5 w-5 text-emerald-400" />
+                  Maiores Altas do Pregão
+                </CardTitle>
+                <CardDescription className="text-xs">Índices que mais subiram hoje</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {topGainers.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">Nenhum índice em alta neste pregão.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {topGainers.map((i, idx) => (
+                      <li key={i.sym} className="flex items-center justify-between p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-black text-emerald-400 w-5">#{idx + 1}</span>
+                          <div>
+                            <p className="text-sm font-bold text-white">{i.label}</p>
+                            <p className="text-[9px] text-muted-foreground font-mono">{i.sym}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-black text-white font-mono">{i.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
+                          <Badge variant="success" className="text-[9px] h-4 px-1 font-black">+{i.change.toFixed(2)}%</Badge>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-br from-red-950/40 to-slate-900/60 border-red-500/30 shadow-xl overflow-hidden backdrop-blur-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-white">
+                  <TrendingDown className="h-5 w-5 text-red-400" />
+                  Maiores Baixas do Pregão
+                </CardTitle>
+                <CardDescription className="text-xs">Índices que mais caíram hoje</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {topLosers.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">Nenhum índice em queda neste pregão.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {topLosers.map((i, idx) => (
+                      <li key={i.sym} className="flex items-center justify-between p-2 rounded-lg bg-red-500/5 border border-red-500/10">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-black text-red-400 w-5">#{idx + 1}</span>
+                          <div>
+                            <p className="text-sm font-bold text-white">{i.label}</p>
+                            <p className="text-[9px] text-muted-foreground font-mono">{i.sym}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-black text-white font-mono">{i.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
+                          <Badge variant="destructive" className="text-[9px] h-4 px-1 font-black">{i.change.toFixed(2)}%</Badge>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
         {/* Seção de Fontes */}
         <section className="bg-muted/20 border border-border/30 rounded-2xl p-6 backdrop-blur-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
