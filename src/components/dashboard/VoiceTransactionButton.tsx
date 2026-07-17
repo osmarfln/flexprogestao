@@ -236,10 +236,10 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
             </div>
             <div className="flex flex-col">
               <span className="font-mono text-lg font-bold">{recordingTime.toFixed(1)}s</span>
-              <span className="text-xs opacity-90">Gravando...</span>
+              <span className="text-xs opacity-90">Ouvindo...</span>
             </div>
           </div>
-          <p className="text-xs mt-2 opacity-90">Toque no botão para parar</p>
+          <p className="text-xs mt-2 opacity-90">Envio automático ao parar de falar • ou toque para enviar agora</p>
         </div>
       )}
 
