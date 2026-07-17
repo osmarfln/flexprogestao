@@ -202,6 +202,7 @@ const FinancialCenter = () => {
   };
 
   const ibov = getIndexDisplay("^BVSP");
+  const ibrx = getIndexDisplay("^IBX50");
   const sp500 = getIndexDisplay("^GSPC");
   const nasdaq = getIndexDisplay("^IXIC");
   const dji = getIndexDisplay("^DJI");
