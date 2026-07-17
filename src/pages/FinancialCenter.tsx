@@ -98,6 +98,16 @@ const FinancialCenter = () => {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [refreshInterval, setRefreshInterval] = useState(60); // segundos
 
+  const alertAssets = useMemo(() => {
+    const indexList = Object.entries(indices).map(([symbol, info]: any) => ({
+      symbol,
+      name: info?.name || symbol,
+      type: "index" as const,
+    }));
+    const cryptoList = CRYPTO_CARDS.map((c) => ({ symbol: c.code, name: c.label, type: "crypto" as const }));
+    return [...indexList, ...cryptoList];
+  }, [indices]);
+
   useEffect(() => {
     loadCurrencyRates(true);
   }, []);
