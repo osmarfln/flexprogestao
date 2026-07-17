@@ -20,7 +20,8 @@ interface CurrencyRates {
   [key: string]: number | undefined;
 }
 
-interface IndexData { value: number; change: number; name?: string; desc?: string; }
+interface IndexData { value: number; change: number; previousClose?: number; dayHigh?: number; dayLow?: number; name?: string; desc?: string; }
+interface CryptoDetail { high24h: number; low24h: number; marketCap: number; volume24h: number; }
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
@@ -68,6 +69,7 @@ const FinancialCenter = () => {
   const navigate = useNavigate();
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [cryptoChanges, setCryptoChanges] = useState<Record<string, number>>({});
+  const [cryptoDetails, setCryptoDetails] = useState<Record<string, CryptoDetail>>({});
   const [indices, setIndices] = useState<Record<string, IndexData>>({});
   const [isLoadingRates, setIsLoadingRates] = useState(true);
   const [lastUpdate, setLastUpdate] = useState("");
@@ -103,6 +105,7 @@ const FinancialCenter = () => {
       if (!data?.rates) { if (showToast) toast.error("Resposta inválida"); return; }
       setRates(data.rates);
       setCryptoChanges(data.cryptoChanges || {});
+      setCryptoDetails(data.cryptoDetails || {});
       setIndices(data.indices || {});
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
@@ -218,11 +221,36 @@ const FinancialCenter = () => {
         ) : <Badge variant="outline" className="text-[10px] h-5 opacity-50">—</Badge>}
       </div>
       <p className="text-3xl font-black mt-3 text-white tracking-tighter drop-shadow-md relative z-10">
-        {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
+        {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
       </p>
+      {data && (data.dayHigh || data.dayLow) ? (
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5 text-[9px] font-mono relative z-10">
+          <span className="text-emerald-400">▲ {data.dayHigh?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
+          <span className="text-red-400">▼ {data.dayLow?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
+          {data.previousClose ? (
+            <span className="text-muted-foreground">Fech. ant. {data.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
+          ) : null}
+        </div>
+      ) : null}
       <p className="text-[9px] text-muted-foreground mt-1 font-mono font-bold uppercase tracking-tighter opacity-70 relative z-10">{symbol}</p>
     </div>
   );
+
+  // Ranking maiores altas/baixas
+  const INDEX_LABELS: Record<string, string> = {
+    "^BVSP": "IBOVESPA", "XFIX11.SA": "IFIX", "BOVA11.SA": "BOVA11", "SMAL11.SA": "SMAL11",
+    "^GSPC": "S&P 500", "^IXIC": "NASDAQ", "^DJI": "DOW JONES",
+    "^FTSE": "FTSE 100", "^GDAXI": "DAX", "^FCHI": "CAC 40",
+    "^STOXX50E": "EURO STOXX 50", "^N225": "NIKKEI 225", "^HSI": "HANG SENG",
+  };
+  const sortedIndices = useMemo(() => {
+    return Object.entries(indices)
+      .map(([sym, d]) => ({ sym, label: INDEX_LABELS[sym] || sym, ...d }))
+      .sort((a, b) => b.change - a.change);
+  }, [indices]);
+  const topGainers = sortedIndices.filter(i => i.change > 0).slice(0, 5);
+  const topLosers = [...sortedIndices].filter(i => i.change < 0).sort((a, b) => a.change - b.change).slice(0, 5);
+
 
   const [profile, setProfile] = useState<any>(null);
 
@@ -328,7 +356,14 @@ const FinancialCenter = () => {
                 {CRYPTO_CARDS.map(({ code, label, icon }) => {
                   const price = rates[code] as number | undefined;
                   const change = cryptoChanges[code];
+                  const det = cryptoDetails[code];
                   const up = (change ?? 0) >= 0;
+                  const fmtBig = (n: number) => {
+                    if (n >= 1e12) return `R$ ${(n / 1e12).toFixed(2)} tri`;
+                    if (n >= 1e9) return `R$ ${(n / 1e9).toFixed(2)} bi`;
+                    if (n >= 1e6) return `R$ ${(n / 1e6).toFixed(2)} mi`;
+                    return `R$ ${n.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+                  };
                   return (
                     <div key={code} className="p-4 rounded-xl border border-orange-500/20 bg-gradient-to-br from-orange-900/30 to-slate-900/60 hover:scale-[1.03] transition-all shadow-lg">
                       <div className="flex items-center justify-between mb-1">
@@ -345,6 +380,16 @@ const FinancialCenter = () => {
                         {price ? `R$ ${price.toLocaleString('pt-BR', { maximumFractionDigits: price > 100 ? 0 : 4 })}` : "—"}
                       </p>
                       <p className="text-[10px] text-muted-foreground font-mono">{code}/BRL</p>
+                      {det && (
+                        <div className="mt-2 pt-2 border-t border-orange-500/10 space-y-0.5">
+                          <div className="flex justify-between text-[9px] font-mono">
+                            <span className="text-emerald-400">▲ {det.high24h.toLocaleString('pt-BR', { maximumFractionDigits: det.high24h > 100 ? 0 : 4 })}</span>
+                            <span className="text-red-400">▼ {det.low24h.toLocaleString('pt-BR', { maximumFractionDigits: det.low24h > 100 ? 0 : 4 })}</span>
+                          </div>
+                          <p className="text-[9px] text-muted-foreground font-mono">Cap: {fmtBig(det.marketCap)}</p>
+                          <p className="text-[9px] text-muted-foreground font-mono">Vol 24h: {fmtBig(det.volume24h)}</p>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -383,7 +428,7 @@ const FinancialCenter = () => {
                 <BarChart2 className="h-5 w-5 text-primary" />
                 Principais Índices Mundiais
               </CardTitle>
-              <CardDescription className="text-xs">EUA · Europa · Ásia — dados em tempo real via brapi.dev</CardDescription>
+              <CardDescription className="text-xs">EUA · Europa · Ásia — dados em tempo real via Yahoo Finance</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -406,6 +451,77 @@ const FinancialCenter = () => {
           </Card>
         </section>
 
+        {/* Maiores Altas / Maiores Baixas */}
+        {(topGainers.length > 0 || topLosers.length > 0) && (
+          <section className="grid md:grid-cols-2 gap-4">
+            <Card className="bg-gradient-to-br from-emerald-950/40 to-slate-900/60 border-emerald-500/30 shadow-xl overflow-hidden backdrop-blur-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-white">
+                  <TrendingUp className="h-5 w-5 text-emerald-400" />
+                  Maiores Altas do Pregão
+                </CardTitle>
+                <CardDescription className="text-xs">Índices que mais subiram hoje</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {topGainers.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">Nenhum índice em alta neste pregão.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {topGainers.map((i, idx) => (
+                      <li key={i.sym} className="flex items-center justify-between p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-black text-emerald-400 w-5">#{idx + 1}</span>
+                          <div>
+                            <p className="text-sm font-bold text-white">{i.label}</p>
+                            <p className="text-[9px] text-muted-foreground font-mono">{i.sym}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-black text-white font-mono">{i.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
+                          <Badge variant="success" className="text-[9px] h-4 px-1 font-black">+{i.change.toFixed(2)}%</Badge>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-br from-red-950/40 to-slate-900/60 border-red-500/30 shadow-xl overflow-hidden backdrop-blur-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-white">
+                  <TrendingDown className="h-5 w-5 text-red-400" />
+                  Maiores Baixas do Pregão
+                </CardTitle>
+                <CardDescription className="text-xs">Índices que mais caíram hoje</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {topLosers.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">Nenhum índice em queda neste pregão.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {topLosers.map((i, idx) => (
+                      <li key={i.sym} className="flex items-center justify-between p-2 rounded-lg bg-red-500/5 border border-red-500/10">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-black text-red-400 w-5">#{idx + 1}</span>
+                          <div>
+                            <p className="text-sm font-bold text-white">{i.label}</p>
+                            <p className="text-[9px] text-muted-foreground font-mono">{i.sym}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-black text-white font-mono">{i.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
+                          <Badge variant="destructive" className="text-[9px] h-4 px-1 font-black">{i.change.toFixed(2)}%</Badge>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
         {/* Seção de Fontes */}
         <section className="bg-muted/20 border border-border/30 rounded-2xl p-6 backdrop-blur-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -425,10 +541,10 @@ const FinancialCenter = () => {
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
                   CoinGecko (Crypto)
                 </a>
-                <a href="https://brapi.dev" target="_blank" rel="noopener noreferrer"
+                <a href="https://finance.yahoo.com" target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-2 text-xs text-muted-foreground hover:text-white transition-colors group">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 group-hover:animate-ping" />
-                  brapi.dev (Bolsas)
+                  Yahoo Finance (Bolsas)
                 </a>
               </div>
             </div>
