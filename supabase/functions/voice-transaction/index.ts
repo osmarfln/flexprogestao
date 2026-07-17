@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { audio } = await req.json();
+    const { audio, mimeType } = await req.json();
     console.log('📥 Recebendo áudio para processamento...');
 
     if (!audio) {
@@ -24,40 +24,35 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY não configurada');
     }
 
-    console.log('🎤 Preparando áudio para transcrição...');
+    // Decodificar base64 -> bytes
+    const binary = atob(audio);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
-    // O áudio já vem em base64, apenas criar data URL
-    const audioDataUrl = `data:audio/wav;base64,${audio}`;
+    // Determinar extensão real do container
+    const mt = (mimeType || 'audio/wav').split(';')[0];
+    const extMap: Record<string, string> = {
+      'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav',
+      'audio/mpeg': 'mp3', 'audio/mp3': 'mp3',
+      'audio/mp4': 'mp4', 'audio/m4a': 'm4a', 'audio/x-m4a': 'm4a',
+      'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/flac': 'flac',
+    };
+    const ext = extMap[mt] || 'wav';
+    const fileBlob = new Blob([bytes], { type: mt });
 
-    console.log('🤖 Transcrevendo com Google Gemini...');
+    console.log(`🤖 Transcrevendo via STT (${mt}, ${bytes.length} bytes)...`);
 
-    // Transcrever usando Lovable AI (Google Gemini com suporte a áudio)
-    const transcriptionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    // Usar endpoint dedicado de STT (mais preciso que Gemini chat, sem alucinar)
+    const form = new FormData();
+    form.append('model', 'openai/gpt-4o-mini-transcribe');
+    form.append('file', fileBlob, `recording.${ext}`);
+    form.append('language', 'pt');
+    form.append('prompt', 'Comando financeiro em português brasileiro: valores em reais, categorias como alimentação, transporte, saúde, salário, freelance. Exemplos: "gastei 50 reais no mercado", "recebi 1200 de salário", "paguei 89,90 da netflix".');
+
+    const transcriptionResponse = await fetch('https://ai.gateway.lovable.dev/v1/audio/transcriptions', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Transcreva exatamente o que é dito neste áudio em português. Responda APENAS com o texto transcrito, sem comentários ou formatação adicional.'
-              },
-              {
-                type: 'audio_url',
-                audio_url: {
-                  url: audioDataUrl
-                }
-              }
-            ]
-          }
-        ]
-      }),
+      headers: { 'Authorization': `Bearer ${LOVABLE_API_KEY}` },
+      body: form,
     });
 
     if (!transcriptionResponse.ok) {
@@ -67,12 +62,12 @@ serve(async (req) => {
     }
 
     const transcriptionResult = await transcriptionResponse.json();
-    const transcription = transcriptionResult.choices?.[0]?.message?.content?.trim();
-    
+    const transcription = (transcriptionResult.text || '').trim();
+
     if (!transcription) {
-      throw new Error('Não foi possível transcrever o áudio');
+      throw new Error('Não foi possível transcrever o áudio. Tente falar mais claro e próximo do microfone.');
     }
-    
+
     console.log('✅ Transcrição:', transcription);
 
     // Extrair dados da transcrição usando IA

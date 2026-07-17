@@ -102,7 +102,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       }
 
       const { data, error } = await supabase.functions.invoke('voice-transaction', {
-        body: { audio: result.audio },
+        body: { audio: result.audio, mimeType: result.mimeType },
       });
 
       if (error) throw error;
