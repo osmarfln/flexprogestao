@@ -52,6 +52,11 @@ export class AudioRecorder {
       };
 
       this.mediaRecorder.start();
+
+      // Voice Activity Detection: auto-stop when user stops speaking
+      if (options.onSilence || options.onLevel) {
+        this.startVAD(options);
+      }
     } catch (error: any) {
       console.error('Erro ao iniciar gravação:', error);
       const name = error?.name || '';
