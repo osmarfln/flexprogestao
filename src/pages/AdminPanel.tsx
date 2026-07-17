@@ -386,6 +386,7 @@ const AdminPanel = () => {
           status: "approved",
           processed_by: user.id,
           processed_at: new Date().toISOString(),
+          admin_notes: adminNote?.trim() || `Aprovada pelo admin em ${new Date().toLocaleString('pt-BR')}`,
         })
         .eq("id", request.id);
 
@@ -398,6 +399,10 @@ const AdminPanel = () => {
         .eq("user_id", request.user_id);
 
       toast.success(`Renovação ${isAnnual ? 'Anual' : 'Mensal'} aprovada com sucesso!`);
+      setApproveNotes((prev) => {
+        const { [request.id]: _, ...rest } = prev;
+        return rest;
+      });
       await Promise.all([loadData(), loadSubscriptionPayments(), loadRenewalRequests()]);
     } catch (error) {
       console.error("Error approving renewal:", error);
@@ -405,8 +410,12 @@ const AdminPanel = () => {
     }
   };
 
-  const rejectRenewalRequest = async (requestId: string) => {
+  const rejectRenewalRequest = async (requestId: string, reason: string) => {
     try {
+      if (!reason || reason.trim().length < 3) {
+        toast.error("Informe o motivo da rejeição (mínimo 3 caracteres).");
+        return;
+      }
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
@@ -416,12 +425,17 @@ const AdminPanel = () => {
           status: "rejected",
           processed_by: user.id,
           processed_at: new Date().toISOString(),
+          admin_notes: reason.trim(),
         })
         .eq("id", requestId);
 
       if (error) throw error;
 
       toast.success("Solicitação rejeitada");
+      setRejectReasons((prev) => {
+        const { [requestId]: _, ...rest } = prev;
+        return rest;
+      });
       await loadRenewalRequests();
     } catch (error) {
       console.error("Error rejecting renewal:", error);
