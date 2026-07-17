@@ -276,18 +276,35 @@ const FinancialCenter = () => {
 
   // Ranking maiores altas/baixas
   const INDEX_LABELS: Record<string, string> = {
-    "^BVSP": "IBOVESPA", "XFIX11.SA": "IFIX", "BOVA11.SA": "BOVA11", "SMAL11.SA": "SMAL11",
+    "^BVSP": "IBOVESPA", "^IBX50": "IBrX 50", "XFIX11.SA": "IFIX", "BOVA11.SA": "BOVA11", "SMAL11.SA": "SMAL11 (Small Caps)",
     "^GSPC": "S&P 500", "^IXIC": "NASDAQ", "^DJI": "DOW JONES",
     "^FTSE": "FTSE 100", "^GDAXI": "DAX", "^FCHI": "CAC 40",
     "^STOXX50E": "EURO STOXX 50", "^N225": "NIKKEI 225", "^HSI": "HANG SENG",
   };
-  const sortedIndices = useMemo(() => {
-    return Object.entries(indices)
-      .map(([sym, d]) => ({ sym, label: INDEX_LABELS[sym] || sym, ...d }))
-      .sort((a, b) => b.change - a.change);
-  }, [indices]);
-  const topGainers = sortedIndices.filter(i => i.change > 0).slice(0, 5);
-  const topLosers = [...sortedIndices].filter(i => i.change < 0).sort((a, b) => a.change - b.change).slice(0, 5);
+  const CRYPTO_LABELS: Record<string, string> = {
+    BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "Ripple", ADA: "Cardano", DOGE: "Dogecoin",
+  };
+
+  // Ranking unificado: índices + criptos com detalhes completos
+  const rankingItems = useMemo(() => {
+    const idx = Object.entries(indices).map(([sym, d]) => ({
+      key: sym, label: INDEX_LABELS[sym] || sym, symbol: sym, kind: "Índice" as const,
+      value: d.value, change: d.change, dayHigh: d.dayHigh, dayLow: d.dayLow,
+      previousClose: d.previousClose, history: d.history,
+    }));
+    const crypto = Object.entries(cryptoDetails).map(([code, det]) => ({
+      key: `crypto-${code}`, label: CRYPTO_LABELS[code] || code, symbol: `${code}/BRL`, kind: "Cripto" as const,
+      value: (rates?.[code] as number) || 0, change: cryptoChanges[code] ?? 0,
+      dayHigh: det.high24h, dayLow: det.low24h,
+      previousClose: (rates?.[code] as number) && cryptoChanges[code]
+        ? (rates![code] as number) / (1 + cryptoChanges[code] / 100)
+        : undefined,
+      history: undefined as HistoryPoint[] | undefined,
+    }));
+    return [...idx, ...crypto];
+  }, [indices, cryptoDetails, cryptoChanges, rates]);
+  const topGainers = useMemo(() => [...rankingItems].filter(i => i.change > 0).sort((a, b) => b.change - a.change).slice(0, 8), [rankingItems]);
+  const topLosers = useMemo(() => [...rankingItems].filter(i => i.change < 0).sort((a, b) => a.change - b.change).slice(0, 8), [rankingItems]);
 
 
   const [profile, setProfile] = useState<any>(null);
