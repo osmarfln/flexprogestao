@@ -228,6 +228,18 @@ const AdminPanel = () => {
         ?.filter((t) => t.tipo === "despesa")
         .reduce((acc, t) => acc + Number(t.valor), 0) || 0;
 
+      // Active subscriptions (based on latest payment expires_at >= today)
+      const nowIso = new Date();
+      const latestByUser = new Map<string, string>();
+      (paymentsData || []).forEach((p: any) => {
+        if (!latestByUser.has(p.user_id)) latestByUser.set(p.user_id, p.expires_at);
+      });
+      let activeCount = 0;
+      latestByUser.forEach((exp) => {
+        if (new Date(exp) >= nowIso) activeCount += 1;
+      });
+      setActiveSubscriptions(activeCount);
+
       setStats({
         totalUsers: profilesData?.length || 0,
         authorizedUsers: profilesData?.filter((p) => p.authorized).length || 0,
