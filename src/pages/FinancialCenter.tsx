@@ -21,8 +21,15 @@ interface CurrencyRates {
   [key: string]: number | undefined;
 }
 
-interface IndexData { value: number; change: number; previousClose?: number; dayHigh?: number; dayLow?: number; name?: string; desc?: string; }
+interface HistoryPoint { t: number; v: number; }
+interface IndexData { value: number; change: number; previousClose?: number; dayHigh?: number; dayLow?: number; name?: string; desc?: string; history?: HistoryPoint[]; }
 interface CryptoDetail { high24h: number; low24h: number; marketCap: number; volume24h: number; }
+interface BitcoinData {
+  price: number; change1h: number; change24h: number; change7d: number; change30d: number;
+  high24h: number; low24h: number; ath: number; atl: number;
+  marketCap: number; volume24h: number; circulatingSupply: number; maxSupply: number;
+  marketCapRank: number; history: HistoryPoint[];
+}
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
