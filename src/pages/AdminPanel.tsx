@@ -966,28 +966,53 @@ const AdminPanel = () => {
           <TabsContent value="renewals">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bell className="w-5 h-5" />
-                  Solicitações de Renovação Pendentes
-                </CardTitle>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <CardTitle className="flex items-center gap-2">
+                    <Bell className="w-5 h-5" />
+                    Solicitações de Renovação
+                  </CardTitle>
+                  <Select value={renewalFilter} onValueChange={setRenewalFilter}>
+                    <SelectTrigger className="w-full sm:w-56">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pendentes</SelectItem>
+                      <SelectItem value="approved">Aprovadas</SelectItem>
+                      <SelectItem value="rejected">Rejeitadas</SelectItem>
+                      <SelectItem value="all">Todas</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </CardHeader>
               <CardContent>
                 {renewalRequests.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>Nenhuma solicitação de renovação pendente</p>
+                    <p>Nenhuma solicitação encontrada</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {renewalRequests.map((request) => (
+                    {renewalRequests.map((request) => {
+                      const bg =
+                        request.status === "pending"
+                          ? "bg-amber-500/5"
+                          : request.status === "approved"
+                          ? "bg-green-500/5"
+                          : "bg-red-500/5";
+                      return (
                       <div
                         key={request.id}
-                        className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4 bg-amber-500/5"
+                        className={`flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4 ${bg}`}
                       >
                         <div className="flex-1">
-                          <h3 className="font-semibold">
-                            {request.profiles?.full_name || "Sem nome"}
-                          </h3>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-semibold">
+                              {request.profiles?.full_name || "Sem nome"}
+                            </h3>
+                            {request.status === "pending" && <Badge variant="secondary">Pendente</Badge>}
+                            {request.status === "approved" && <Badge className="bg-green-600 hover:bg-green-700">Aprovada</Badge>}
+                            {request.status === "rejected" && <Badge variant="destructive">Rejeitada</Badge>}
+                          </div>
                           <p className="text-sm text-muted-foreground">
                             {request.profiles?.email}
                           </p>
@@ -1029,46 +1054,50 @@ const AdminPanel = () => {
                             </div>
                           )}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="gap-2"
-                            onClick={() => approveRenewalRequest(request)}
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                            Aprovar
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button size="sm" variant="destructive" className="gap-2">
-                                <XCircle className="w-4 h-4" />
-                                Rejeitar
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
+                        {request.status === "pending" && (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="gap-2"
+                              onClick={() => approveRenewalRequest(request)}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                              Aprovar
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button size="sm" variant="destructive" className="gap-2">
+                                  <XCircle className="w-4 h-4" />
                                   Rejeitar
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
+                                    Rejeitar
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </CardContent>
             </Card>
           </TabsContent>
+
         </Tabs>
       </div>
 
