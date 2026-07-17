@@ -297,6 +297,7 @@ export const DashboardHeader = ({
 
           {/* Mobile dropdown menu */}
           <div className="flex md:hidden items-center gap-2">
+            <NotificationsBell />
             <AppearanceMenu />
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9">
               <Plus className="h-4 w-4" />
