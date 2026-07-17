@@ -578,9 +578,10 @@ const FinancialCenter = () => {
             <CardContent className="pt-6">
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 <IndexCard name="IBOVESPA" symbol="^BVSP" data={ibov} desc="Principal índice B3" highlight />
+                <IndexCard name="IBrX 50" symbol="^IBX50" data={ibrx} desc="50 mais líquidas B3" highlight />
                 <IndexCard name="IFIX" symbol="XFIX11.SA" data={xfix} desc="Fundos Imobiliários" highlight />
                 <IndexCard name="BOVA11" symbol="BOVA11.SA" data={bova} desc="ETF IBOVESPA" />
-                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps" />
+                <IndexCard name="SMAL11" symbol="SMAL11.SA" data={smal} desc="Small Caps (SMLL)" />
               </div>
             </CardContent>
           </Card>
