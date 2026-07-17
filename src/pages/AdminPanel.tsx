@@ -8,15 +8,17 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle, Download, Paperclip, FileImage, Search, X } from "lucide-react";
+import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCard, BarChart3, Bell, CheckCircle, XCircle, Download, Paperclip, FileImage, Search, X, Activity, AlertTriangle, CalendarClock, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Footer } from "@/components/Footer";
 import { SubscriptionPaymentModal } from "@/components/admin/SubscriptionPaymentModal";
 import { SubscriptionPaymentsChart } from "@/components/admin/SubscriptionPaymentsChart";
 import { SubscriptionPaymentsList } from "@/components/admin/SubscriptionPaymentsList";
+import { OperationsMonitor } from "@/components/admin/OperationsMonitor";
 interface Profile {
   id: string;
   email: string;
@@ -84,6 +86,7 @@ const AdminPanel = () => {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedUserForPayment, setSelectedUserForPayment] = useState<{ id: string; email: string; name: string | null } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [renewalFilter, setRenewalFilter] = useState<string>("pending");
   const [stats, setStats] = useState<Stats>({
     totalUsers: 0,
     authorizedUsers: 0,
@@ -93,9 +96,26 @@ const AdminPanel = () => {
     totalExpenses: 0,
   });
 
+  const [pendingRenewalsCount, setPendingRenewalsCount] = useState(0);
+
   useEffect(() => {
     checkAdminAccess();
   }, []);
+
+  useEffect(() => {
+    if (isAdmin) loadRenewalRequests();
+  }, [renewalFilter]);
+
+  useEffect(() => {
+    const loadPendingCount = async () => {
+      const { count } = await supabase
+        .from("subscription_renewal_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+      setPendingRenewalsCount(count || 0);
+    };
+    if (isAdmin) loadPendingCount();
+  }, [isAdmin, renewalRequests]);
 
   const [currentProfile, setCurrentProfile] = useState<any>(null);
 
@@ -245,15 +265,19 @@ const AdminPanel = () => {
 
   const loadRenewalRequests = async () => {
     try {
-      const { data: requestsData, error } = await supabase
+      let query = supabase
         .from("subscription_renewal_requests")
         .select("id, user_id, requested_at, status, notes, attachment_path")
-        .eq("status", "pending")
         .order("requested_at", { ascending: false });
+
+      if (renewalFilter !== "all") {
+        query = query.eq("status", renewalFilter);
+      }
+
+      const { data: requestsData, error } = await query;
 
       if (error) throw error;
 
-      // Enrich with profile data
       const enrichedRequests = (requestsData || []).map((request) => {
         const profile = profiles.find(p => p.id === request.user_id);
         return {
@@ -600,9 +624,13 @@ const AdminPanel = () => {
           </Card>
         </div>
 
-        {/* Tabs for Users, Subscriptions and Renewals */}
-        <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-lg">
+        {/* Tabs for Operations, Users, Subscriptions and Renewals */}
+        <Tabs defaultValue="operations" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-2xl">
+            <TabsTrigger value="operations" className="flex items-center gap-2">
+              <Activity className="w-4 h-4" />
+              Operações
+            </TabsTrigger>
             <TabsTrigger value="users" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               Usuários
@@ -614,13 +642,18 @@ const AdminPanel = () => {
             <TabsTrigger value="renewals" className="flex items-center gap-2 relative">
               <Bell className="w-4 h-4" />
               Renovações
-              {renewalRequests.length > 0 && (
+              {pendingRenewalsCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                  {renewalRequests.length}
+                  {pendingRenewalsCount}
                 </span>
               )}
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="operations">
+            <OperationsMonitor />
+          </TabsContent>
+
 
           <TabsContent value="users">
             <Card>
@@ -841,6 +874,71 @@ const AdminPanel = () => {
 
           {/* Subscriptions Tab */}
           <TabsContent value="subscriptions" className="space-y-6">
+            {(() => {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const latestByUser = new Map<string, SubscriptionPayment>();
+              subscriptionPayments.forEach((p) => {
+                const cur = latestByUser.get(p.user_id);
+                if (!cur || new Date(p.expires_at) > new Date(cur.expires_at)) {
+                  latestByUser.set(p.user_id, p);
+                }
+              });
+              const latest = Array.from(latestByUser.values());
+              const active = latest.filter((p) => new Date(p.expires_at) >= today);
+              const expiringSoon = active.filter((p) => differenceInDays(new Date(p.expires_at), today) <= 7);
+              const expired = latest.filter((p) => new Date(p.expires_at) < today);
+              const now = new Date();
+              const revenue30 = subscriptionPayments
+                .filter((p) => differenceInDays(now, new Date(p.payment_date)) <= 30)
+                .reduce((s, p) => s + Number(p.amount), 0);
+
+              return (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <CheckCircle className="w-3.5 h-3.5 text-green-500" /> Assinaturas ativas
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-green-600">{active.length}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <CalendarClock className="w-3.5 h-3.5 text-amber-500" /> Expiram em 7 dias
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-amber-600">{expiringSoon.length}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <AlertTriangle className="w-3.5 h-3.5 text-red-500" /> Expiradas
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-red-600">{expired.length}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                        <Wallet className="w-3.5 h-3.5 text-primary" /> Receita (30d)
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-lg font-bold">{formatCurrency(revenue30)}</div>
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            })()}
+
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -863,32 +961,58 @@ const AdminPanel = () => {
             </Card>
           </TabsContent>
 
+
           {/* Renewal Requests Tab */}
           <TabsContent value="renewals">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bell className="w-5 h-5" />
-                  Solicitações de Renovação Pendentes
-                </CardTitle>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <CardTitle className="flex items-center gap-2">
+                    <Bell className="w-5 h-5" />
+                    Solicitações de Renovação
+                  </CardTitle>
+                  <Select value={renewalFilter} onValueChange={setRenewalFilter}>
+                    <SelectTrigger className="w-full sm:w-56">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pendentes</SelectItem>
+                      <SelectItem value="approved">Aprovadas</SelectItem>
+                      <SelectItem value="rejected">Rejeitadas</SelectItem>
+                      <SelectItem value="all">Todas</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </CardHeader>
               <CardContent>
                 {renewalRequests.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>Nenhuma solicitação de renovação pendente</p>
+                    <p>Nenhuma solicitação encontrada</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {renewalRequests.map((request) => (
+                    {renewalRequests.map((request) => {
+                      const bg =
+                        request.status === "pending"
+                          ? "bg-amber-500/5"
+                          : request.status === "approved"
+                          ? "bg-green-500/5"
+                          : "bg-red-500/5";
+                      return (
                       <div
                         key={request.id}
-                        className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4 bg-amber-500/5"
+                        className={`flex flex-col md:flex-row md:items-center justify-between p-4 border border-border rounded-lg gap-4 ${bg}`}
                       >
                         <div className="flex-1">
-                          <h3 className="font-semibold">
-                            {request.profiles?.full_name || "Sem nome"}
-                          </h3>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-semibold">
+                              {request.profiles?.full_name || "Sem nome"}
+                            </h3>
+                            {request.status === "pending" && <Badge variant="secondary">Pendente</Badge>}
+                            {request.status === "approved" && <Badge className="bg-green-600 hover:bg-green-700">Aprovada</Badge>}
+                            {request.status === "rejected" && <Badge variant="destructive">Rejeitada</Badge>}
+                          </div>
                           <p className="text-sm text-muted-foreground">
                             {request.profiles?.email}
                           </p>
@@ -930,46 +1054,50 @@ const AdminPanel = () => {
                             </div>
                           )}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="gap-2"
-                            onClick={() => approveRenewalRequest(request)}
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                            Aprovar
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button size="sm" variant="destructive" className="gap-2">
-                                <XCircle className="w-4 h-4" />
-                                Rejeitar
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
+                        {request.status === "pending" && (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="gap-2"
+                              onClick={() => approveRenewalRequest(request)}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                              Aprovar
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button size="sm" variant="destructive" className="gap-2">
+                                  <XCircle className="w-4 h-4" />
                                   Rejeitar
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
+                                    Rejeitar
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </CardContent>
             </Card>
           </TabsContent>
+
         </Tabs>
       </div>
 
