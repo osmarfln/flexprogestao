@@ -1081,15 +1081,42 @@ const AdminPanel = () => {
                         </div>
                         {request.status === "pending" && (
                           <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="default"
-                              className="gap-2"
-                              onClick={() => approveRenewalRequest(request)}
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                              Aprovar
-                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button size="sm" variant="default" className="gap-2">
+                                  <CheckCircle className="w-4 h-4" />
+                                  Aprovar
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Confirmar aprovação</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Aprovar a renovação de {request.profiles?.full_name || request.profiles?.email}? Isto autorizará o usuário e criará o registro de pagamento.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <div className="space-y-2">
+                                  <Label htmlFor={`note-${request.id}`}>Observação (opcional)</Label>
+                                  <Textarea
+                                    id={`note-${request.id}`}
+                                    placeholder="Ex.: comprovante conferido, valor OK..."
+                                    value={approveNotes[request.id] || ""}
+                                    onChange={(e) =>
+                                      setApproveNotes((prev) => ({ ...prev, [request.id]: e.target.value }))
+                                    }
+                                    rows={3}
+                                  />
+                                </div>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => approveRenewalRequest(request, approveNotes[request.id])}
+                                  >
+                                    Confirmar aprovação
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button size="sm" variant="destructive" className="gap-2">
@@ -1101,13 +1128,39 @@ const AdminPanel = () => {
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
+                                    Informe o motivo da rejeição da solicitação de {request.profiles?.full_name || request.profiles?.email}. Este registro ficará salvo no histórico.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
+                                <div className="space-y-2">
+                                  <Label htmlFor={`reason-${request.id}`}>
+                                    Motivo <span className="text-destructive">*</span>
+                                  </Label>
+                                  <Textarea
+                                    id={`reason-${request.id}`}
+                                    placeholder="Ex.: comprovante ilegível, valor divergente, pagamento não localizado..."
+                                    value={rejectReasons[request.id] || ""}
+                                    onChange={(e) =>
+                                      setRejectReasons((prev) => ({ ...prev, [request.id]: e.target.value }))
+                                    }
+                                    rows={3}
+                                    required
+                                  />
+                                </div>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
-                                    Rejeitar
+                                  <AlertDialogAction
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    onClick={(e) => {
+                                      const reason = rejectReasons[request.id] || "";
+                                      if (!reason.trim() || reason.trim().length < 3) {
+                                        e.preventDefault();
+                                        toast.error("Informe o motivo (mínimo 3 caracteres).");
+                                        return;
+                                      }
+                                      rejectRenewalRequest(request.id, reason);
+                                    }}
+                                  >
+                                    Confirmar rejeição
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
