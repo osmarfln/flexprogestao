@@ -428,7 +428,7 @@ const FinancialCenter = () => {
                 <BarChart2 className="h-5 w-5 text-primary" />
                 Principais Índices Mundiais
               </CardTitle>
-              <CardDescription className="text-xs">EUA · Europa · Ásia — dados em tempo real via brapi.dev</CardDescription>
+              <CardDescription className="text-xs">EUA · Europa · Ásia — dados em tempo real via Yahoo Finance</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
