@@ -657,13 +657,13 @@ const FinancialCenter = () => {
 
             <div className="grid md:grid-cols-2 gap-4">
               {[
-                { title: "Maiores Altas", items: topGainers, color: "emerald", Icon: TrendingUp, empty: "Nenhum ativo em alta neste pregão." },
-                { title: "Maiores Baixas", items: topLosers, color: "red", Icon: TrendingDown, empty: "Nenhum ativo em queda neste pregão." },
-              ].map(({ title, items, color, Icon, empty }) => (
-                <Card key={title} className={`bg-gradient-to-br from-${color}-950/40 to-slate-900/60 border-${color}-500/30 shadow-xl overflow-hidden backdrop-blur-sm`}>
+                { title: "Maiores Altas", items: topGainers, isUp: true, Icon: TrendingUp, empty: "Nenhum ativo em alta neste pregão." },
+                { title: "Maiores Baixas", items: topLosers, isUp: false, Icon: TrendingDown, empty: "Nenhum ativo em queda neste pregão." },
+              ].map(({ title, items, isUp, Icon, empty }) => (
+                <Card key={title} className={`bg-gradient-to-br ${isUp ? "from-emerald-950/40 border-emerald-500/30" : "from-red-950/40 border-red-500/30"} to-slate-900/60 shadow-xl overflow-hidden backdrop-blur-sm`}>
                   <CardHeader className="pb-3">
                     <CardTitle className={`flex items-center gap-2 text-base font-black uppercase tracking-tight text-white`}>
-                      <Icon className={`h-5 w-5 text-${color}-400`} />
+                      <Icon className={`h-5 w-5 ${isUp ? "text-emerald-400" : "text-red-400"}`} />
                       {title}
                     </CardTitle>
                     <CardDescription className="text-xs flex items-center justify-between">
@@ -679,10 +679,10 @@ const FinancialCenter = () => {
                     ) : (
                       <ul className="space-y-2">
                         {items.map((i, idx) => (
-                          <li key={i.key} className={`p-3 rounded-lg bg-${color}-500/5 border border-${color}-500/10 hover:bg-${color}-500/10 transition-colors`}>
+                          <li key={i.key} className={`p-3 rounded-lg border transition-colors ${isUp ? "bg-emerald-500/5 border-emerald-500/10 hover:bg-emerald-500/10" : "bg-red-500/5 border-red-500/10 hover:bg-red-500/10"}`}>
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-start gap-3 min-w-0 flex-1">
-                                <span className={`text-[11px] font-black text-${color}-400 w-6 pt-0.5`}>#{idx + 1}</span>
+                                <span className={`text-[11px] font-black w-6 pt-0.5 ${isUp ? "text-emerald-400" : "text-red-400"}`}>#{idx + 1}</span>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <p className="text-sm font-bold text-white truncate">{i.label}</p>
