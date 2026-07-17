@@ -243,7 +243,63 @@ export class AudioRecorder {
     return (Date.now() - this.startTime) / 1000;
   }
 
+  private startVAD(options: StartRecordingOptions) {
+    const threshold = options.silenceThreshold ?? 0.015;
+    const silenceDurationMs = options.silenceDurationMs ?? 1500;
+    const minSpeechMs = options.minSpeechMs ?? 800;
+
+    try {
+      const AC: typeof AudioContext = (window as any).AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AC();
+      this.vadContext = ctx;
+      const source = ctx.createMediaStreamSource(this.stream!);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      let speechStart = 0;
+      let silenceStart = 0;
+      this.silenceTriggered = false;
+
+      const tick = () => {
+        if (!this.vadContext || this.silenceTriggered) return;
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        options.onLevel?.(Math.min(1, rms * 6));
+
+        const now = Date.now();
+        if (rms > threshold) {
+          if (!speechStart) speechStart = now;
+          silenceStart = 0;
+        } else if (speechStart && now - speechStart > minSpeechMs) {
+          if (!silenceStart) silenceStart = now;
+          else if (now - silenceStart > silenceDurationMs) {
+            this.silenceTriggered = true;
+            options.onSilence?.();
+            return;
+          }
+        }
+        this.vadRaf = requestAnimationFrame(tick);
+      };
+      this.vadRaf = requestAnimationFrame(tick);
+    } catch (e) {
+      console.warn('VAD indisponível:', e);
+    }
+  }
+
+  private stopVAD() {
+    if (this.vadRaf) cancelAnimationFrame(this.vadRaf);
+    this.vadRaf = null;
+    if (this.vadContext) {
+      this.vadContext.close().catch(() => {});
+      this.vadContext = null;
+    }
+  }
+
   private cleanup() {
+    this.stopVAD();
     if (this.stream) {
       this.stream.getTracks().forEach(track => track.stop());
       this.stream = null;
