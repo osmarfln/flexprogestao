@@ -172,6 +172,7 @@ export type Database = {
       }
       subscription_renewal_requests: {
         Row: {
+          admin_notes: string | null
           attachment_path: string | null
           id: string
           notes: string | null
@@ -182,6 +183,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          admin_notes?: string | null
           attachment_path?: string | null
           id?: string
           notes?: string | null
@@ -192,6 +194,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          admin_notes?: string | null
           attachment_path?: string | null
           id?: string
           notes?: string | null

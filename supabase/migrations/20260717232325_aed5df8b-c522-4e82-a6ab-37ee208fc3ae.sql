@@ -1,0 +1,1 @@
+ALTER TABLE public.subscription_renewal_requests ADD COLUMN IF NOT EXISTS admin_notes text;

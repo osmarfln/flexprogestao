@@ -12,6 +12,8 @@ import { ArrowLeft, Users, DollarSign, TrendingUp, Shield, Eye, Trash2, CreditCa
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { format, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Footer } from "@/components/Footer";
@@ -97,6 +99,9 @@ const AdminPanel = () => {
   });
 
   const [pendingRenewalsCount, setPendingRenewalsCount] = useState(0);
+  const [activeSubscriptions, setActiveSubscriptions] = useState(0);
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [approveNotes, setApproveNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     checkAdminAccess();
@@ -223,6 +228,18 @@ const AdminPanel = () => {
         ?.filter((t) => t.tipo === "despesa")
         .reduce((acc, t) => acc + Number(t.valor), 0) || 0;
 
+      // Active subscriptions (based on latest payment expires_at >= today)
+      const nowIso = new Date();
+      const latestByUser = new Map<string, string>();
+      (paymentsData || []).forEach((p: any) => {
+        if (!latestByUser.has(p.user_id)) latestByUser.set(p.user_id, p.expires_at);
+      });
+      let activeCount = 0;
+      latestByUser.forEach((exp) => {
+        if (new Date(exp) >= nowIso) activeCount += 1;
+      });
+      setActiveSubscriptions(activeCount);
+
       setStats({
         totalUsers: profilesData?.length || 0,
         authorizedUsers: profilesData?.filter((p) => p.authorized).length || 0,
@@ -334,7 +351,7 @@ const AdminPanel = () => {
     }
   };
 
-  const approveRenewalRequest = async (request: RenewalRequest) => {
+  const approveRenewalRequest = async (request: RenewalRequest, adminNote?: string) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -369,6 +386,7 @@ const AdminPanel = () => {
           status: "approved",
           processed_by: user.id,
           processed_at: new Date().toISOString(),
+          admin_notes: adminNote?.trim() || `Aprovada pelo admin em ${new Date().toLocaleString('pt-BR')}`,
         })
         .eq("id", request.id);
 
@@ -381,6 +399,10 @@ const AdminPanel = () => {
         .eq("user_id", request.user_id);
 
       toast.success(`Renovação ${isAnnual ? 'Anual' : 'Mensal'} aprovada com sucesso!`);
+      setApproveNotes((prev) => {
+        const { [request.id]: _, ...rest } = prev;
+        return rest;
+      });
       await Promise.all([loadData(), loadSubscriptionPayments(), loadRenewalRequests()]);
     } catch (error) {
       console.error("Error approving renewal:", error);
@@ -388,8 +410,12 @@ const AdminPanel = () => {
     }
   };
 
-  const rejectRenewalRequest = async (requestId: string) => {
+  const rejectRenewalRequest = async (requestId: string, reason: string) => {
     try {
+      if (!reason || reason.trim().length < 3) {
+        toast.error("Informe o motivo da rejeição (mínimo 3 caracteres).");
+        return;
+      }
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
@@ -399,12 +425,17 @@ const AdminPanel = () => {
           status: "rejected",
           processed_by: user.id,
           processed_at: new Date().toISOString(),
+          admin_notes: reason.trim(),
         })
         .eq("id", requestId);
 
       if (error) throw error;
 
       toast.success("Solicitação rejeitada");
+      setRejectReasons((prev) => {
+        const { [requestId]: _, ...rest } = prev;
+        return rest;
+      });
       await loadRenewalRequests();
     } catch (error) {
       console.error("Error rejecting renewal:", error);
@@ -595,31 +626,25 @@ const AdminPanel = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Receitas Totais</CardTitle>
-              <TrendingUp className="w-4 h-4 text-green-500" />
+              <CardTitle className="text-sm font-medium">Assinaturas Ativas</CardTitle>
+              <CheckCircle className="w-4 h-4 text-green-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(stats.totalRevenue)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                De todos os usuários
-              </p>
+              <div className="text-2xl font-bold text-green-600">{activeSubscriptions}</div>
+              <p className="text-xs text-muted-foreground">Usuários com plano vigente</p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={pendingRenewalsCount > 0 ? "border-destructive/50" : ""}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Despesas Totais</CardTitle>
-              <DollarSign className="w-4 h-4 text-red-500" />
+              <CardTitle className="text-sm font-medium">Renovações Pendentes</CardTitle>
+              <Bell className={`w-4 h-4 ${pendingRenewalsCount > 0 ? "text-destructive animate-pulse" : "text-muted-foreground"}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {formatCurrency(stats.totalExpenses)}
+              <div className={`text-2xl font-bold ${pendingRenewalsCount > 0 ? "text-destructive" : ""}`}>
+                {pendingRenewalsCount}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {stats.totalTransactions} transações
-              </p>
+              <p className="text-xs text-muted-foreground">Aguardando aprovação</p>
             </CardContent>
           </Card>
         </div>
@@ -627,9 +652,14 @@ const AdminPanel = () => {
         {/* Tabs for Operations, Users, Subscriptions and Renewals */}
         <Tabs defaultValue="operations" className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-2xl">
-            <TabsTrigger value="operations" className="flex items-center gap-2">
+            <TabsTrigger value="operations" className="flex items-center gap-2 relative">
               <Activity className="w-4 h-4" />
               Operações
+              {pendingRenewalsCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center animate-pulse">
+                  {pendingRenewalsCount}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="users" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
@@ -1056,15 +1086,42 @@ const AdminPanel = () => {
                         </div>
                         {request.status === "pending" && (
                           <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="default"
-                              className="gap-2"
-                              onClick={() => approveRenewalRequest(request)}
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                              Aprovar
-                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button size="sm" variant="default" className="gap-2">
+                                  <CheckCircle className="w-4 h-4" />
+                                  Aprovar
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Confirmar aprovação</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Aprovar a renovação de {request.profiles?.full_name || request.profiles?.email}? Isto autorizará o usuário e criará o registro de pagamento.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <div className="space-y-2">
+                                  <Label htmlFor={`note-${request.id}`}>Observação (opcional)</Label>
+                                  <Textarea
+                                    id={`note-${request.id}`}
+                                    placeholder="Ex.: comprovante conferido, valor OK..."
+                                    value={approveNotes[request.id] || ""}
+                                    onChange={(e) =>
+                                      setApproveNotes((prev) => ({ ...prev, [request.id]: e.target.value }))
+                                    }
+                                    rows={3}
+                                  />
+                                </div>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => approveRenewalRequest(request, approveNotes[request.id])}
+                                  >
+                                    Confirmar aprovação
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button size="sm" variant="destructive" className="gap-2">
@@ -1076,13 +1133,39 @@ const AdminPanel = () => {
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Rejeitar Solicitação</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Tem certeza que deseja rejeitar esta solicitação de renovação de {request.profiles?.full_name || request.profiles?.email}?
+                                    Informe o motivo da rejeição da solicitação de {request.profiles?.full_name || request.profiles?.email}. Este registro ficará salvo no histórico.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
+                                <div className="space-y-2">
+                                  <Label htmlFor={`reason-${request.id}`}>
+                                    Motivo <span className="text-destructive">*</span>
+                                  </Label>
+                                  <Textarea
+                                    id={`reason-${request.id}`}
+                                    placeholder="Ex.: comprovante ilegível, valor divergente, pagamento não localizado..."
+                                    value={rejectReasons[request.id] || ""}
+                                    onChange={(e) =>
+                                      setRejectReasons((prev) => ({ ...prev, [request.id]: e.target.value }))
+                                    }
+                                    rows={3}
+                                    required
+                                  />
+                                </div>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => rejectRenewalRequest(request.id)}>
-                                    Rejeitar
+                                  <AlertDialogAction
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    onClick={(e) => {
+                                      const reason = rejectReasons[request.id] || "";
+                                      if (!reason.trim() || reason.trim().length < 3) {
+                                        e.preventDefault();
+                                        toast.error("Informe o motivo (mínimo 3 caracteres).");
+                                        return;
+                                      }
+                                      rejectRenewalRequest(request.id, reason);
+                                    }}
+                                  >
+                                    Confirmar rejeição
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
