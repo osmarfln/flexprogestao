@@ -20,7 +20,8 @@ interface CurrencyRates {
   [key: string]: number | undefined;
 }
 
-interface IndexData { value: number; change: number; name?: string; desc?: string; }
+interface IndexData { value: number; change: number; previousClose?: number; dayHigh?: number; dayLow?: number; name?: string; desc?: string; }
+interface CryptoDetail { high24h: number; low24h: number; marketCap: number; volume24h: number; }
 
 const CURRENCIES = [
   { code: "BRL", name: "Real Brasileiro", flag: "🇧🇷" },
