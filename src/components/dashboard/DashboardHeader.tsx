@@ -12,6 +12,7 @@ import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Cloc
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { AppearanceMenu } from "@/components/AppearanceMenu";
+import { NotificationsBell } from "@/components/NotificationsBell";
 import { useAppearance } from "@/hooks/useAppearance";
 
 
@@ -270,6 +271,7 @@ export const DashboardHeader = ({
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline">Novo</span>
             </Button>
+            <NotificationsBell />
             <AppearanceMenu />
 
             <Button 
@@ -295,6 +297,7 @@ export const DashboardHeader = ({
 
           {/* Mobile dropdown menu */}
           <div className="flex md:hidden items-center gap-2">
+            <NotificationsBell />
             <AppearanceMenu />
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9">
               <Plus className="h-4 w-4" />
