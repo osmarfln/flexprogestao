@@ -5,6 +5,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const YAHOO_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
+
 const formatDateBCB = (date: Date): string => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -20,9 +22,8 @@ const getPTAXRate = async (currency: string, date: Date): Promise<number> => {
     if (!response.ok) return 0;
     const data = await response.json();
     if (data.value && data.value.length > 0) {
-      const cotacao = data.value[0];
-      const avg = (cotacao.cotacaoCompra + cotacao.cotacaoVenda) / 2;
-      return Number(avg.toFixed(4));
+      const c = data.value[0];
+      return Number(((c.cotacaoCompra + c.cotacaoVenda) / 2).toFixed(4));
     }
   } catch (e) {
     console.warn(`⚠️ PTAX error for ${currency}:`, e);
@@ -33,20 +34,15 @@ const getPTAXRate = async (currency: string, date: Date): Promise<number> => {
 const getLatestPTAXRates = async (): Promise<{ rates: Record<string, number>; referenceDate: string }> => {
   const ptaxCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF'];
   const today = new Date();
-
   for (let daysBack = 0; daysBack <= 7; daysBack++) {
     const date = new Date(today);
     date.setDate(today.getDate() - daysBack);
     const dow = date.getDay();
     if (dow === 0 || dow === 6) continue;
-
     const results = await Promise.all(ptaxCurrencies.map(c => getPTAXRate(c, date)));
     const rateMap: Record<string, number> = {};
     ptaxCurrencies.forEach((c, i) => { rateMap[c] = results[i]; });
-
-    if (rateMap.USD > 0) {
-      return { rates: rateMap, referenceDate: formatDateBCB(date) };
-    }
+    if (rateMap.USD > 0) return { rates: rateMap, referenceDate: formatDateBCB(date) };
   }
   return { rates: {}, referenceDate: '' };
 };
@@ -68,60 +64,81 @@ const getFallbackRates = async (): Promise<Record<string, number>> => {
   } catch { return {}; }
 };
 
-// Multiple cryptos + 24h change from CoinGecko
-const getCryptoRates = async (): Promise<{ rates: Record<string, number>; changes: Record<string, number> }> => {
+// Enriched crypto data via CoinGecko /coins/markets
+const getCryptoRates = async (): Promise<{
+  rates: Record<string, number>;
+  changes: Record<string, number>;
+  details: Record<string, { high24h: number; low24h: number; marketCap: number; volume24h: number }>;
+}> => {
   const rates: Record<string, number> = {};
   const changes: Record<string, number> = {};
+  const details: Record<string, { high24h: number; low24h: number; marketCap: number; volume24h: number }> = {};
   try {
     const ids = "bitcoin,ethereum,solana,binancecoin,ripple,cardano,dogecoin";
     const res = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=brl&include_24hr_change=true`,
-      { signal: AbortSignal.timeout(8000) }
+      `https://api.coingecko.com/api/v3/coins/markets?vs_currency=brl&ids=${ids}&price_change_percentage=24h`,
+      { signal: AbortSignal.timeout(9000) }
     );
-    if (!res.ok) return { rates, changes };
-    const d = await res.json();
+    if (!res.ok) return { rates, changes, details };
+    const d = await res.json() as Array<any>;
     const map: Record<string, string> = {
-      BTC: "bitcoin", ETH: "ethereum", SOL: "solana",
-      BNB: "binancecoin", XRP: "ripple", ADA: "cardano", DOGE: "dogecoin",
+      bitcoin: "BTC", ethereum: "ETH", solana: "SOL",
+      binancecoin: "BNB", ripple: "XRP", cardano: "ADA", dogecoin: "DOGE",
     };
-    for (const [code, id] of Object.entries(map)) {
-      if (d[id]?.brl) {
-        rates[code] = d[id].brl;
-        changes[code] = d[id].brl_24h_change || 0;
-      }
+    for (const item of d) {
+      const code = map[item.id];
+      if (!code) continue;
+      rates[code] = item.current_price || 0;
+      changes[code] = item.price_change_percentage_24h || 0;
+      details[code] = {
+        high24h: item.high_24h || 0,
+        low24h: item.low_24h || 0,
+        marketCap: item.market_cap || 0,
+        volume24h: item.total_volume || 0,
+      };
     }
   } catch (e) { console.warn("Crypto fetch err:", e); }
-  return { rates, changes };
+  return { rates, changes, details };
 };
 
-// Global indices from brapi.dev
-const getIndices = async (): Promise<Record<string, { value: number; change: number }>> => {
+// Yahoo Finance chart endpoint — no auth required
+const getYahooQuote = async (symbol: string): Promise<{ value: number; change: number; previousClose: number; dayHigh: number; dayLow: number } | null> => {
   try {
-    const tickers = [
-      "^BVSP", "^GSPC", "^IXIC", "^DJI",
-      "BOVA11.SA", "XFIX11.SA", "SMAL11.SA",
-      "^FTSE", "^GDAXI", "^FCHI", "^N225", "^HSI", "^STOXX50E",
-    ].join(",");
-    const res = await fetch(
-      `https://brapi.dev/api/quote/${tickers}?fundamental=false`,
-      { signal: AbortSignal.timeout(10000) }
-    );
-    if (!res.ok) return {};
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
+      headers: { "User-Agent": YAHOO_UA, "Accept": "application/json" },
+    });
+    if (!res.ok) return null;
     const data = await res.json();
-    const results: Record<string, { value: number; change: number }> = {};
-    if (data?.results) {
-      for (const item of data.results) {
-        results[item.symbol] = {
-          value: item.regularMarketPrice || 0,
-          change: item.regularMarketChangePercent || 0,
-        };
-      }
-    }
-    return results;
+    const meta = data?.chart?.result?.[0]?.meta;
+    if (!meta) return null;
+    const value = meta.regularMarketPrice ?? 0;
+    const prev = meta.chartPreviousClose ?? meta.previousClose ?? value;
+    const change = prev > 0 ? ((value - prev) / prev) * 100 : 0;
+    return {
+      value,
+      change,
+      previousClose: prev,
+      dayHigh: meta.regularMarketDayHigh ?? 0,
+      dayLow: meta.regularMarketDayLow ?? 0,
+    };
   } catch (e) {
-    console.warn("Indices error:", e);
-    return {};
+    console.warn(`Yahoo error for ${symbol}:`, e);
+    return null;
   }
+};
+
+const getIndices = async (): Promise<Record<string, { value: number; change: number; previousClose: number; dayHigh: number; dayLow: number }>> => {
+  const symbols = [
+    "^BVSP", "^GSPC", "^IXIC", "^DJI",
+    "BOVA11.SA", "XFIX11.SA", "SMAL11.SA",
+    "^FTSE", "^GDAXI", "^FCHI", "^N225", "^HSI", "^STOXX50E",
+  ];
+  const results = await Promise.all(symbols.map(async s => [s, await getYahooQuote(s)] as const));
+  const out: Record<string, any> = {};
+  for (const [sym, data] of results) if (data) out[sym] = data;
+  return out;
 };
 
 serve(async (req) => {
@@ -135,14 +152,14 @@ serve(async (req) => {
     ]);
 
     let { rates, referenceDate } = ptaxResult;
-    let source = "PTAX (Banco Central) + CoinGecko + brapi.dev";
+    let source = "PTAX (Banco Central) + CoinGecko + Yahoo Finance";
 
     const missing = ['ARS', 'MXN', 'CNY'].filter(c => !rates[c] || rates[c] === 0);
     if (!rates.USD || rates.USD === 0) {
       const fb = await getFallbackRates();
       if (Object.keys(fb).length > 0) {
         rates = fb;
-        source = "ExchangeRate-API + CoinGecko + brapi.dev";
+        source = "ExchangeRate-API + CoinGecko + Yahoo Finance";
         referenceDate = formatDateBCB(new Date());
       } else {
         throw new Error("Nenhuma fonte de cotações disponível");
@@ -158,6 +175,7 @@ serve(async (req) => {
       JSON.stringify({
         rates: finalRates,
         cryptoChanges: crypto.changes,
+        cryptoDetails: crypto.details,
         indices,
         timestamp: new Date().toISOString(),
         source,
