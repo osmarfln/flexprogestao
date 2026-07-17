@@ -221,11 +221,36 @@ const FinancialCenter = () => {
         ) : <Badge variant="outline" className="text-[10px] h-5 opacity-50">—</Badge>}
       </div>
       <p className="text-3xl font-black mt-3 text-white tracking-tighter drop-shadow-md relative z-10">
-        {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : "—"}
+        {data ? data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
       </p>
+      {data && (data.dayHigh || data.dayLow) ? (
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5 text-[9px] font-mono relative z-10">
+          <span className="text-emerald-400">▲ {data.dayHigh?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
+          <span className="text-red-400">▼ {data.dayLow?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) || "—"}</span>
+          {data.previousClose ? (
+            <span className="text-muted-foreground">Fech. ant. {data.previousClose.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
+          ) : null}
+        </div>
+      ) : null}
       <p className="text-[9px] text-muted-foreground mt-1 font-mono font-bold uppercase tracking-tighter opacity-70 relative z-10">{symbol}</p>
     </div>
   );
+
+  // Ranking maiores altas/baixas
+  const INDEX_LABELS: Record<string, string> = {
+    "^BVSP": "IBOVESPA", "XFIX11.SA": "IFIX", "BOVA11.SA": "BOVA11", "SMAL11.SA": "SMAL11",
+    "^GSPC": "S&P 500", "^IXIC": "NASDAQ", "^DJI": "DOW JONES",
+    "^FTSE": "FTSE 100", "^GDAXI": "DAX", "^FCHI": "CAC 40",
+    "^STOXX50E": "EURO STOXX 50", "^N225": "NIKKEI 225", "^HSI": "HANG SENG",
+  };
+  const sortedIndices = useMemo(() => {
+    return Object.entries(indices)
+      .map(([sym, d]) => ({ sym, label: INDEX_LABELS[sym] || sym, ...d }))
+      .sort((a, b) => b.change - a.change);
+  }, [indices]);
+  const topGainers = sortedIndices.filter(i => i.change > 0).slice(0, 5);
+  const topLosers = [...sortedIndices].filter(i => i.change < 0).sort((a, b) => a.change - b.change).slice(0, 5);
+
 
   const [profile, setProfile] = useState<any>(null);
 
