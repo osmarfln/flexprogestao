@@ -8,9 +8,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign } from "lucide-react";
+import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign, Palette } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { AppearanceMenu } from "@/components/AppearanceMenu";
+import { useAppearance } from "@/hooks/useAppearance";
+
 
 interface DashboardHeaderProps {
   onSignOut: () => void;
@@ -267,6 +270,8 @@ export const DashboardHeader = ({
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline">Novo</span>
             </Button>
+            <AppearanceMenu />
+
             <Button 
               onClick={onSignOut} 
               variant="ghost" 
@@ -290,9 +295,11 @@ export const DashboardHeader = ({
 
           {/* Mobile dropdown menu */}
           <div className="flex md:hidden items-center gap-2">
+            <AppearanceMenu />
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9">
               <Plus className="h-4 w-4" />
             </Button>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="h-9">

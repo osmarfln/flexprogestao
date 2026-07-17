@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { AppearanceProvider } from "@/hooks/useAppearance";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import AdminPanel from "./pages/AdminPanel";
@@ -20,12 +22,14 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <InstallPrompt />
-      <BrowserRouter>
-        <AuthProvider>
+    <AppearanceProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <InstallPrompt />
+        <BrowserRouter>
+          <AuthProvider>
+
           <Routes>
             <Route 
               path="/" 
@@ -75,8 +79,10 @@ const App = () => (
           </Routes>
         </AuthProvider>
       </BrowserRouter>
-    </TooltipProvider>
+      </TooltipProvider>
+    </AppearanceProvider>
   </QueryClientProvider>
 );
+
 
 export default App;
