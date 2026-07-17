@@ -343,10 +343,32 @@ const FinancialCenter = () => {
               <h1 className="text-xl md:text-2xl font-bold text-foreground">Centro Financeiro</h1>
               <p className="text-xs text-muted-foreground">Cotações em tempo real · Bolsas · Conversão de moedas</p>
             </div>
-            <Button onClick={() => loadCurrencyRates(true)} disabled={isLoadingRates} size="sm" variant="outline" className="ml-auto">
-              <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
-              Atualizar
-            </Button>
+            <div className="ml-auto flex items-center gap-2 flex-wrap">
+              <button
+                onClick={() => setAutoRefresh(v => !v)}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all ${autoRefresh ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400" : "bg-muted/20 border-border/40 text-muted-foreground hover:text-white"}`}
+                title={autoRefresh ? "Atualização automática ativa" : "Atualização automática pausada"}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${autoRefresh ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground"}`} />
+                Auto {autoRefresh ? "ON" : "OFF"}
+              </button>
+              {autoRefresh && (
+                <select
+                  value={refreshInterval}
+                  onChange={(e) => setRefreshInterval(Number(e.target.value))}
+                  className="text-[10px] font-mono bg-muted/20 border border-border/40 rounded-full px-2 py-1 text-white outline-none hover:border-primary/50"
+                >
+                  <option value={15}>15s</option>
+                  <option value={30}>30s</option>
+                  <option value={60}>1min</option>
+                  <option value={300}>5min</option>
+                </select>
+              )}
+              <Button onClick={() => loadCurrencyRates(true)} disabled={isLoadingRates} size="sm" variant="outline">
+                <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
+                Atualizar
+              </Button>
+            </div>
 
           </div>
         </div>
