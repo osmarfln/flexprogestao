@@ -432,6 +432,7 @@ const FinancialCenter = () => {
                   <option value={300}>5min</option>
                 </select>
               )}
+              <PriceAlertsManager assets={alertAssets} />
               <Button onClick={() => loadCurrencyRates(true)} disabled={isLoadingRates} size="sm" variant="outline">
                 <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingRates ? "animate-spin" : ""}`} />
                 Atualizar
