@@ -126,6 +126,8 @@ const FinancialCenter = () => {
       setLastUpdate(new Date(data.timestamp).toLocaleString('pt-BR'));
       setReferenceDate(data.referenceDate || "");
       setSource(data.source || "");
+      // Verificar alertas configurados pelo usuário
+      checkPriceAlerts(data.indices || {}, data.cryptoDetails || {}, data.cryptoChanges || {});
       if (showToast) toast.success("Cotações atualizadas!");
     } catch {
       if (showToast) toast.error("Erro ao carregar cotações");
@@ -133,6 +135,71 @@ const FinancialCenter = () => {
       setIsLoadingRates(false);
     }
   };
+
+  const checkPriceAlerts = async (
+    indicesData: Record<string, any>,
+    cryptoData: Record<string, any>,
+    cryptoChg: Record<string, number>,
+  ) => {
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user) return;
+      const { data: alerts } = await supabase
+        .from("price_alerts")
+        .select("*")
+        .eq("enabled", true);
+      if (!alerts?.length) return;
+
+      // Buscar notificações recentes (últimas 6h) para evitar spam
+      const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+      const { data: recent } = await supabase
+        .from("financial_notifications")
+        .select("alert_id")
+        .gte("created_at", sixHoursAgo);
+      const recentIds = new Set((recent || []).map((r: any) => r.alert_id));
+
+      const rows: any[] = [];
+      for (const a of alerts as any[]) {
+        if (recentIds.has(a.id)) continue;
+        let variation: number | null = null;
+        let price: number | null = null;
+        if (a.asset_type === "index") {
+          const info = indicesData[a.asset_symbol];
+          if (info) { variation = Number(info.change); price = Number(info.value); }
+        } else {
+          const info = cryptoData[a.asset_symbol];
+          variation = info ? Number(info.change24h) : (cryptoChg[a.asset_symbol] ?? null);
+          price = info ? Number(info.price) : null;
+        }
+        if (variation === null || isNaN(variation)) continue;
+        const abs = Math.abs(variation);
+        const th = Number(a.threshold_percent);
+        if (abs < th) continue;
+        const dir = variation >= 0 ? "up" : "down";
+        if (a.direction !== "both" && a.direction !== dir) continue;
+
+        rows.push({
+          user_id: user.user.id,
+          alert_id: a.id,
+          asset_symbol: a.asset_symbol,
+          asset_name: a.asset_name,
+          asset_type: a.asset_type,
+          variation_percent: variation,
+          threshold_percent: th,
+          direction: dir,
+          price,
+          message: `${dir === "up" ? "🚀 Alta" : "⚠️ Queda"} de ${Math.abs(variation).toFixed(2)}% (limite ${th}%)${price ? ` — cotação atual: ${price.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}` : ""}`,
+        });
+      }
+      if (rows.length) {
+        await supabase.from("financial_notifications").insert(rows);
+      }
+    } catch (e) {
+      console.error("checkPriceAlerts", e);
+    }
+  };
+
+
 
   const convertCurrency = () => {
     if (!rates || !amount) return;
