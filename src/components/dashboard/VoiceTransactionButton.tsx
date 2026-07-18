@@ -63,18 +63,24 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       const recorder = new AudioRecorder();
       await recorder.startRecording({
         onSilence: () => {
-          // Auto-envio ao detectar fim da fala
           stopAndProcess();
         },
         silenceDurationMs: 1400,
         minSpeechMs: 700,
       });
       recorderRef.current = recorder;
+
+      // Transcrição ao vivo (Web Speech API) — apenas visual, sem afetar o envio
+      setLiveText("");
+      try {
+        const sr = new SpeechRecognizer();
+        sr.startLive((text) => setLiveText(text));
+        speechRef.current = sr;
+      } catch {
+        // Navegador sem Web Speech — só mostra "Ouvindo..."
+      }
+
       setState('recording');
-      toast.info('🎤 Ouvindo...', {
-        description: 'Fale o comando. Vou enviar sozinho quando você parar.',
-        duration: 3000,
-      });
     } catch (error: any) {
       console.error('❌ Erro ao iniciar gravação:', error);
       toast.error('Não foi possível acessar o microfone', {
