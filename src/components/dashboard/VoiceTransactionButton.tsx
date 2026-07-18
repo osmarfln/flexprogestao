@@ -47,8 +47,8 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
         const status = await navigator.permissions?.query({ name: 'microphone' as PermissionName });
         if (status?.state === 'denied') {
           toast.error('Microfone bloqueado', {
-            description: 'Toque no cadeado 🔒 ao lado do endereço → Permissões → ative o Microfone e recarregue.',
-            duration: 8000,
+            description: getPermissionInstructions(),
+            duration: 12000,
           });
           setState('idle');
           return;
