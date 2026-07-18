@@ -25,6 +25,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmailNotificationsCard } from "@/components/EmailNotificationsCard";
 
 interface ProfileData {
   full_name: string | null;
@@ -395,6 +396,8 @@ const UserProfile = () => {
               </div>
             </CardContent>
           </Card>
+
+          <EmailNotificationsCard />
 
           {/* Business Logo Card */}
           <Card className="bg-card/50 backdrop-blur-sm border-border shadow-sm">

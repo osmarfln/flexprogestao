@@ -203,6 +203,43 @@ const FinancialCenter = () => {
       }
       if (rows.length) {
         await supabase.from("financial_notifications").insert(rows);
+        // Disparo de e-mail (opt-in via profiles.email_alerts_enabled + notification_email)
+        try {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("notification_email, email_alerts_enabled")
+            .eq("user_id", user.user.id)
+            .maybeSingle();
+          const to = (profile as any)?.notification_email as string | undefined;
+          const enabled = (profile as any)?.email_alerts_enabled !== false;
+          if (enabled && to) {
+            const origin = window.location.origin;
+            await Promise.all(
+              rows.map((r) =>
+                supabase.functions.invoke("send-transactional-email", {
+                  body: {
+                    templateName: "financial-alert",
+                    recipientEmail: to,
+                    idempotencyKey: `alert-${r.alert_id}-${new Date().toISOString().slice(0, 13)}`,
+                    templateData: {
+                      assetName: r.asset_name,
+                      assetSymbol: r.asset_symbol,
+                      assetType: r.asset_type,
+                      variationPercent: r.variation_percent,
+                      thresholdPercent: r.threshold_percent,
+                      direction: r.direction,
+                      price: r.price,
+                      message: r.message,
+                      appUrl: `${origin}/financial-center`,
+                    },
+                  },
+                }),
+              ),
+            );
+          }
+        } catch (err) {
+          console.warn("email alert send failed", err);
+        }
       }
     } catch (e) {
       console.error("checkPriceAlerts", e);
