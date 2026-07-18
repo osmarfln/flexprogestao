@@ -47,7 +47,7 @@ serve(async (req) => {
     form.append('model', 'openai/gpt-4o-mini-transcribe');
     form.append('file', fileBlob, `recording.${ext}`);
     form.append('language', 'pt');
-    form.append('prompt', 'Comando financeiro em português brasileiro: valores em reais, categorias como alimentação, transporte, saúde, salário, freelance. Exemplos: "gastei 50 reais no mercado", "recebi 1200 de salário", "paguei 89,90 da netflix".');
+    form.append('prompt', 'Comando financeiro em português brasileiro: valores em reais, formas de pagamento (Pix, dinheiro, cartão de crédito, cartão de débito, boleto, TED, DOC, em espécie, à vista), categorias como alimentação, transporte, saúde, salário, freelance. Exemplos: "recebi 40 reais em dinheiro", "paguei 89,90 no pix", "gastei 200 no cartão de crédito", "recebi 1200 de salário via ted".');
 
     const transcriptionResponse = await fetch('https://ai.gateway.lovable.dev/v1/audio/transcriptions', {
       method: 'POST',
