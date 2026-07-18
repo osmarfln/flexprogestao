@@ -18,6 +18,7 @@ import PagarMensalidade from "./pages/PagarMensalidade";
 import UserProfile from "./pages/UserProfile";
 import TrialExpired from "./pages/TrialExpired";
 import PortfolioSimulator from "./pages/PortfolioSimulator";
+import Unsubscribe from "./pages/Unsubscribe";
 
 const queryClient = new QueryClient();
 
