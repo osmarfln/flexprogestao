@@ -12,6 +12,7 @@ export interface TransactionData {
   categoria: string;
   data?: string;
   bank_account_id?: string | null;
+  metodo_pagamento?: string;
 }
 
 interface Props {
