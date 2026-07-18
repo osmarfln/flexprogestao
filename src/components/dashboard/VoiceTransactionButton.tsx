@@ -158,6 +158,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
           status: 'pago',
           data_vencimento: dataStr,
           payment_date: dataStr,
+          method: finalData.metodo_pagamento || 'Pix',
         });
 
       if (insertError) throw insertError;
