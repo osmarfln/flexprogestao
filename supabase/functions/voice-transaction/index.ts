@@ -47,7 +47,7 @@ serve(async (req) => {
     form.append('model', 'openai/gpt-4o-mini-transcribe');
     form.append('file', fileBlob, `recording.${ext}`);
     form.append('language', 'pt');
-    form.append('prompt', 'Comando financeiro em português brasileiro: valores em reais, categorias como alimentação, transporte, saúde, salário, freelance. Exemplos: "gastei 50 reais no mercado", "recebi 1200 de salário", "paguei 89,90 da netflix".');
+    form.append('prompt', 'Comando financeiro em português brasileiro: valores em reais, formas de pagamento (Pix, dinheiro, cartão de crédito, cartão de débito, boleto, TED, DOC, em espécie, à vista), categorias como alimentação, transporte, saúde, salário, freelance. Exemplos: "recebi 40 reais em dinheiro", "paguei 89,90 no pix", "gastei 200 no cartão de crédito", "recebi 1200 de salário via ted".');
 
     const transcriptionResponse = await fetch('https://ai.gateway.lovable.dev/v1/audio/transcriptions', {
       method: 'POST',
@@ -194,6 +194,19 @@ Seja EXTREMAMENTE preciso na categorização e forma de pagamento.`;
     }
 
     const transactionData = JSON.parse(toolCall.function.arguments);
+
+    // Fallback: detectar forma de pagamento pela transcrição se a IA não retornou
+    if (!transactionData.metodo_pagamento) {
+      const t = transcription.toLowerCase();
+      if (/\bpix\b/.test(t)) transactionData.metodo_pagamento = 'Pix';
+      else if (/dinheiro|espécie|especie|à vista|a vista|cash|notas/.test(t)) transactionData.metodo_pagamento = 'Dinheiro';
+      else if (/cartão|cartao|crédito|credito|débito|debito|maquininha/.test(t)) transactionData.metodo_pagamento = 'Cartão';
+      else if (/boleto|código de barras|codigo de barras/.test(t)) transactionData.metodo_pagamento = 'Boleto';
+      else if (/\bted\b|transferência|transferencia/.test(t)) transactionData.metodo_pagamento = 'TED';
+      else if (/\bdoc\b/.test(t)) transactionData.metodo_pagamento = 'DOC';
+      else transactionData.metodo_pagamento = 'Pix';
+    }
+
     console.log('✅ Dados extraídos:', transactionData);
 
     return new Response(
