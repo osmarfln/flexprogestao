@@ -99,6 +99,8 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
     }
     try {
       setState('processing');
+      speechRef.current?.abort();
+      speechRef.current = null;
       const result = await recorder.stopRecording();
       recorderRef.current = null;
 
