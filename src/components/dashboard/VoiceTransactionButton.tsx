@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { TransactionPreviewDialog } from "./TransactionPreviewDialog";
 import { AudioRecorder, getPermissionInstructions } from "@/utils/audioRecorder";
+import { SpeechRecognizer } from "@/utils/speechRecognition";
 
 interface VoiceTransactionButtonProps {
   onTransactionCreated: () => void;
