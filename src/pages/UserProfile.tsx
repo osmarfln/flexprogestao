@@ -396,6 +396,8 @@ const UserProfile = () => {
             </CardContent>
           </Card>
 
+          <EmailNotificationsCard />
+
           {/* Business Logo Card */}
           <Card className="bg-card/50 backdrop-blur-sm border-border shadow-sm">
             <CardHeader>
