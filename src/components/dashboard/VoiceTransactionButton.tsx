@@ -23,7 +23,9 @@ interface TransactionData {
 export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactionButtonProps) => {
   const [state, setState] = useState<RecordingState>('idle');
   const recorderRef = useRef<AudioRecorder | null>(null);
+  const speechRef = useRef<SpeechRecognizer | null>(null);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [liveText, setLiveText] = useState("");
   const [transcription, setTranscription] = useState("");
   const [transactionData, setTransactionData] = useState<TransactionData | null>(null);
 
