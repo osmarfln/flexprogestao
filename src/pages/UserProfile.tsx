@@ -25,6 +25,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmailNotificationsCard } from "@/components/EmailNotificationsCard";
 
 interface ProfileData {
   full_name: string | null;
