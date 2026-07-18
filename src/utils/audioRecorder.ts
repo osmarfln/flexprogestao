@@ -61,9 +61,7 @@ export class AudioRecorder {
       console.error('Erro ao iniciar gravação:', error);
       const name = error?.name || '';
       if (name === 'NotAllowedError' || name === 'SecurityError') {
-        throw new Error(
-          'Permissão do microfone bloqueada. Toque no cadeado 🔒 ao lado do endereço, permita o microfone e recarregue a página.'
-        );
+        throw new Error(getPermissionInstructions());
       }
       if (name === 'NotFoundError' || name === 'OverconstrainedError') {
         throw new Error('Nenhum microfone encontrado no dispositivo.');
