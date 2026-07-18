@@ -110,17 +110,25 @@ DESPESA → gastei, paguei, comprei, saiu, débito, boleto, conta de, fatura, pi
 - "Serviços" → encanador, eletricista, faxina, diarista
 - "Outros" → SOMENTE quando nenhuma acima se encaixa
 
-═══ EXEMPLOS ═══
-"gastei 45 no ifood" → despesa, Jantar, 45, "Delivery ifood"
-"paguei 189 da conta de luz" → despesa, Energia, 189, "Conta de luz"
-"recebi 3500 do salário" → receita, Salário, 3500, "Salário mensal"
-"fiz um freela de 800" → receita, Freelance, 800, "Freelance"
-"comprei tênis 350" → despesa, Compras, 350, "Tênis"
-"netflix 39,90" → despesa, Streaming TV, 39.90, "Netflix"
-"abasteci 200" → despesa, Transporte, 200, "Combustível"
-"dentista 250" → despesa, Saúde, 250, "Consulta dentista"
+═══ FORMA DE PAGAMENTO (metodo_pagamento) ═══
+Detecte AUTOMATICAMENTE como o pagamento foi feito/recebido. Valores possíveis:
+- "Pix" → pix, pix recebido, pix enviado, chave pix
+- "Dinheiro" → dinheiro, em espécie, cash, notas, à vista em dinheiro
+- "Cartão" → cartão, crédito, débito, cartão de crédito, cartão de débito, no cartão, passei no cartão, maquininha
+- "Boleto" → boleto, código de barras, boleto bancário
+- "TED" → ted, transferência
+- "DOC" → doc
+Se NÃO houver menção explícita, use "Pix" como padrão (mais comum no Brasil).
 
-Seja EXTREMAMENTE preciso na categorização.`;
+═══ EXEMPLOS ═══
+"gastei 45 no ifood pelo pix" → despesa, Jantar, 45, "Delivery ifood", Pix
+"paguei 189 da luz no boleto" → despesa, Energia, 189, "Conta de luz", Boleto
+"recebi 3500 do salário" → receita, Salário, 3500, "Salário mensal", Pix
+"comprei tênis 350 no cartão" → despesa, Compras, 350, "Tênis", Cartão
+"recebi 200 em dinheiro" → receita, Serviços, 200, "Recebimento", Dinheiro
+"abasteci 200 no débito" → despesa, Transporte, 200, "Combustível", Cartão
+
+Seja EXTREMAMENTE preciso na categorização e forma de pagamento.`;
 
     const extractionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -155,9 +163,14 @@ Seja EXTREMAMENTE preciso na categorização.`;
                       'Faculdade', 'Colégio', 'Estética e Beleza', 'Streaming TV',
                       'Aluguel', 'Outros'
                     ],
+                  },
+                  metodo_pagamento: {
+                    type: 'string',
+                    enum: ['Pix', 'Dinheiro', 'Cartão', 'Boleto', 'TED', 'DOC'],
+                    description: 'Forma de pagamento detectada no áudio. Padrão: Pix'
                   }
                 },
-                required: ['valor', 'descricao', 'tipo', 'categoria']
+                required: ['valor', 'descricao', 'tipo', 'categoria', 'metodo_pagamento']
               }
             }
           }
