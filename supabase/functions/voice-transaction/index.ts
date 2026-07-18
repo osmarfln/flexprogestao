@@ -71,27 +71,56 @@ serve(async (req) => {
     console.log('✅ Transcrição:', transcription);
 
     // Extrair dados da transcrição usando IA
-    const systemPrompt = `Você é um assistente financeiro que extrai informações de comandos de voz em português brasileiro.
+    const systemPrompt = `Você é um assistente financeiro inteligente que analisa comandos de voz em português brasileiro e classifica automaticamente cada lançamento com máxima precisão.
 
-Analise o texto e extraia:
-- valor (número): valor monetário mencionado
-- descricao (string): descrição curta da transação
-- tipo (string): "receita" ou "despesa"
-- categoria (string): uma das categorias: "Alimentação", "Transporte", "Saúde", "Lazer", "Educação", "Moradia", "Streaming TV", "Outros", "Salário", "Freelance", "Investimento"
+Sua tarefa: extrair 4 campos do comando falado:
+- valor (número): valor monetário (aceita "cem" → 100, "mil e duzentos" → 1200, "cinquenta e nove e noventa" → 59,90)
+- descricao (string curta): resumo natural (ex: "Almoço no restaurante", "Salário mensal", "Uber")
+- tipo ("receita" ou "despesa"): identificação automática
+- categoria (string): categoria mais adequada da lista abaixo
 
-Regras importantes:
-1. Se o texto mencionar "gastei", "paguei", "comprei" = DESPESA
-2. Se mencionar "recebi", "ganhei", "vendi" = RECEITA
-3. Extraia o valor numérico (ex: "100 reais" → 100)
-4. Use a descrição mais relevante do que foi dito
-5. Categorize de forma inteligente baseado no contexto
-6. Para streaming, Netflix, Prime Video, Disney+, HBO Max, etc → use "Streaming TV"
+═══ REGRAS DE TIPO ═══
+RECEITA → recebi, ganhei, entrou, caiu na conta, vendi, salário, freelance, comissão, aluguel recebido, rendimento, dividendo, cashback, pix recebido
+DESPESA → gastei, paguei, comprei, saiu, débito, boleto, conta de, fatura, pix enviado, mensalidade, prestação
 
-Exemplos:
-- "gastei 100 reais no restaurante" → despesa, alimentação, R$100
-- "recebi 500 de freelance" → receita, freelance, R$500
-- "paguei 50 de uber" → despesa, transporte, R$50
-- "paguei netflix 30 reais" → despesa, streaming TV, R$30`;
+═══ CATEGORIAS DE RECEITA ═══
+- "Salário" → salário, holerite, pagamento do trabalho mensal
+- "Freelance" → freelance, freela, bico, trabalho extra, projeto avulso
+- "Aluguel" → aluguel recebido de imóvel, inquilino
+- "Investimentos" → rendimento, dividendo, JCP, resgate, lucro de aplicação, cripto vendida
+- "Serviços" → prestação de serviço genérica, consultoria
+
+═══ CATEGORIAS DE DESPESA ═══
+- "Alimentação" → mercado, supermercado, feira, padaria, açougue, hortifruti
+- "Jantar" → restaurante, lanchonete, ifood, delivery, pizzaria, jantar fora, almoço fora
+- "Transporte" → uber, 99, táxi, combustível, gasolina, ônibus, metrô, estacionamento, pedágio, mecânico
+- "Saúde" → farmácia, remédio, médico, consulta, exame, plano de saúde, dentista, psicólogo, hospital
+- "Lazer" → cinema, show, viagem, passeio, bar, balada, jogo
+- "Compras" → roupa, sapato, tênis, eletrônico, celular, presente, shopping
+- "Energia" → conta de luz, energia elétrica, cpfl, enel, light
+- "Água" → conta de água, sabesp, saneamento
+- "Internet" → internet, wi-fi, provedor, fibra
+- "Telefone" → plano de celular, tim, vivo, claro (linha)
+- "IPTU" → iptu, imposto predial
+- "Faculdade" → mensalidade faculdade, universidade, pós, mba
+- "Colégio" → colégio, escola, creche, material escolar
+- "Estética e Beleza" → cabeleireiro, salão, manicure, barbeiro, estética, cosméticos
+- "Streaming TV" → netflix, prime video, disney+, hbo max, globoplay, spotify, deezer, youtube premium
+- "Aluguel" → aluguel do imóvel que moro, condomínio
+- "Serviços" → encanador, eletricista, faxina, diarista
+- "Outros" → SOMENTE quando nenhuma acima se encaixa
+
+═══ EXEMPLOS ═══
+"gastei 45 no ifood" → despesa, Jantar, 45, "Delivery ifood"
+"paguei 189 da conta de luz" → despesa, Energia, 189, "Conta de luz"
+"recebi 3500 do salário" → receita, Salário, 3500, "Salário mensal"
+"fiz um freela de 800" → receita, Freelance, 800, "Freelance"
+"comprei tênis 350" → despesa, Compras, 350, "Tênis"
+"netflix 39,90" → despesa, Streaming TV, 39.90, "Netflix"
+"abasteci 200" → despesa, Transporte, 200, "Combustível"
+"dentista 250" → despesa, Saúde, 250, "Consulta dentista"
+
+Seja EXTREMAMENTE preciso na categorização.`;
 
     const extractionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -110,27 +139,22 @@ Exemplos:
             type: 'function',
             function: {
               name: 'criar_transacao',
-              description: 'Criar uma nova transação financeira',
+              description: 'Criar uma nova transação financeira com categorização automática',
               parameters: {
                 type: 'object',
                 properties: {
-                  valor: {
-                    type: 'number',
-                    description: 'Valor da transação em reais'
-                  },
-                  descricao: {
-                    type: 'string',
-                    description: 'Descrição da transação'
-                  },
-                  tipo: {
-                    type: 'string',
-                    enum: ['receita', 'despesa'],
-                    description: 'Tipo da transação'
-                  },
+                  valor: { type: 'number', description: 'Valor em reais' },
+                  descricao: { type: 'string', description: 'Descrição curta e natural' },
+                  tipo: { type: 'string', enum: ['receita', 'despesa'] },
                   categoria: {
                     type: 'string',
-                    enum: ['Alimentação', 'Transporte', 'Saúde', 'Lazer', 'Educação', 'Moradia', 'Streaming TV', 'Outros', 'Salário', 'Freelance', 'Investimento'],
-                    description: 'Categoria da transação'
+                    enum: [
+                      'Salário', 'Freelance', 'Investimentos', 'Serviços',
+                      'Alimentação', 'Jantar', 'Transporte', 'Saúde', 'Lazer', 'Compras',
+                      'Energia', 'Água', 'Internet', 'Telefone', 'IPTU',
+                      'Faculdade', 'Colégio', 'Estética e Beleza', 'Streaming TV',
+                      'Aluguel', 'Outros'
+                    ],
                   }
                 },
                 required: ['valor', 'descricao', 'tipo', 'categoria']
