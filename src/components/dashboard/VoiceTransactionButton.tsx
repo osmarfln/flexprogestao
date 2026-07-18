@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { TransactionPreviewDialog } from "./TransactionPreviewDialog";
-import { AudioRecorder } from "@/utils/audioRecorder";
+import { AudioRecorder, getPermissionInstructions } from "@/utils/audioRecorder";
 
 interface VoiceTransactionButtonProps {
   onTransactionCreated: () => void;
