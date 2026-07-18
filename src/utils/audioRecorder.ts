@@ -6,6 +6,36 @@ export interface StartRecordingOptions {
   onLevel?: (level: number) => void; // 0-1 realtime volume
 }
 
+export function getPermissionInstructions(): string {
+  if (typeof navigator === 'undefined') {
+    return 'Permissão do microfone bloqueada. Habilite o microfone nas configurações do navegador e recarregue a página.';
+  }
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (ua.includes('Mac') && 'ontouchend' in document);
+  const isAndroid = /Android/i.test(ua);
+  const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches
+    || (window.navigator as any).standalone === true;
+
+  if (isStandalone) {
+    if (isIOS) {
+      return 'Microfone bloqueado. Abra os Ajustes do iPhone → role até "Flex Pro Gestão" → toque em Microfone → Permitir. Depois volte ao app.';
+    }
+    if (isAndroid) {
+      return 'Microfone bloqueado. Abra Ajustes do Android → Apps → Flex Pro Gestão → Permissões → Microfone → Permitir. Depois volte ao app.';
+    }
+    return 'Microfone bloqueado. Abra as permissões do app no sistema e ative o Microfone.';
+  }
+
+  if (isIOS) {
+    return 'Microfone bloqueado no Safari. Vá em Ajustes do iPhone → Safari → Microfone → "Perguntar" ou "Permitir". Depois recarregue a página. Se aparecer "aA" na barra, toque nele → Configurações do Site → Microfone → Permitir.';
+  }
+  if (isAndroid) {
+    return 'Microfone bloqueado. Toque nos 3 pontinhos ⋮ do Chrome (canto superior direito) → Configurações do site → Microfone → Permitir. Depois recarregue a página.';
+  }
+  return 'Permissão do microfone bloqueada. Clique no ícone 🔒 (ou câmera bloqueada 🎤) à esquerda do endereço, permita o Microfone e recarregue a página.';
+}
+
+
 export class AudioRecorder {
   private mediaRecorder: MediaRecorder | null = null;
   private audioChunks: Blob[] = [];
