@@ -389,8 +389,10 @@ export type Database = {
           created_at: string
           custom_logo_url: string | null
           email: string
+          email_alerts_enabled: boolean
           full_name: string | null
           id: string
+          notification_email: string | null
           trial_ends_at: string | null
           updated_at: string
           user_id: string
@@ -400,8 +402,10 @@ export type Database = {
           created_at?: string
           custom_logo_url?: string | null
           email: string
+          email_alerts_enabled?: boolean
           full_name?: string | null
           id: string
+          notification_email?: string | null
           trial_ends_at?: string | null
           updated_at?: string
           user_id: string
@@ -411,8 +415,10 @@ export type Database = {
           created_at?: string
           custom_logo_url?: string | null
           email?: string
+          email_alerts_enabled?: boolean
           full_name?: string | null
           id?: string
+          notification_email?: string | null
           trial_ends_at?: string | null
           updated_at?: string
           user_id?: string
