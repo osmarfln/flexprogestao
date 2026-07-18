@@ -13,9 +13,28 @@ export class SpeechRecognizer {
 
     this.recognition = new SpeechRecognition();
     this.recognition.lang = 'pt-BR';
-    this.recognition.continuous = false;
-    this.recognition.interimResults = false;
+    this.recognition.continuous = true;
+    this.recognition.interimResults = true;
     this.recognition.maxAlternatives = 1;
+  }
+
+  startLive(onUpdate: (text: string, isFinal: boolean) => void) {
+    let finalText = '';
+    this.recognition.onresult = (event: any) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const r = event.results[i];
+        if (r.isFinal) finalText += r[0].transcript + ' ';
+        else interim += r[0].transcript;
+      }
+      onUpdate((finalText + interim).trim(), !interim);
+    };
+    this.recognition.onerror = () => {};
+    this.recognition.onend = () => { this.isListening = false; };
+    try {
+      this.recognition.start();
+      this.isListening = true;
+    } catch {}
   }
 
   async start(): Promise<string> {

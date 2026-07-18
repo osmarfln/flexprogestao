@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { TransactionPreviewDialog } from "./TransactionPreviewDialog";
 import { AudioRecorder, getPermissionInstructions } from "@/utils/audioRecorder";
+import { SpeechRecognizer } from "@/utils/speechRecognition";
 
 interface VoiceTransactionButtonProps {
   onTransactionCreated: () => void;
@@ -22,7 +23,9 @@ interface TransactionData {
 export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactionButtonProps) => {
   const [state, setState] = useState<RecordingState>('idle');
   const recorderRef = useRef<AudioRecorder | null>(null);
+  const speechRef = useRef<SpeechRecognizer | null>(null);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [liveText, setLiveText] = useState("");
   const [transcription, setTranscription] = useState("");
   const [transactionData, setTransactionData] = useState<TransactionData | null>(null);
 
@@ -60,18 +63,24 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       const recorder = new AudioRecorder();
       await recorder.startRecording({
         onSilence: () => {
-          // Auto-envio ao detectar fim da fala
           stopAndProcess();
         },
         silenceDurationMs: 1400,
         minSpeechMs: 700,
       });
       recorderRef.current = recorder;
+
+      // Transcrição ao vivo (Web Speech API) — apenas visual, sem afetar o envio
+      setLiveText("");
+      try {
+        const sr = new SpeechRecognizer();
+        sr.startLive((text) => setLiveText(text));
+        speechRef.current = sr;
+      } catch {
+        // Navegador sem Web Speech — só mostra "Ouvindo..."
+      }
+
       setState('recording');
-      toast.info('🎤 Ouvindo...', {
-        description: 'Fale o comando. Vou enviar sozinho quando você parar.',
-        duration: 3000,
-      });
     } catch (error: any) {
       console.error('❌ Erro ao iniciar gravação:', error);
       toast.error('Não foi possível acessar o microfone', {
@@ -90,6 +99,8 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
     }
     try {
       setState('processing');
+      speechRef.current?.abort();
+      speechRef.current = null;
       const result = await recorder.stopRecording();
       recorderRef.current = null;
 
@@ -248,7 +259,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       </div>
 
       {state === 'recording' && (
-        <div className="fixed bottom-28 right-8 bg-slate-900/95 backdrop-blur-md border border-red-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-2 z-50">
+        <div className="fixed bottom-28 right-8 max-w-sm bg-slate-900/95 backdrop-blur-md border border-red-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-2 z-50">
           <div className="flex items-center gap-3">
             <div className="flex items-end gap-1 h-8">
               <div className="w-1 h-3 bg-red-400 animate-pulse rounded-full" />
@@ -262,7 +273,13 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
               <span className="text-[10px] uppercase tracking-wider text-red-300">Ouvindo</span>
             </div>
           </div>
-          <p className="text-[11px] mt-2 text-slate-400">Envio automático ao parar • ou toque para enviar</p>
+          <div className="mt-2 min-h-[40px] bg-slate-800/60 rounded-lg px-3 py-2 border border-slate-700">
+            <p className="text-[10px] font-bold tracking-wide text-emerald-400 mb-0.5">TRANSCRIÇÃO AO VIVO</p>
+            <p className="text-sm text-white leading-snug">
+              {liveText || <span className="text-slate-500 italic">Fale agora...</span>}
+            </p>
+          </div>
+          <p className="text-[10px] mt-2 text-slate-400">Envio automático ao parar • ou toque para enviar</p>
         </div>
       )}
 
