@@ -41,6 +41,7 @@ export const TransactionPreviewDialog = ({ open, transcription, data, onConfirm,
     ["Descrição", finalData.descricao],
     ["Valor", new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finalData.valor)],
     ["Categoria", finalData.categoria],
+    ["Forma de Pagamento", finalData.metodo_pagamento || 'Pix'],
     ["Data", format(parseDate(finalData.data), "dd/MM/yyyy", { locale: ptBR })],
   ];
 
