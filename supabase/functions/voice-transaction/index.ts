@@ -163,9 +163,14 @@ Seja EXTREMAMENTE preciso na categorização e forma de pagamento.`;
                       'Faculdade', 'Colégio', 'Estética e Beleza', 'Streaming TV',
                       'Aluguel', 'Outros'
                     ],
+                  },
+                  metodo_pagamento: {
+                    type: 'string',
+                    enum: ['Pix', 'Dinheiro', 'Cartão', 'Boleto', 'TED', 'DOC'],
+                    description: 'Forma de pagamento detectada no áudio. Padrão: Pix'
                   }
                 },
-                required: ['valor', 'descricao', 'tipo', 'categoria']
+                required: ['valor', 'descricao', 'tipo', 'categoria', 'metodo_pagamento']
               }
             }
           }
