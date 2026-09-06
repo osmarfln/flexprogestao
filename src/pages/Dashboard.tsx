@@ -582,7 +582,7 @@ const Dashboard = () => {
         <SubscriptionExpiryNotification />
         
         {/* Card de Boas-vindas */}
-        <WelcomeCard userName={userName} />
+        <WelcomeCard userName={userName} transactions={allTransactions} />
         
         {/* Seletor de Mês */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-4 shadow-xl">
@@ -639,13 +639,13 @@ const Dashboard = () => {
         
         <FinancialSummary transactions={transactions} />
         
-        {/* Notificações de Vencimento - apenas no mês atual */}
-        {isCurrentMonth && (
-          <DueDateNotifications 
-            transactions={transactions}
-            onPayTransaction={handlePayTransaction}
-          />
-        )}
+        {/* Controle de Vencimentos (inclui atrasadas de qualquer mês) */}
+        <DueDateNotifications
+          transactions={allTransactions}
+          onPayTransaction={handlePayTransaction}
+          onRefresh={refreshData}
+        />
+
         
         {/* Evolução do Saldo com Tendência e Previsão */}
         <SaldoEvolutionChart transactions={transactions} />

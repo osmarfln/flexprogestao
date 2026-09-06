@@ -969,6 +969,57 @@ const AdminPanel = () => {
               );
             })()}
 
+            {/* Mensalidades atrasadas */}
+            {(() => {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const overdue = profiles
+                .filter((p) => p.expires_at && new Date(p.expires_at) < today)
+                .map((p) => ({ ...p, daysLate: differenceInDays(today, new Date(p.expires_at as string)) }))
+                .sort((a, b) => b.daysLate - a.daysLate);
+
+              return (
+                <Card className={overdue.length > 0 ? "border-destructive/50 bg-destructive/5" : ""}>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <AlertTriangle className={`w-5 h-5 ${overdue.length > 0 ? "text-destructive animate-pulse" : "text-muted-foreground"}`} />
+                      Mensalidades Atrasadas
+                      <span className={`ml-auto text-sm font-bold ${overdue.length > 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                        {overdue.length}
+                      </span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {overdue.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Nenhuma mensalidade em atraso.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {overdue.map((p) => (
+                          <div
+                            key={p.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-destructive/40 bg-destructive/10"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium truncate">{p.full_name || p.email}</p>
+                              <p className="text-xs text-muted-foreground truncate">{p.email}</p>
+                            </div>
+                            <div className="text-left sm:text-right">
+                              <p className="text-xs text-muted-foreground">
+                                Venceu em {format(new Date(p.expires_at as string), "dd/MM/yyyy", { locale: ptBR })}
+                              </p>
+                              <p className="text-sm font-bold text-destructive">
+                                {p.daysLate} dia{p.daysLate !== 1 ? "s" : ""} em atraso
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })()}
+
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
