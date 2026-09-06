@@ -300,58 +300,67 @@ export const DashboardHeader = ({
             </Button>
           </div>
 
-          {/* Mobile dropdown menu */}
+          {/* Mobile top actions (menu movido para a barra inferior) */}
           <div className="flex md:hidden items-center gap-2">
             <NotificationsBell />
-            <AppearanceMenu />
-            <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-9">
-              <Plus className="h-4 w-4" />
-            </Button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9">
-                  <Menu className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-popover z-50">
-                <DropdownMenuItem onClick={() => navigate("/perfil")}>
-                  <User className="h-4 w-4 mr-2" />
-                  Perfil
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/")}>
-                  <Home className="h-4 w-4 mr-2" />
-                  Início
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/financial-center")}>
-                  <Calculator className="h-4 w-4 mr-2" />
-                  Centro Financeiro
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/simulador")}>
-                  <Calculator className="h-4 w-4 mr-2" />
-                  Simulador Carteira
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onOpenChat}>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Assistente IA
-                </DropdownMenuItem>
-                {!isCheckingAdmin && isAdmin && (
-                  <DropdownMenuItem onClick={() => navigate("/admin")}>
-                    <Shield className="h-4 w-4 mr-2" />
-                    Admin
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onSignOut} disabled={isSigningOut}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  {isSigningOut ? "Saindo..." : "Sair"}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
         </div>
       </div>
+
+      {/* Mobile bottom navigation */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-slate-800 bg-slate-950/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-5">
+          <button onClick={() => navigate("/")} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
+            <Home className="h-5 w-5" />
+            Início
+          </button>
+          <button onClick={() => navigate("/simulador")} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
+            <Calculator className="h-5 w-5" />
+            Simulador
+          </button>
+          <button onClick={() => navigate("/financial-center")} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
+            <TrendingUp className="h-5 w-5" />
+            Mercado
+          </button>
+          <button onClick={onOpenChat} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
+            <Sparkles className="h-5 w-5" />
+            Assistente
+          </button>
+          <Sheet>
+            <SheetTrigger asChild>
+              <button className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
+                <ChevronUp className="h-5 w-5" />
+                Menu
+              </button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-3xl bg-slate-950 border-slate-800 pb-8">
+              <SheetHeader>
+                <SheetTitle className="text-white text-center">Menu</SheetTitle>
+              </SheetHeader>
+              <div className="grid gap-2 mt-4">
+                <Button onClick={onOpenNewTransaction} className="w-full justify-start gap-3 h-12">
+                  <Plus className="h-5 w-5" /> Novo Lançamento
+                </Button>
+                <Button onClick={() => navigate("/perfil")} variant="outline" className="w-full justify-start gap-3 h-12">
+                  <User className="h-5 w-5" /> Perfil
+                </Button>
+                {!isCheckingAdmin && isAdmin && (
+                  <Button onClick={() => navigate("/admin")} variant="outline" className="w-full justify-start gap-3 h-12">
+                    <Shield className="h-5 w-5" /> Admin
+                  </Button>
+                )}
+                <div className="flex items-center justify-between rounded-lg border border-border px-3 h-12">
+                  <span className="text-sm text-muted-foreground">Aparência</span>
+                  <AppearanceMenu />
+                </div>
+                <Button onClick={onSignOut} variant="ghost" disabled={isSigningOut} className="w-full justify-start gap-3 h-12 text-red-400 hover:text-red-300">
+                  <LogOut className="h-5 w-5" /> {isSigningOut ? "Saindo..." : "Sair"}
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </nav>
     </header>
   );
 };
