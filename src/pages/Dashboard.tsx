@@ -582,7 +582,7 @@ const Dashboard = () => {
         <SubscriptionExpiryNotification />
         
         {/* Card de Boas-vindas */}
-        <WelcomeCard userName={userName} />
+        <WelcomeCard userName={userName} transactions={allTransactions} />
         
         {/* Seletor de Mês */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-4 shadow-xl">
