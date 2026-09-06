@@ -639,13 +639,13 @@ const Dashboard = () => {
         
         <FinancialSummary transactions={transactions} />
         
-        {/* Notificações de Vencimento - apenas no mês atual */}
-        {isCurrentMonth && (
-          <DueDateNotifications 
-            transactions={transactions}
-            onPayTransaction={handlePayTransaction}
-          />
-        )}
+        {/* Controle de Vencimentos (inclui atrasadas de qualquer mês) */}
+        <DueDateNotifications
+          transactions={allTransactions}
+          onPayTransaction={handlePayTransaction}
+          onRefresh={refreshData}
+        />
+
         
         {/* Evolução do Saldo com Tendência e Previsão */}
         <SaldoEvolutionChart transactions={transactions} />
