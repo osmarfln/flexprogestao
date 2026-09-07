@@ -131,9 +131,9 @@ const DueDateNotifications = ({ transactions, onPayTransaction, onRefresh }: Due
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <Bell className={`h-4 w-4 shrink-0 ${late || transaction.daysUntilDue < 0 ? "text-destructive animate-pulse" : "text-muted-foreground"}`} />
             <div className="min-w-0 flex-1">
-              <p className="font-medium truncate flex items-center gap-2">
+              <p className="font-medium text-xs sm:text-sm break-words leading-tight flex flex-wrap items-center gap-1">
                 {transaction.descricao}
-                <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity" />
+                <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
               </p>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Calendar className="h-3 w-3" />
