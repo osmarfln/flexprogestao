@@ -95,7 +95,7 @@ export const WelcomeCard = ({ userName, transactions = [] }: WelcomeCardProps) =
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
   const rawName = userName || "Usuário";
-  const displayName = rawName.toLowerCase() === "administrador" ? "admin" : rawName;
+  const displayName = /administrador/i.test(rawName) ? "admin" : rawName;
 
   const stats = [
     {
