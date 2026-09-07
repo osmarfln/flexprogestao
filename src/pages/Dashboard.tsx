@@ -624,7 +624,6 @@ const Dashboard = () => {
                 Mês Atual
               </Button>
             )}
-            <VoiceTransactionButton onTransactionCreated={refreshData} />
           </div>
         </div>
         
