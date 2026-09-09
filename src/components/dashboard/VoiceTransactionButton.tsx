@@ -261,7 +261,7 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
       </div>
 
       {state === 'recording' && (
-        <div className="fixed bottom-28 right-8 max-w-sm bg-slate-900/95 backdrop-blur-md border border-red-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-2 z-50">
+        <div className="fixed bottom-32 right-4 sm:bottom-28 sm:right-8 w-[calc(100%-2rem)] max-w-xs sm:max-w-sm bg-slate-900/95 backdrop-blur-md border border-red-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-2 z-50">
           <div className="flex items-center gap-3">
             <div className="flex items-end gap-1 h-8">
               <div className="w-1 h-3 bg-red-400 animate-pulse rounded-full" />
