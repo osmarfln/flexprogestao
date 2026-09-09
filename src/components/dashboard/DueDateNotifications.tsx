@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bell, AlertTriangle, Calendar, Pencil, CalendarClock, Clock } from "lucide-react";
+import { Bell, AlertTriangle, Calendar, Pencil, CalendarClock, Clock, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,18 @@ const DueDateNotifications = ({ transactions, onPayTransaction, onRefresh }: Due
   const [editDate, setEditDate] = useState("");
   const [editValor, setEditValor] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const deleteTransaction = async (id: string) => {
+    const { error } = await supabase.from("transactions").delete().eq("id", id);
+    setDeletingId(null);
+    if (error) {
+      toast.error("Não foi possível excluir o lançamento");
+      return;
+    }
+    toast.success("Lançamento excluído");
+    onRefresh?.();
+  };
 
   const today = useMemo(() => {
     const d = new Date();
@@ -102,9 +114,7 @@ const DueDateNotifications = ({ transactions, onPayTransaction, onRefresh }: Due
     onRefresh?.();
   };
 
-  if (proximas.length === 0 && pendentes.length === 0 && atrasadas.length === 0) {
-    return null;
-  }
+  const isEmpty = proximas.length === 0 && pendentes.length === 0 && atrasadas.length === 0;
 
   const getUrgencyLabel = (days: number) => {
     if (days < 0) return `Atrasada há ${Math.abs(days)} dia${Math.abs(days) > 1 ? "s" : ""}`;
@@ -152,16 +162,34 @@ const DueDateNotifications = ({ transactions, onPayTransaction, onRefresh }: Due
               </Badge>
             </div>
           </div>
-          <Button
-            size="sm"
-            className="rounded-xl"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPayTransaction(transaction);
-            }}
-          >
-            {transaction.tipo === "receita" ? "Receber" : "Pagar"}
-          </Button>
+          <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+            <Button
+              size="sm"
+              className="rounded-xl"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPayTransaction(transaction);
+              }}
+            >
+              {transaction.tipo === "receita" ? "Receber" : "Pagar"}
+            </Button>
+            <Button
+              size="sm"
+              variant={deletingId === transaction.id ? "destructive" : "ghost"}
+              className={`rounded-xl h-8 ${deletingId === transaction.id ? "px-2 text-[10px]" : "w-8 p-0 text-muted-foreground hover:text-destructive"}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (deletingId === transaction.id) {
+                  deleteTransaction(transaction.id);
+                } else {
+                  setDeletingId(transaction.id);
+                  setTimeout(() => setDeletingId((cur) => (cur === transaction.id ? null : cur)), 3000);
+                }
+              }}
+            >
+              {deletingId === transaction.id ? "Excluir?" : <Trash2 className="h-4 w-4" />}
+            </Button>
+          </div>
         </div>
       ))}
     </div>
