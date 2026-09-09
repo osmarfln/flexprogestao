@@ -242,8 +242,8 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
 
   return (
     <>
-      <div className="fixed bottom-8 right-8 flex items-center gap-4 group z-50">
-        <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700 px-4 py-2.5 rounded-2xl shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0 pointer-events-none">
+      <div className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 flex items-center gap-4 group z-50">
+        <div className="hidden sm:block bg-slate-900/90 backdrop-blur-md border border-slate-700 px-4 py-2.5 rounded-2xl shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0 pointer-events-none">
           <p className="text-[10px] font-bold tracking-wide text-emerald-400 mb-0.5">ASSISTENTE FLEX</p>
           <p className="text-sm font-medium text-white whitespace-nowrap">{getTooltipText()}</p>
         </div>
@@ -253,8 +253,8 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
           className="relative disabled:opacity-70 disabled:cursor-not-allowed"
           aria-label="Comando de voz"
         >
-          <div className={`absolute inset-0 rounded-full blur-xl opacity-40 ${glowColor} ${state === 'recording' ? 'animate-ping' : 'animate-pulse'}`} />
-          <div className={`relative z-10 w-16 h-16 rounded-full flex items-center justify-center hover:scale-110 transition-transform active:scale-95 ${getButtonStyle()} ${state === 'recording' ? 'animate-pulse' : ''}`}>
+          <div className={`absolute inset-0 rounded-full blur-xl opacity-30 ${glowColor} ${state === 'recording' ? 'animate-ping' : 'animate-pulse'}`} />
+          <div className={`relative z-10 w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center hover:scale-110 transition-transform active:scale-95 opacity-85 hover:opacity-100 ${getButtonStyle()} ${state === 'recording' ? 'animate-pulse opacity-100' : ''}`}>
             {getIcon()}
           </div>
         </button>
