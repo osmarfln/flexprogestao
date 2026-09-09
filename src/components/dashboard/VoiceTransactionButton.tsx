@@ -217,11 +217,11 @@ export const VoiceTransactionButton = ({ onTransactionCreated }: VoiceTransactio
   const getIcon = () => {
     switch (state) {
       case 'recording':
-        return <MicOff className="h-7 w-7 text-white" />;
+        return <MicOff className="h-5 w-5 sm:h-7 sm:w-7 text-white" />;
       case 'processing':
-        return <Loader2 className="h-7 w-7 text-white animate-spin" />;
+        return <Loader2 className="h-5 w-5 sm:h-7 sm:w-7 text-white animate-spin" />;
       default:
-        return <Mic className="h-7 w-7 text-white" />;
+        return <Mic className="h-5 w-5 sm:h-7 sm:w-7 text-white" />;
     }
   };
 
