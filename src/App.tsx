@@ -19,6 +19,7 @@ import UserProfile from "./pages/UserProfile";
 import TrialExpired from "./pages/TrialExpired";
 import PortfolioSimulator from "./pages/PortfolioSimulator";
 import Unsubscribe from "./pages/Unsubscribe";
+import Gestao from "./pages/Gestao";
 
 const queryClient = new QueryClient();
 
@@ -77,6 +78,7 @@ const App = () => (
               } 
             />
             <Route path="/simulador" element={<ProtectedRoute><PortfolioSimulator /></ProtectedRoute>} />
+            <Route path="/gestao" element={<ProtectedRoute><Gestao /></ProtectedRoute>} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

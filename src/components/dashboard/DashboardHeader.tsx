@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign, Palette, TrendingUp, ChevronUp } from "lucide-react";
+import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign, Palette, TrendingUp, ChevronUp, CalendarDays } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -265,6 +265,10 @@ export const DashboardHeader = ({
               <Calculator className="h-4 w-4" />
               <span className="hidden lg:inline">Centro Financeiro</span>
             </Button>
+            <Button onClick={() => navigate("/gestao")} variant="outline" size="sm" className="gap-2 h-10">
+              <CalendarDays className="h-4 w-4" />
+              <span className="hidden lg:inline">Gestão</span>
+            </Button>
             <Button onClick={() => navigate("/simulador")} variant="outline" size="sm" className="gap-2 h-10">
               <Calculator className="h-4 w-4" />
               <span className="hidden lg:inline">Simulador</span>
@@ -342,6 +346,9 @@ export const DashboardHeader = ({
               <div className="grid gap-2 mt-4">
                 <Button onClick={onOpenNewTransaction} className="w-full justify-start gap-3 h-12">
                   <Plus className="h-5 w-5" /> Novo Lançamento
+                </Button>
+                <Button onClick={() => navigate("/gestao")} variant="outline" className="w-full justify-start gap-3 h-12">
+                  <CalendarDays className="h-5 w-5" /> Agenda, Clientes e Estoque
                 </Button>
                 <Button onClick={() => navigate("/perfil")} variant="outline" className="w-full justify-start gap-3 h-12">
                   <User className="h-5 w-5" /> Perfil

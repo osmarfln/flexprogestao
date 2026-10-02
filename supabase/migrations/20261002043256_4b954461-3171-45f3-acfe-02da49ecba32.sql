@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.apply_sale_item_stock() FROM PUBLIC, anon, authenticated;
