@@ -229,7 +229,7 @@ export default function Gestao() {
           </TabsContent>
 
           <TabsContent value="clientes" className="space-y-4">
-            <Card><CardHeader><CardTitle className="text-base">Novo cliente</CardTitle></CardHeader>
+            <Card><CardHeader><CardTitle className="text-base">{editingClient ? "Editar cliente" : "Novo cliente"}</CardTitle></CardHeader>
               <CardContent className="grid sm:grid-cols-2 gap-3">
                 <F label="Nome"><Input value={cf.name} onChange={(e) => setCf({ ...cf, name: e.target.value })} /></F>
                 <F label="Telefone"><Input value={cf.phone} onChange={(e) => setCf({ ...cf, phone: e.target.value })} /></F>
@@ -238,7 +238,10 @@ export default function Gestao() {
                 <F label="Valor da mensalidade (R$)"><Input type="number" value={cf.monthly_fee} onChange={(e) => setCf({ ...cf, monthly_fee: e.target.value })} /></F>
                 <F label="Dia de vencimento"><Input type="number" min={1} max={31} value={cf.due_day} onChange={(e) => setCf({ ...cf, due_day: e.target.value })} /></F>
                 <F label="Endereço" className="sm:col-span-2"><Input value={cf.address} onChange={(e) => setCf({ ...cf, address: e.target.value })} /></F>
-                <Button onClick={saveClient} className="sm:col-span-2"><Plus className="h-4 w-4 mr-1" />Cadastrar</Button>
+                <div className="sm:col-span-2 flex gap-2">
+                  <Button onClick={saveClient} className="flex-1">{editingClient ? <><Pencil className="h-4 w-4 mr-1" />Salvar alterações</> : <><Plus className="h-4 w-4 mr-1" />Cadastrar</>}</Button>
+                  {editingClient && <Button variant="outline" onClick={cancelEditClient}><X className="h-4 w-4 mr-1" />Cancelar</Button>}
+                </div>
               </CardContent></Card>
             {clients.map((c) => {
               const cs = sales.filter((s) => s.client_id === c.id);
@@ -256,7 +259,10 @@ export default function Gestao() {
                     <p className="text-xs text-muted-foreground break-words">{[c.phone, c.email, c.document].filter(Boolean).join(" · ")}</p>
                     <p className="text-xs text-muted-foreground">{cs.length} compra(s) · {brl(cs.reduce((s, x) => s + Number(x.total), 0))}</p>
                   </div>
-                  <Button size="icon" variant="ghost" onClick={() => del("clients", c.id)}><Trash2 className="h-4 w-4" /></Button>
+                  <div className="flex items-center gap-1">
+                    <Button size="icon" variant="ghost" title="Editar cliente" onClick={() => startEditClient(c)}><Pencil className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => del("clients", c.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
                   </div>
                   <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setOpenClient(openClient === c.id ? null : c.id)}>
                     {openClient === c.id ? "Ocultar histórico" : `Histórico de mensalidades (${cc.length})`}
