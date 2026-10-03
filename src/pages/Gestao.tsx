@@ -17,9 +17,10 @@ import { Footer } from "@/components/Footer";
 const db = supabase as any;
 const brl = (v: number) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-type Client = { id: string; name: string; phone: string | null; email: string | null; document: string | null; address: string | null; notes: string | null };
+type Client = { id: string; monthly_fee: number; due_day: number; active: boolean; name: string; phone: string | null; email: string | null; document: string | null; address: string | null; notes: string | null };
 type Product = { id: string; name: string; sku: string | null; price: number; stock: number; min_stock: number; unit: string };
 type Appt = { id: string; title: string; start_at: string; status: string; notes: string | null; client_id: string | null };
+type Charge = { id: string; client_id: string; reference_month: string; amount: number; due_date: string; status: string; paid_at: string | null; method: string | null };
 type Sale = { id: string; sale_date: string; total: number; client_id: string | null; sale_items: { quantity: number; unit_price: number; product_id: string }[] };
 
 export default function Gestao() {
@@ -29,6 +30,8 @@ export default function Gestao() {
   const [products, setProducts] = useState<Product[]>([]);
   const [appts, setAppts] = useState<Appt[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
+  const [charges, setCharges] = useState<Charge[]>([]);
+  const [openClient, setOpenClient] = useState<string | null>(null);
 
   const load = async () => {
     const [c, p, a, s] = await Promise.all([
@@ -37,6 +40,18 @@ export default function Gestao() {
       db.from("appointments").select("*").order("start_at"),
       db.from("sales").select("*, sale_items(quantity, unit_price, product_id)").order("created_at", { ascending: false }).limit(50),
     ]);
+    // Gera automaticamente a mensalidade do mês atual para clientes ativos
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth();
+    const ref = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+    const last = new Date(y, m + 1, 0).getDate();
+    const toGen = (c.data || []).filter((x: Client) => x.active && Number(x.monthly_fee) > 0).map((x: Client) => ({
+      user_id: user.id, client_id: x.id, reference_month: ref, amount: x.monthly_fee,
+      due_date: `${y}-${String(m + 1).padStart(2, "0")}-${String(Math.min(x.due_day, last)).padStart(2, "0")}`,
+    }));
+    if (toGen.length) await db.from("client_charges").upsert(toGen, { onConflict: "client_id,reference_month", ignoreDuplicates: true });
+    const ch = await db.from("client_charges").select("*").order("reference_month", { ascending: false });
+    setCharges(ch.data || []);
     setClients(c.data || []); setProducts(p.data || []); setAppts(a.data || []); setSales(s.data || []);
   };
   useEffect(() => { if (user) load(); }, [user]);
@@ -53,12 +68,19 @@ export default function Gestao() {
   };
 
   // ---------- forms ----------
-  const [cf, setCf] = useState({ name: "", phone: "", email: "", document: "", address: "", notes: "" });
+  const emptyCf = { name: "", phone: "", email: "", document: "", address: "", notes: "", monthly_fee: "", due_day: "10" };
+  const [cf, setCf] = useState(emptyCf);
   const saveClient = async () => {
     if (!cf.name.trim()) return toast.error("Informe o nome");
-    const { error } = await db.from("clients").insert({ ...cf, user_id: user.id });
+    const { error } = await db.from("clients").insert({ ...cf, monthly_fee: Number(cf.monthly_fee.replace(",", ".")) || 0, due_day: Math.min(31, Math.max(1, Number(cf.due_day) || 10)), user_id: user.id });
     if (error) return toast.error(error.message);
-    toast.success("Cliente cadastrado"); setCf({ name: "", phone: "", email: "", document: "", address: "", notes: "" }); load();
+    toast.success("Cliente cadastrado"); setCf(emptyCf); load();
+  };
+  const payCharge = async (ch: Charge, paid: boolean) => {
+    const method = paid ? (prompt("Forma de pagamento (Pix, Dinheiro, Cartão...):", "Pix") || "Pix") : null;
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const { error } = await db.from("client_charges").update({ status: paid ? "pago" : "pendente", paid_at: paid ? today : null, method }).eq("id", ch.id);
+    if (error) toast.error(error.message); else { toast.success(paid ? "Pagamento registrado" : "Pagamento desfeito"); load(); }
   };
 
   const [pf, setPf] = useState({ name: "", sku: "", price: "", stock: "", min_stock: "", unit: "un" });
@@ -199,19 +221,53 @@ export default function Gestao() {
                 <F label="Telefone"><Input value={cf.phone} onChange={(e) => setCf({ ...cf, phone: e.target.value })} /></F>
                 <F label="E-mail"><Input value={cf.email} onChange={(e) => setCf({ ...cf, email: e.target.value })} /></F>
                 <F label="CPF/CNPJ"><Input value={cf.document} onChange={(e) => setCf({ ...cf, document: e.target.value })} /></F>
+                <F label="Valor da mensalidade (R$)"><Input type="number" value={cf.monthly_fee} onChange={(e) => setCf({ ...cf, monthly_fee: e.target.value })} /></F>
+                <F label="Dia de vencimento"><Input type="number" min={1} max={31} value={cf.due_day} onChange={(e) => setCf({ ...cf, due_day: e.target.value })} /></F>
                 <F label="Endereço" className="sm:col-span-2"><Input value={cf.address} onChange={(e) => setCf({ ...cf, address: e.target.value })} /></F>
                 <Button onClick={saveClient} className="sm:col-span-2"><Plus className="h-4 w-4 mr-1" />Cadastrar</Button>
               </CardContent></Card>
             {clients.map((c) => {
               const cs = sales.filter((s) => s.client_id === c.id);
+              const cc = charges.filter((x) => x.client_id === c.id);
+              const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+              const late = cc.filter((x) => x.status !== "pago" && x.due_date < today).length;
               return (
-                <Card key={c.id}><CardContent className="p-3 flex justify-between gap-2">
-                  <div className="min-w-0 text-sm">
-                    <p className="font-medium">{c.name}</p>
+                <Card key={c.id}><CardContent className="p-3 space-y-2">
+                  <div className="flex justify-between gap-2">
+                  <div className="min-w-0 text-sm cursor-pointer" onClick={() => setOpenClient(openClient === c.id ? null : c.id)}>
+                    <p className="font-medium flex flex-wrap items-center gap-2">{c.name}
+                      {Number(c.monthly_fee) > 0 && <Badge variant="secondary">{brl(c.monthly_fee)} · dia {c.due_day}</Badge>}
+                      {late > 0 && <Badge variant="destructive">{late} atrasada(s)</Badge>}
+                    </p>
                     <p className="text-xs text-muted-foreground break-words">{[c.phone, c.email, c.document].filter(Boolean).join(" · ")}</p>
                     <p className="text-xs text-muted-foreground">{cs.length} compra(s) · {brl(cs.reduce((s, x) => s + Number(x.total), 0))}</p>
                   </div>
                   <Button size="icon" variant="ghost" onClick={() => del("clients", c.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setOpenClient(openClient === c.id ? null : c.id)}>
+                    {openClient === c.id ? "Ocultar histórico" : `Histórico de mensalidades (${cc.length})`}
+                  </Button>
+                  {openClient === c.id && (
+                    <div className="space-y-1">
+                      {cc.length === 0 && <p className="text-xs text-muted-foreground">Sem mensalidades. Defina um valor de mensalidade.</p>}
+                      {cc.map((x) => {
+                        const isLate = x.status !== "pago" && x.due_date < today;
+                        return (
+                          <div key={x.id} className="flex flex-wrap justify-between items-center gap-2 text-xs border-b border-border py-1">
+                            <span>{x.reference_month.slice(5, 7)}/{x.reference_month.slice(0, 4)} · vence {x.due_date.split("-").reverse().join("/")} · {brl(x.amount)}</span>
+                            <span className="flex items-center gap-2">
+                              <Badge variant={x.status === "pago" ? "default" : isLate ? "destructive" : "secondary"}>
+                                {x.status === "pago" ? `Pago ${x.paid_at?.split("-").reverse().join("/")} · ${x.method}` : isLate ? "Atrasado" : "Pendente"}
+                              </Badge>
+                              <Button size="sm" variant="outline" className="h-6 text-xs" onClick={() => payCharge(x, x.status !== "pago")}>
+                                {x.status === "pago" ? "Desfazer" : "Marcar pago"}
+                              </Button>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </CardContent></Card>
               );
             })}
