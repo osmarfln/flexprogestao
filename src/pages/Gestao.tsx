@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarDays, Users, Package, ShoppingCart, Trash2, Plus, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CalendarDays, Users, Package, ShoppingCart, Trash2, Plus, AlertTriangle, Pencil, X } from "lucide-react";
 import { Footer } from "@/components/Footer";
 
 const db = supabase as any;
@@ -70,12 +70,26 @@ export default function Gestao() {
   // ---------- forms ----------
   const emptyCf = { name: "", phone: "", email: "", document: "", address: "", notes: "", monthly_fee: "", due_day: "10" };
   const [cf, setCf] = useState(emptyCf);
+  const [editingClient, setEditingClient] = useState<string | null>(null);
   const saveClient = async () => {
     if (!cf.name.trim()) return toast.error("Informe o nome");
-    const { error } = await db.from("clients").insert({ ...cf, monthly_fee: Number(cf.monthly_fee.replace(",", ".")) || 0, due_day: Math.min(31, Math.max(1, Number(cf.due_day) || 10)), user_id: user.id });
+    const payload = { ...cf, monthly_fee: Number(cf.monthly_fee.replace(",", ".")) || 0, due_day: Math.min(31, Math.max(1, Number(cf.due_day) || 10)) };
+    const { error } = editingClient
+      ? await db.from("clients").update(payload).eq("id", editingClient)
+      : await db.from("clients").insert({ ...payload, user_id: user.id });
     if (error) return toast.error(error.message);
-    toast.success("Cliente cadastrado"); setCf(emptyCf); load();
+    toast.success(editingClient ? "Cliente atualizado" : "Cliente cadastrado"); setCf(emptyCf); setEditingClient(null); load();
   };
+  const startEditClient = (c: Client) => {
+    setEditingClient(c.id);
+    setCf({
+      name: c.name, phone: c.phone || "", email: c.email || "", document: c.document || "",
+      address: c.address || "", notes: c.notes || "",
+      monthly_fee: String(c.monthly_fee ?? ""), due_day: String(c.due_day ?? 10),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const cancelEditClient = () => { setEditingClient(null); setCf(emptyCf); };
   const payCharge = async (ch: Charge, paid: boolean) => {
     const method = paid ? (prompt("Forma de pagamento (Pix, Dinheiro, Cartão...):", "Pix") || "Pix") : null;
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
