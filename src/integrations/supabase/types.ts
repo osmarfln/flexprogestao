@@ -109,13 +109,63 @@ export type Database = {
         }
         Relationships: []
       }
+      client_charges: {
+        Row: {
+          amount: number
+          client_id: string
+          created_at: string
+          due_date: string
+          id: string
+          method: string | null
+          paid_at: string | null
+          reference_month: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          client_id: string
+          created_at?: string
+          due_date: string
+          id?: string
+          method?: string | null
+          paid_at?: string | null
+          reference_month: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          client_id?: string
+          created_at?: string
+          due_date?: string
+          id?: string
+          method?: string | null
+          paid_at?: string | null
+          reference_month?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_charges_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
+          active: boolean
           address: string | null
           created_at: string
           document: string | null
+          due_day: number
           email: string | null
           id: string
+          monthly_fee: number
           name: string
           notes: string | null
           phone: string | null
@@ -123,11 +173,14 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          active?: boolean
           address?: string | null
           created_at?: string
           document?: string | null
+          due_day?: number
           email?: string | null
           id?: string
+          monthly_fee?: number
           name: string
           notes?: string | null
           phone?: string | null
@@ -135,11 +188,14 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          active?: boolean
           address?: string | null
           created_at?: string
           document?: string | null
+          due_day?: number
           email?: string | null
           id?: string
+          monthly_fee?: number
           name?: string
           notes?: string | null
           phone?: string | null
