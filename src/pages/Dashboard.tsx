@@ -581,13 +581,6 @@ const Dashboard = () => {
         {/* Card de Boas-vindas */}
         <WelcomeCard userName={userName} transactions={allTransactions} />
 
-        <a href="/gestao" className="flex items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4 hover:bg-primary/20 transition-colors">
-          <div>
-            <p className="font-semibold text-foreground">Gestão: Agenda, Clientes, Mensalidades e Estoque</p>
-            <p className="text-xs text-muted-foreground">Compromissos, cadastro de clientes, produtos e vendas com baixa automática</p>
-          </div>
-          <span className="text-primary font-bold text-sm whitespace-nowrap">Abrir →</span>
-        </a>
         
         {/* Seletor de Mês */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-4 shadow-xl">
