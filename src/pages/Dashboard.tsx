@@ -12,7 +12,6 @@ import { SaldoEvolutionChart } from "@/components/dashboard/SaldoEvolutionChart"
 
 import { NewTransactionModal } from "@/components/dashboard/NewTransactionModal";
 import { PaymentModal } from "@/components/dashboard/PaymentModal";
-import { ChatAssistant } from "@/components/ChatAssistant";
 import { VoiceTransactionButton } from "@/components/dashboard/VoiceTransactionButton";
 import { Footer } from "@/components/Footer";
 import DueDateNotifications from "@/components/dashboard/DueDateNotifications";
@@ -67,7 +66,6 @@ const Dashboard = () => {
   
   const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [isChatOpen, setIsChatOpen] = useState(false);
   
   // Estado para controle do mês selecionado
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
@@ -573,7 +571,6 @@ const Dashboard = () => {
         isSigningOut={isSigningOut}
         onOpenPoupaFlex={() => {}}
         onOpenNewTransaction={() => setIsNewTransactionOpen(true)}
-        onOpenChat={() => setIsChatOpen(true)}
         onRefresh={refreshData}
       />
 
@@ -689,8 +686,7 @@ const Dashboard = () => {
         />
       )}
 
-      {isChatOpen && <ChatAssistant onClose={() => setIsChatOpen(false)} />}
-      {!isChatOpen && <VoiceTransactionButton onTransactionCreated={refreshData} />}
+      <VoiceTransactionButton onTransactionCreated={refreshData} />
       <Footer />
     </div>
   );

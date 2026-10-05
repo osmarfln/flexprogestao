@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Sparkles, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign, Palette, TrendingUp, ChevronUp, CalendarDays } from "lucide-react";
+import { LogOut, Plus, Shield, Calculator, RefreshCw, Home, User, Clock, Menu, DollarSign, Palette, TrendingUp, ChevronUp, CalendarDays } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -21,7 +21,6 @@ interface DashboardHeaderProps {
   onSignOut: () => void;
   onOpenPoupaFlex: () => void;
   onOpenNewTransaction: () => void;
-  onOpenChat: () => void;
   onRefresh: () => void;
   isSigningOut?: boolean;
 }
@@ -30,7 +29,6 @@ export const DashboardHeader = ({
   onSignOut,
   onOpenPoupaFlex,
   onOpenNewTransaction,
-  onOpenChat,
   onRefresh,
   isSigningOut = false,
 }: DashboardHeaderProps) => {
@@ -269,14 +267,6 @@ export const DashboardHeader = ({
               <CalendarDays className="h-4 w-4" />
               <span className="hidden lg:inline">Gestão</span>
             </Button>
-            <Button onClick={() => navigate("/simulador")} variant="outline" size="sm" className="gap-2 h-10">
-              <Calculator className="h-4 w-4" />
-              <span className="hidden lg:inline">Simulador</span>
-            </Button>
-            <Button onClick={onOpenChat} variant="outline" size="sm" className="gap-2 h-10">
-              <Sparkles className="h-4 w-4" />
-              <span className="hidden lg:inline">Assistente IA</span>
-            </Button>
             <Button onClick={onOpenNewTransaction} size="sm" className="gap-2 h-10">
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline">Novo</span>
@@ -315,22 +305,14 @@ export const DashboardHeader = ({
 
     {/* Mobile bottom navigation */}
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-slate-800 bg-slate-950/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-3">
           <button onClick={() => navigate("/")} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
             <Home className="h-5 w-5" />
             Início
           </button>
-          <button onClick={() => navigate("/simulador")} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
-            <Calculator className="h-5 w-5" />
-            Simulador
-          </button>
           <button onClick={() => navigate("/financial-center")} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
             <TrendingUp className="h-5 w-5" />
             Mercado
-          </button>
-          <button onClick={onOpenChat} className="flex flex-col items-center gap-0.5 py-2 text-[10px] text-slate-300 active:text-emerald-400">
-            <Sparkles className="h-5 w-5" />
-            Assistente
           </button>
           <Sheet>
             <SheetTrigger asChild>
