@@ -21,7 +21,6 @@ interface DashboardHeaderProps {
   onSignOut: () => void;
   onOpenPoupaFlex: () => void;
   onOpenNewTransaction: () => void;
-  onOpenChat: () => void;
   onRefresh: () => void;
   isSigningOut?: boolean;
 }
@@ -30,7 +29,6 @@ export const DashboardHeader = ({
   onSignOut,
   onOpenPoupaFlex,
   onOpenNewTransaction,
-  onOpenChat,
   onRefresh,
   isSigningOut = false,
 }: DashboardHeaderProps) => {
